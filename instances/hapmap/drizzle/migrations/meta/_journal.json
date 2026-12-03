@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793137990586,
+      "tag": "0000_transfer_patient_to_uti",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793437995285,
+      "tag": "0001_uti_transit_waiting_area",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793481510269,
+      "tag": "0002_sepsis_ficha_extra_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793727370877,
+      "tag": "0003_cancel_uti_transit_patient",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795207138045,
+      "tag": "0004_restrict_access_to_approved_staff",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795208699200,
+      "tag": "0005_restrict_remaining_clinical_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795210956023,
+      "tag": "0006_bind_role_checks_and_protect_signup",
+      "breakpoints": true
+    }
+  ]
+}
