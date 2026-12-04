@@ -104,6 +104,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { DeathReviewBadge } from "@/components/DeathReviewBadge";
 import { buildPatientSlotPayloadFromPatient, buildPatientSlotPayloadFromRecord, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
 import { activeClinicalNotesCount, NOTES_BLOCK_MESSAGE, setBedDropHandler } from "@/lib/bedDrag";
+import { swapBedAssignments } from "@/utils/bedSwap";
 import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -750,30 +751,40 @@ const Index = () => {
     return () => setBedDropHandler(null);
   }, []);
 
+  const asAssignment = (p: Patient) => ({ id: p.id, bedNumber: p.bedNumber, sector: p.sector, displayOrder: p.displayOrder });
+
+  /** Dois pacientes trocam de leito. Cada registro (com notas, protocolos e histórico) continua com o seu paciente. */
   const confirmBedSwap = async () => {
     const swap = pendingSwap;
     setPendingSwap(null);
     if (!swap) return;
     const { source, target } = swap;
-    if ((await activeClinicalNotesCount([source.id, target.id])) > 0) {
-      toast({ title: "Permuta bloqueada", description: NOTES_BLOCK_MESSAGE, variant: "destructive" });
-      return;
-    }
     try {
       saveToHistory(patients);
-      const { data: targetRecord, error: targetError } = await supabase.from("patients").select("*").eq("id", target.id).single();
-      if (targetError) throw targetError;
-      const [originUpdate, targetUpdate] = await Promise.all([
-        supabase.from("patients").update(buildPatientSlotPayloadFromRecord(targetRecord, source.sector)).eq("id", source.id),
-        supabase.from("patients").update(buildPatientSlotPayloadFromPatient(source, target.sector)).eq("id", target.id),
-      ]);
-      if (originUpdate.error) throw originUpdate.error;
-      if (targetUpdate.error) throw targetUpdate.error;
-      toast({ title: "Permuta realizada", description: `${source.name} (${source.bedNumber}) ↔ ${target.name} (${target.bedNumber})` });
+      await swapBedAssignments(asAssignment(source), asAssignment(target));
+      toast({ title: "Permuta realizada", description: `${source.name} → ${target.bedNumber} · ${target.name} → ${source.bedNumber}` });
       await refetch();
     } catch (err) {
       console.error("[BedDrag] swap failed", err);
       toast({ title: "Erro na permuta", description: "Não foi possível trocar os leitos. Tente novamente.", variant: "destructive" });
+      await refetch();
+    }
+  };
+
+  /** Paciente vai para um leito vago: os dois registros trocam de leito; o vago passa a ser o leito de origem. */
+  const movePatientToVacantBed = async (source: Patient, vacant: Patient) => {
+    try {
+      saveToHistory(patients);
+      const originIsFixed = isFixedBed(currentDepartment, source.sector, source.bedNumber);
+      await swapBedAssignments(asAssignment(source), asAssignment(vacant));
+      // Leito extra (fora da capacidade fixa) não fica como vago: some junto com a saída do paciente.
+      if (!originIsFixed) await supabase.from("patients").delete().eq("id", vacant.id);
+      toast({ title: "Paciente realocado", description: `${source.name}: ${source.bedNumber} → ${vacant.bedNumber}` });
+      await refetch();
+    } catch (err) {
+      console.error("[BedDrag] move failed", err);
+      toast({ title: "Erro ao realocar", description: "Não foi possível mudar o leito. Tente novamente.", variant: "destructive" });
+      await refetch();
     }
   };
 
@@ -814,6 +825,11 @@ const Index = () => {
     const originIsFixed = isFixedBed(currentDepartment, oldSector, oldBedNumber);
     const destinationIsFixed = isFixedBed(currentDepartment, newSector, newBedNumber);
     const updatedPatient = buildPatientStateAfterMove(patient, newSector, newBedNumber, newDisplayOrder);
+
+    if (destinationIsFixed && vacantPlaceholderId) {
+      const vacant = patients.find((p) => p.id === vacantPlaceholderId);
+      if (vacant) { await movePatientToVacantBed(patient, vacant); return; }
+    }
 
     if ((originIsFixed || destinationIsFixed) && (await activeClinicalNotesCount([patientId])) > 0) {
       toast({ title: "Troca de leito bloqueada", description: NOTES_BLOCK_MESSAGE, variant: "destructive" });
@@ -1045,7 +1061,11 @@ const Index = () => {
     const target = patients.find((p) => p.id === targetId);
     if (!source || !target || source.isVacant || !String(source.name ?? "").trim()) return;
     if (target.isVacant || !String(target.name ?? "").trim()) {
-      void handleTransferPatient(source.id, target.sector, target.bedNumber, target.id);
+      if (target.bedStatus && target.bedStatus !== "available") {
+        toast({ title: "Leito indisponível", description: `O leito ${target.bedNumber} está bloqueado. Libere-o antes de alocar um paciente.`, variant: "destructive" });
+        return;
+      }
+      void movePatientToVacantBed(source, target);
     } else {
       setPendingSwap({ source, target });
     }

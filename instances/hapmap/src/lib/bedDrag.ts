@@ -68,4 +68,4 @@ export async function activeClinicalNotesCount(patientIds: string[]): Promise<nu
 }
 
 export const NOTES_BLOCK_MESSAGE =
-  "Há notas clínicas registradas neste leito. A troca de leito com notas ainda não as leva junto; por segurança ela fica bloqueada até essa atualização.";
+  "Este paciente tem notas clínicas e o destino escolhido cria um registro novo, que não as levaria junto. Arraste o paciente para um leito da lista (ou use Trocar de leito) para que tudo o acompanhe.";
