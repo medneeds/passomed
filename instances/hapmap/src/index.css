@@ -1662,3 +1662,26 @@ textarea.notes-scroll:focus { border-color: hsl(var(--clinical-glass-tone, var(-
   outline: 2px solid hsl(var(--clinical-glass-tone) / 0.5);
   outline-offset: 2px;
 }
+
+/* Notas clínicas: uma identidade só, a do setor do paciente. */
+.note-chip {
+  border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.4) !important;
+  background-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.1);
+  color: hsl(var(--clinical-glass-tone, var(--primary)));
+}
+.note-dot { background-color: hsl(var(--clinical-glass-tone, var(--primary))); }
+.note-save { background-color: hsl(var(--clinical-glass-tone, var(--primary))); }
+.note-field { border-color: hsl(var(--clinical-glass-tone, var(--border)) / 0.3); }
+.note-field:focus-within {
+  border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6);
+  box-shadow: 0 0 0 3px hsl(var(--clinical-glass-tone, var(--primary)) / 0.12);
+}
+.note-field textarea.notes-scroll:focus { box-shadow: none; border: 0; }
+.note-grip {
+  border-color: hsl(var(--clinical-glass-tone, var(--border)) / 0.18);
+  background: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.05);
+}
+.note-grip-bar { background: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.45); }
+.note-grip:hover .note-grip-bar { background: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.8); }
+.note-grip-button { color: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.8); }
+.note-grip-button:hover { background: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.14); color: hsl(var(--clinical-glass-tone, var(--foreground))); }

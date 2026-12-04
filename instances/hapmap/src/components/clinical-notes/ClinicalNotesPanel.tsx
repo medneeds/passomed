@@ -1,5 +1,6 @@
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Clock, FileText, Filter, History, Loader2, PenLine, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Clock, FileText, Filter, History, Loader2, Maximize2, Minimize2, PenLine, Send, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/untyped";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,10 @@ const LEGACY_ID = "__legacy_admission__";
  * largura) e histórico resumido à direita, com filtro por tipo. Data, hora e
  * autor são gravados pelo banco; nota não é editada, só retificada por outra.
  */
+const FIELD_DEFAULT = 168;
+const FIELD_LARGE = 440;
+const clampHeight = (h: number) => Math.max(120, Math.min(Math.round(window.innerHeight * 0.7), h));
+
 export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true, legacyAdmission }: ClinicalNotesPanelProps) {
   const [notes, setNotes] = useState<ClinicalNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +39,28 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
   const [filter, setFilter] = useState<ClinicalNoteType | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [rectifying, setRectifying] = useState<ClinicalNote | null>(null);
+
+  // Altura da área de escrita: alça própria, visível, no rodapé do campo.
+  const [fieldHeight, setFieldHeight] = useState(FIELD_DEFAULT);
+  const toggleFieldSize = () => setFieldHeight((h) => (h > FIELD_DEFAULT ? FIELD_DEFAULT : FIELD_LARGE));
+  const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = fieldHeight;
+    const move = (e: PointerEvent) => setFieldHeight(clampHeight(startHeight + e.clientY - startY));
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      document.body.style.removeProperty("cursor");
+      document.body.style.removeProperty("user-select");
+    };
+    document.body.style.cursor = "ns-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  };
 
   const load = useCallback(async () => {
     const { data, error } = await db
@@ -170,21 +197,53 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                   ))}
                 </div>
               )}
-              <textarea
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                disabled={!writable || saving}
-                maxLength={20000}
-                placeholder={isVacant ? "Sem paciente identificado neste leito: preencha o nome para registrar notas." : !canEdit ? "Seu perfil só visualiza as notas." : `${noteTypeMeta(activeType).hint}…`}
-                className="notes-scroll mt-2 h-40 min-h-[9rem] max-h-[70vh] w-full shrink-0 resize-y rounded-md border border-border/50 bg-background p-2.5 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none disabled:opacity-60"
-              />
+              <div className="note-field mt-2 overflow-hidden rounded-xl border bg-background transition-shadow">
+                <textarea
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  disabled={!writable || saving}
+                  maxLength={20000}
+                  placeholder={isVacant ? "Sem paciente identificado neste leito: preencha o nome para registrar notas." : !canEdit ? "Seu perfil só visualiza as notas." : `${noteTypeMeta(activeType).hint}…`}
+                  style={{ height: fieldHeight }}
+                  className="notes-scroll block w-full resize-none bg-transparent p-3 text-[13px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:outline-none disabled:opacity-60"
+                />
+                {/* Alça de tamanho: arrastar, dois cliques ou o botão ao lado */}
+                <div className="note-grip flex items-center gap-2 border-t px-2">
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label="Arraste para aumentar ou diminuir a área de escrita"
+                    tabIndex={0}
+                    title="Arraste para aumentar a área de escrita (dois cliques alternam o tamanho)"
+                    onPointerDown={startResize}
+                    onDoubleClick={toggleFieldSize}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown") { e.preventDefault(); setFieldHeight((h) => clampHeight(h + 40)); }
+                      if (e.key === "ArrowUp") { e.preventDefault(); setFieldHeight((h) => clampHeight(h - 40)); }
+                    }}
+                    className="group/grip flex h-6 flex-1 cursor-ns-resize touch-none select-none items-center justify-center gap-2 outline-none"
+                  >
+                    <span className="note-grip-bar h-1 w-10 rounded-full transition-all group-hover/grip:w-16 group-focus-visible/grip:w-16" />
+                    <span className="text-[10px] font-medium text-muted-foreground opacity-70 transition-opacity group-hover/grip:opacity-100">Arraste para ampliar</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleFieldSize}
+                    title={fieldHeight > FIELD_DEFAULT ? "Voltar ao tamanho normal" : "Ampliar a área de escrita"}
+                    aria-label={fieldHeight > FIELD_DEFAULT ? "Voltar ao tamanho normal" : "Ampliar a área de escrita"}
+                    className="note-grip-button inline-flex h-5 w-5 items-center justify-center rounded-md transition-colors"
+                  >
+                    {fieldHeight > FIELD_DEFAULT ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+                  </button>
+                </div>
+              </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[10px] text-muted-foreground">Data, hora e autor são registrados automaticamente. A nota não pode ser editada depois, só retificada.</p>
                 <button
                   type="button"
                   onClick={save}
                   disabled={!writable || saving || !text.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="note-save inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                   {rectifying ? "Registrar retificação" : `Registrar ${noteTypeMeta(activeType).label.toLowerCase()}`}
@@ -232,7 +291,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                       onClick={() => setOpenId(note.id)}
                       className={cn(
                         "block w-full rounded border px-2 py-1.5 text-left transition-colors hover:bg-background",
-                        openId === note.id ? "border-primary/40 bg-background" : "border-transparent",
+                        openId === note.id ? "note-chip !bg-background" : "border-transparent",
                         rectified.has(note.id) && "opacity-60",
                       )}
                     >
@@ -250,7 +309,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                   <button
                     type="button"
                     onClick={() => setOpenId(LEGACY_ID)}
-                    className={cn("block w-full rounded border px-2 py-1.5 text-left transition-colors hover:bg-background", openId === LEGACY_ID ? "border-primary/40 bg-background" : "border-transparent")}
+                    className={cn("block w-full rounded border px-2 py-1.5 text-left transition-colors hover:bg-background", openId === LEGACY_ID ? "note-chip !bg-background" : "border-transparent")}
                   >
                     <span className="flex items-center gap-1.5">
                       <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", noteTypeMeta("admissao").dot)} />
