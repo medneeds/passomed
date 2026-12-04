@@ -6,7 +6,7 @@ import {
 import { toast } from "sonner";
 import logoLight from "@/assets/logo-p-cross-light.png";
 import { useAuth } from "@/contexts/AuthContext";
-import { useHospital } from "@/contexts/HospitalContext";
+import { preselectHospital, useHospital } from "@/contexts/HospitalContext";
 import { useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { db } from "@/integrations/supabase/untyped";
 import { CONTRACT_STATUS_LABEL, formatBRL } from "@/lib/billing";
@@ -148,6 +148,7 @@ interface OverviewRow {
 }
 
 function AdminHub() {
+  const { hospitals } = useHospital();
   const { user, signOut } = useAuth();
   const { summary } = useLeadsSummary();
   const [rows, setRows] = useState<OverviewRow[]>([]);
@@ -265,7 +266,7 @@ function AdminHub() {
                     </span>
                     {row.slug ? (
                       <span className="inline-flex items-center overflow-hidden rounded-full bg-[#13315e]/5 text-xs font-medium text-[#13315e]">
-                        <a href={accessUrl(row.slug)} target="_blank" rel="noreferrer" title={`Abrir o ambiente de ${row.hospital_name} em outra aba`} className="inline-flex items-center gap-1.5 py-1.5 pl-3 pr-2 transition-colors hover:bg-[#13315e]/10">
+                        <a href={`${import.meta.env.BASE_URL}?i=${row.slug}`} target="_blank" rel="noreferrer" onClick={() => { const unit = hospitals.find((h) => h.id === row.hospital_unit_id); if (unit) preselectHospital(unit); }} title={`Abrir o ambiente de ${row.hospital_name} em outra aba`} className="inline-flex items-center gap-1.5 py-1.5 pl-3 pr-2 transition-colors hover:bg-[#13315e]/10">
                           <ExternalLink className="h-3.5 w-3.5" /> Acessar ambiente
                         </a>
                         <button type="button" onClick={() => copy(row.slug!)} title={`Copiar ${accessUrl(row.slug)}`} aria-label={`Copiar endereço de acesso de ${row.hospital_name}`} className="border-l border-[#13315e]/10 py-1.5 pl-2 pr-2.5 transition-colors hover:bg-[#13315e]/10">

@@ -8,6 +8,8 @@
  * visitado.
  */
 const STORAGE_KEY = "passomed.institution-slug";
+/** Marca que esta aba entrou no ambiente de uma instituição pelo endereço dela (?i= ou subdomínio). */
+const ENTERED_KEY = "passomed.entered-institution";
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const RESERVED = new Set(["www", "app", "api", "admin", "login", "painel", "staging", "homolog"]);
 
@@ -31,6 +33,7 @@ export function resolveInstitutionSlug(
   const fromQuery = new URLSearchParams(location.search).get("i")?.trim().toLowerCase();
   if (isValidSlug(fromQuery)) {
     remember(fromQuery);
+    markEntered(true);
     return fromQuery;
   }
   const fromHost = slugFromHostname(location.hostname, baseDomain);
@@ -43,7 +46,28 @@ export function resolveInstitutionSlug(
   }
 }
 
+function markEntered(on: boolean): void {
+  try {
+    if (on) sessionStorage.setItem(ENTERED_KEY, "1");
+    else sessionStorage.removeItem(ENTERED_KEY);
+  } catch { /* sem armazenamento */ }
+}
+
+/**
+ * O operador da plataforma só vê o mapa quando entrou de propósito no ambiente de uma
+ * instituição (pelo endereço dela). No endereço puro do PassoMed ele vê a página institucional.
+ */
+export function hasEnteredInstitution(
+  location: Pick<Location, "search" | "hostname"> = window.location,
+  baseDomain: string | undefined = import.meta.env.VITE_BASE_DOMAIN,
+): boolean {
+  if (isValidSlug(new URLSearchParams(location.search).get("i")?.trim().toLowerCase())) { markEntered(true); return true; }
+  if (slugFromHostname(location.hostname, baseDomain)) return true;
+  try { return sessionStorage.getItem(ENTERED_KEY) === "1"; } catch { return false; }
+}
+
 export function remember(slug: string | null): void {
+  if (!slug) markEntered(false);
   try {
     if (slug && isValidSlug(slug)) sessionStorage.setItem(STORAGE_KEY, slug);
     else sessionStorage.removeItem(STORAGE_KEY);

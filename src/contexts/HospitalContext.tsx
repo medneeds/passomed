@@ -33,6 +33,14 @@ const HospitalContext = createContext<HospitalContextType | undefined>(undefined
 const STORAGE_KEY_STATE = "selected_state_id";
 const STORAGE_KEY_HOSPITAL = "selected_hospital_id";
 
+/** Deixa a unidade escolhida para a próxima aba (usado em "Acessar ambiente", na gestão). */
+export function preselectHospital(unit: { id: string; state_id: string }): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_HOSPITAL, unit.id);
+    localStorage.setItem(STORAGE_KEY_STATE, unit.state_id);
+  } catch { /* sem armazenamento */ }
+}
+
 export function HospitalProvider({ children }: { children: ReactNode }) {
   const [currentState, setCurrentState] = useState<State | null>(null);
   const [currentHospital, setCurrentHospitalState] = useState<HospitalUnit | null>(null);

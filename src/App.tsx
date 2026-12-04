@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { resolveInstitutionSlug } from "@/lib/institutionSlug";
+import { hasEnteredInstitution, resolveInstitutionSlug } from "@/lib/institutionSlug";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { MainLayout } from "@/components/MainLayout";
 import { PrivacyProvider } from "@/contexts/PrivacyContext";
@@ -25,6 +25,7 @@ import { GoProtectedRoute } from "./pages/go/GoProtectedRoute";
 
 // Telas internas carregam sob demanda: a landing não baixa o código do sistema inteiro.
 import { InstitutionScope } from "@/components/platform/PlatformLayout";
+import { useHospital } from "@/contexts/HospitalContext";
 const Index = lazy(() => import("./pages/Index"));
 const HandoversPage = lazy(() => import("./pages/HandoversPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
@@ -76,15 +77,20 @@ const Termos = lazy(() => import("./pages/legal/Termos"));
 const queryClient = new QueryClient();
 
 /**
- * Endereço raiz. Quem está logado vai para o mapa; visitante vê a landing.
+ * Endereço raiz. Equipe logada vai para o mapa; visitante e operador da plataforma veem a landing.
  * Se o endereço é de uma instituição (subdomínio ou ?i=), o visitante vai
  * direto para o login com a marca dela.
  */
 function HomeRoute() {
   const { user, loading } = useAuth();
+  const { isPlatformAdmin, isLoading: accessLoading } = useHospital();
   const location = useLocation();
   if (loading) return null;
   if (user) {
+    // Operador da plataforma no endereço puro do PassoMed: página institucional, não o mapa.
+    // Ele só cai no mapa quando entra no ambiente de uma instituição pelo endereço dela.
+    if (accessLoading) return null;
+    if (isPlatformAdmin && !hasEnteredInstitution()) return <Landing />;
     return (
       <ProtectedRoute>
         <Index />

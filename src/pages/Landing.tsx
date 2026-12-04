@@ -11,6 +11,7 @@ import { LeadForm } from "@/components/landing/LeadForm";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookieNotice } from "@/components/CookieNotice";
 import { Link } from "react-router-dom";
+import { useHospital } from "@/contexts/HospitalContext";
 import { BedPricingCalculator } from "@/components/landing/BedPricingCalculator";
 import logoP from "@/assets/logo-p-cross.png";
 import logoFull from "@/assets/passomed-full-logo.png";
@@ -172,6 +173,8 @@ const SectionShell = ({
 };
 
 export default function Landing() {
+  // Operador da plataforma já logado: o botão leva à gestão, não ao login.
+  const { isPlatformAdmin } = useHospital();
   useEffect(() => {
     const prevTitle = document.title;
     document.title =
@@ -259,11 +262,11 @@ export default function Landing() {
           </nav>
           <div className="flex items-center gap-2 md:gap-3">
             <a
-              href={AUTH_HREF}
+              href={isPlatformAdmin ? `${import.meta.env.BASE_URL}admin` : AUTH_HREF}
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/60 px-3.5 py-2 md:px-4 md:py-2.5 text-xs md:text-sm font-medium text-foreground hover:border-primary/40 hover:bg-accent transition-all"
             >
               <LogIn className="h-3.5 w-3.5" />
-              Entrar
+              {isPlatformAdmin ? "Gestão" : "Entrar"}
             </a>
             <a
               href="#cadastro"

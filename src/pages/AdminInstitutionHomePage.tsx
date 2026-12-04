@@ -4,6 +4,7 @@ import { ArrowRight, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { INSTITUTION_SECTIONS, PlatformLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { db } from "@/integrations/supabase/untyped";
+import { preselectHospital } from "@/contexts/HospitalContext";
 import { CONTRACT_STATUS_LABEL, formatBRL } from "@/lib/billing";
 
 interface Overview { slug: string | null; status: string | null; contracted_beds: number | null; configured_beds: number; monthly_cents: number }
@@ -64,7 +65,7 @@ export default function AdminInstitutionHomePage() {
 
         {accessUrl ? (
           <span className="mt-5 inline-flex max-w-full items-center overflow-hidden rounded-full bg-muted text-xs font-medium">
-            <a href={accessUrl} target="_blank" rel="noreferrer" title="Abrir o ambiente da instituição em outra aba" className="inline-flex min-w-0 items-center gap-2 py-1.5 pl-3.5 pr-2 transition-colors hover:bg-foreground/5">
+            <a href={`${import.meta.env.BASE_URL}?i=${overview?.slug}`} target="_blank" rel="noreferrer" onClick={() => preselectHospital(institution)} title="Abrir o ambiente da instituição em outra aba" className="inline-flex min-w-0 items-center gap-2 py-1.5 pl-3.5 pr-2 transition-colors hover:bg-foreground/5">
               <ExternalLink className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{accessUrl}</span>
             </a>
             <button type="button" onClick={copy} title="Copiar endereço de acesso" aria-label="Copiar endereço de acesso" className="border-l border-border py-1.5 pl-2 pr-3 transition-colors hover:bg-foreground/5">
