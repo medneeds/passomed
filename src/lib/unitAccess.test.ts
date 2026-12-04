@@ -7,7 +7,6 @@ describe("unitAccess", () => {
     expect(searchUnits("hapmap").map((u) => u.slug)).toEqual(["hapmap"]);
     expect(searchUnits("guaras").map((u) => u.slug)).toEqual(["hapmap"]);
     expect(searchUnits("Hospital GUARÁS").map((u) => u.slug)).toEqual(["hapmap"]);
-    expect(searchUnits("demonstracao").map((u) => u.slug)).toEqual(["demo"]);
   });
 
   it("não lista nada com menos de 2 letras nem para unidade inexistente", () => {
@@ -22,12 +21,11 @@ describe("unitAccess", () => {
     expect(await verifyUnitCode(hapmap, "guaras 2026")).toBe(true);
     expect(await verifyUnitCode(hapmap, "GUARAS2025")).toBe(false);
     expect(await verifyUnitCode(hapmap, "")).toBe(false);
-    expect(await verifyUnitCode(findUnit("demo")!, "GUARAS2026")).toBe(false);
   });
 
   it("manda instância externa para o endereço dela e unidade interna para /auth?i=", () => {
     expect(unitLoginUrl(findUnit("hapmap")!)).toMatch(/^https:\/\/hapmap\.passomed\.com\.br\/auth\?k=[0-9a-f]{64}$/);
-    expect(unitLoginUrl(findUnit("demo")!)).toMatch(/auth\?i=demo$/);
+    expect(unitLoginUrl({ slug: "demo", name: "x", codeHash: "y" })).toMatch(/auth\?i=demo$/);
   });
 
   it("toda unidade tem slug único e resumo de código válido", () => {
