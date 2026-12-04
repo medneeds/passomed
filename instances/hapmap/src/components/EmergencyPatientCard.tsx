@@ -27,6 +27,7 @@ import { EditPatientDialog } from "./EditPatientDialog";
 import { PatientMovementDialog } from "./PatientMovementDialog";
 import { PatientReportDialog } from "./PatientReportDialog";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
+import { bedDragProps } from "@/lib/bedDrag";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { HemoRequestDialog } from "./HemoRequestDialog";
 import { MedicalResponsibilityDialog } from "./MedicalResponsibilityDialog";
@@ -195,7 +196,11 @@ function BedResponsibilityChip({ patient, onOpenResponsibility }: { patient: Pat
 
   return (
     <div className="flex items-stretch gap-1 shrink-0">
-      <div className={cn("flex items-center justify-center rounded border px-1.5 py-0.5 text-center", tone.bed)}>
+      <div
+        {...bedDragProps(patient.id, !!patient.name && !patient.isVacant)}
+        title={patient.name ? "Arraste para outro leito para mudar ou trocar" : undefined}
+        className={cn("bed-drag-handle flex items-center justify-center rounded border px-1.5 py-0.5 text-center", tone.bed)}
+      >
         <span className="text-xs font-bold tabular-nums leading-none inline-block min-w-8">{patient.bedNumber}</span>
       </div>
       {labels.length === 0 ? (

@@ -1716,3 +1716,14 @@ div:has(+ .side-flow) { background: hsl(0 0% 0% / 0.1) !important; -webkit-backd
 /* Qualquer destaque "azul padrão" que reste dentro de um cartão passa a usar a cor do setor. */
 :is(.clinical-glass-critical, .clinical-glass-warning, .clinical-glass-stable) :is(.hover\:text-primary:hover, .text-primary) { color: hsl(var(--clinical-glass-tone)) !important; }
 :is(.clinical-glass-critical, .clinical-glass-warning, .clinical-glass-stable) .hover\:bg-primary\/10:hover { background-color: hsl(var(--clinical-glass-tone) / 0.1) !important; }
+
+/* Arrastar paciente entre leitos. */
+.bed-drag-handle[draggable="true"], .bed-tile[draggable="true"] { cursor: grab; }
+.bed-drag-handle[draggable="true"]:active, .bed-tile[draggable="true"]:active { cursor: grabbing; }
+[data-bed-drop] {
+  outline: 2px dashed hsl(var(--clinical-glass-tone, var(--primary)) / 0.75);
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+  background-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.07);
+}
+html[data-bed-dragging] :is(.bed-row-vacant, .bed-tile-vacant) { border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6); }

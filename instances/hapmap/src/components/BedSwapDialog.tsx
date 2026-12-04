@@ -1,3 +1,4 @@
+import { activeClinicalNotesCount, NOTES_BLOCK_MESSAGE } from "@/lib/bedDrag";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
@@ -107,6 +108,10 @@ export function BedSwapDialog({ open, onOpenChange, patient, onSwapped }: BedSwa
 
   const handleSwap = async (target: SwapCandidate) => {
     if (!patient) return;
+    if ((await activeClinicalNotesCount([patient.id, target.id])) > 0) {
+      toast({ title: "Permuta bloqueada", description: NOTES_BLOCK_MESSAGE, variant: "destructive" });
+      return;
+    }
     setSubmitting(target.id);
     try {
       const { data: targetRecord, error: targetError } = await supabase

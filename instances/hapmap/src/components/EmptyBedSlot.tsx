@@ -13,6 +13,8 @@ interface EmptyBedSlotProps {
   bedNumber: string;
   sector: SectorType;
   onAllocateNew: () => void;
+  /** Eventos de "soltar aqui" quando um paciente é arrastado até este leito. */
+  dropProps?: React.HTMLAttributes<HTMLDivElement>;
   onAllocateFromQueue?: () => void;
   isMaintenance?: boolean;
   maintenanceReason?: string | null;
@@ -67,11 +69,13 @@ export function EmptyBedSlot({
   maintenanceReason,
   onBlockMaintenance,
   onReleaseMaintenance,
+  dropProps,
 }: EmptyBedSlotProps) {
   const tokens = sectorTokens[sector];
 
   return (
     <div
+      {...dropProps}
       className={cn(
         "bed-row-vacant group flex items-center justify-between gap-2 px-2 py-1.5 rounded-md border border-dashed transition-colors",
         isMaintenance ? "bg-muted/60 border-muted-foreground/40" : tokens.container,

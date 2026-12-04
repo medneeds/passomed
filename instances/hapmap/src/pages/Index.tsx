@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { SectorSection } from "@/components/SectorSection";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
 import { EmptySectorState } from "@/components/EmptySectorState";
@@ -102,7 +102,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { DeathReviewBadge } from "@/components/DeathReviewBadge";
-import { buildPatientSlotPayloadFromPatient, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
+import { buildPatientSlotPayloadFromPatient, buildPatientSlotPayloadFromRecord, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
+import { activeClinicalNotesCount, NOTES_BLOCK_MESSAGE, setBedDropHandler } from "@/lib/bedDrag";
 import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -741,6 +742,41 @@ const Index = () => {
     }
   };
 
+  // Arrastar um paciente para outro leito (lista ou grade).
+  const [pendingSwap, setPendingSwap] = useState<{ source: Patient; target: Patient } | null>(null);
+  const handleBedDropRef = useRef<(sourceId: string, targetId: string) => void>(() => {});
+  useEffect(() => {
+    setBedDropHandler((a, b) => handleBedDropRef.current(a, b));
+    return () => setBedDropHandler(null);
+  }, []);
+
+  const confirmBedSwap = async () => {
+    const swap = pendingSwap;
+    setPendingSwap(null);
+    if (!swap) return;
+    const { source, target } = swap;
+    if ((await activeClinicalNotesCount([source.id, target.id])) > 0) {
+      toast({ title: "Permuta bloqueada", description: NOTES_BLOCK_MESSAGE, variant: "destructive" });
+      return;
+    }
+    try {
+      saveToHistory(patients);
+      const { data: targetRecord, error: targetError } = await supabase.from("patients").select("*").eq("id", target.id).single();
+      if (targetError) throw targetError;
+      const [originUpdate, targetUpdate] = await Promise.all([
+        supabase.from("patients").update(buildPatientSlotPayloadFromRecord(targetRecord, source.sector)).eq("id", source.id),
+        supabase.from("patients").update(buildPatientSlotPayloadFromPatient(source, target.sector)).eq("id", target.id),
+      ]);
+      if (originUpdate.error) throw originUpdate.error;
+      if (targetUpdate.error) throw targetUpdate.error;
+      toast({ title: "Permuta realizada", description: `${source.name} (${source.bedNumber}) ↔ ${target.name} (${target.bedNumber})` });
+      await refetch();
+    } catch (err) {
+      console.error("[BedDrag] swap failed", err);
+      toast({ title: "Erro na permuta", description: "Não foi possível trocar os leitos. Tente novamente.", variant: "destructive" });
+    }
+  };
+
   const handleTransferPatient = async (
     patientId: string,
     newSector: Patient['sector'],
@@ -778,6 +814,11 @@ const Index = () => {
     const originIsFixed = isFixedBed(currentDepartment, oldSector, oldBedNumber);
     const destinationIsFixed = isFixedBed(currentDepartment, newSector, newBedNumber);
     const updatedPatient = buildPatientStateAfterMove(patient, newSector, newBedNumber, newDisplayOrder);
+
+    if ((originIsFixed || destinationIsFixed) && (await activeClinicalNotesCount([patientId])) > 0) {
+      toast({ title: "Troca de leito bloqueada", description: NOTES_BLOCK_MESSAGE, variant: "destructive" });
+      return;
+    }
 
     try {
       if (originIsFixed || destinationIsFixed) {
@@ -998,8 +1039,34 @@ const Index = () => {
     }
   };
 
+  handleBedDropRef.current = (sourceId, targetId) => {
+    if (role === "visitante" || role === "porta") return;
+    const source = patients.find((p) => p.id === sourceId);
+    const target = patients.find((p) => p.id === targetId);
+    if (!source || !target || source.isVacant || !String(source.name ?? "").trim()) return;
+    if (target.isVacant || !String(target.name ?? "").trim()) {
+      void handleTransferPatient(source.id, target.sector, target.bedNumber, target.id);
+    } else {
+      setPendingSwap({ source, target });
+    }
+  };
+
   return (
     <MainLayout onOpenHandover={() => setHandoverDialogOpen(true)}>
+      <AlertDialog open={!!pendingSwap} onOpenChange={(o) => { if (!o) setPendingSwap(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Trocar os dois pacientes de leito?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingSwap ? `${pendingSwap.source.name} vai para o leito ${pendingSwap.target.bedNumber} e ${pendingSwap.target.name} vai para o leito ${pendingSwap.source.bedNumber}.` : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmBedSwap}>Trocar leitos</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
         {/* Print-only layout - Hidden on screen, visible only when printing */}
         {printMode && (
           <div className="print-layout-container">

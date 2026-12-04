@@ -5,6 +5,7 @@ import { getFixedBedCount } from "@/utils/bedCapacityStore";
 import { useDepartment } from "@/contexts/DepartmentContext";
 import { EmergencyPatientCard } from "./EmergencyPatientCard";
 import { BedGrid } from "./BedGrid";
+import { bedDropProps } from "@/lib/bedDrag";
 import { useMapView } from "@/lib/mapView";
 import { Activity, Printer, Plus, ChevronDown, GripVertical, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
@@ -116,7 +117,8 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} className={`${patient.isVacant ? "bed-row-vacant" : "bed-row-occupied"} flex items-center gap-1 md:gap-2`}>
+    <div ref={setNodeRef} style={style} {...attributes} className={`${patient.isVacant ? "bed-row-vacant" : "bed-row-occupied"} flex items-center gap-1 md:gap-2`}
+      {...bedDropProps(patient.id)}>
       {selectionMode && (
         <Checkbox
           checked={isSelected}
@@ -352,7 +354,7 @@ export function SectorSection({
             onAddBed={onAddExtraBed}
           />
         ) : mapView === "grid" ? (
-          <BedGrid patients={sortedPatients} />
+          <BedGrid patients={sortedPatients} canDrag />
         ) : (
           <>
             {isFixedBedSector ? (
@@ -375,6 +377,7 @@ export function SectorSection({
                           return (
                             <EmptyBedSlot
                               key={patient.id}
+                              dropProps={bedDropProps(patient.id)}
                               bedNumber={patient.bedNumber}
                               sector={sector}
                               onAllocateNew={() =>

@@ -4,6 +4,7 @@ import { Patient } from "@/types/patient";
 import { useSectorStayTimer } from "@/hooks/useSectorStayTimer";
 import { formatTps } from "@/utils/stayTime";
 import { openPatientInList } from "@/lib/mapView";
+import { bedDragProps, bedDropProps } from "@/lib/bedDrag";
 
 function formatAge(age: Patient["age"]): string {
   const text = String(age ?? "").trim();
@@ -11,15 +12,16 @@ function formatAge(age: Patient["age"]): string {
   return /^\d+$/.test(text) ? `${text} anos` : text.toLowerCase();
 }
 
-function BedTile({ patient }: { patient: Patient }) {
+function BedTile({ patient, canDrag }: { patient: Patient; canDrag: boolean }) {
   const stay = useSectorStayTimer(patient.isVacant ? null : patient.admissionDate);
 
   if (patient.isVacant) {
     return (
       <button
         type="button"
+        {...(canDrag ? bedDropProps(patient.id) : {})}
         onClick={() => openPatientInList(patient.id)}
-        title={`Leito ${patient.bedNumber} livre — abrir na lista`}
+        title={`Leito ${patient.bedNumber} livre — solte um paciente aqui ou clique para abrir na lista`}
         className="bed-tile bed-tile-vacant group flex aspect-[5/4] min-h-[7.5rem] flex-col rounded-2xl border border-dashed p-3 text-left transition-all duration-300"
       >
         <span className="text-lg font-bold tabular-nums leading-none text-muted-foreground/70">{patient.bedNumber}</span>
@@ -33,8 +35,10 @@ function BedTile({ patient }: { patient: Patient }) {
   return (
     <button
       type="button"
+      {...bedDragProps(patient.id, canDrag && !!patient.name)}
+      {...(canDrag ? bedDropProps(patient.id) : {})}
       onClick={() => openPatientInList(patient.id)}
-      title={`${patient.name || "Paciente"} — abrir cartão completo`}
+      title={`${patient.name || "Paciente"} — clique para abrir; arraste para outro leito para mudar ou trocar`}
       className="bed-tile bed-tile-occupied group relative flex aspect-[5/4] min-h-[7.5rem] flex-col overflow-hidden rounded-2xl border p-3 text-left transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-none"
     >
       <span className="bed-tile-bar absolute inset-y-3 left-0 w-[3px] rounded-r-full" aria-hidden />
@@ -61,15 +65,17 @@ function BedTile({ patient }: { patient: Patient }) {
 
 interface BedGridProps {
   patients: Patient[];
+  /** Arrastar entre leitos (emergência). Na UTI a realocação segue o fluxo próprio. */
+  canDrag?: boolean;
 }
 
 /** Formato grade do mapa: leito, nome, idade e TPS. Clicar abre o cartão completo na lista.
  * A cor vem do setor (variável --clinical-glass-tone herdada da seção). */
-export function BedGrid({ patients }: BedGridProps) {
+export function BedGrid({ patients, canDrag = false }: BedGridProps) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 print:hidden">
       {patients.map((p) => (
-        <BedTile key={p.id} patient={p} />
+        <BedTile key={p.id} patient={p} canDrag={canDrag} />
       ))}
     </div>
   );
