@@ -9,7 +9,7 @@ describe("regra de senha (6 caracteres, maiúsculas e/ou números)", () => {
     expect(isValidPassword("482915")).toBe(true);
   });
   it("aceita apenas letras maiúsculas", () => {
-    expect(isValidPassword("PASSOMED")).toBe(true);
+    expect(isValidPassword("PASSOS")).toBe(true);
   });
   it("recusa menos ou mais de 6 caracteres", () => {
     expect(isValidPassword("ABC12")).toBe(false);

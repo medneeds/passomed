@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
-
 /**
  * A PassoMed é a plataforma; HapMap/Hospital Guarás é UMA instituição dentro dela.
  * Nenhuma tela da base pode trazer a marca de uma instituição escrita no código:
@@ -16,20 +13,17 @@ const ALLOWED = new Set([
 ]);
 const FORBIDDEN = /hapmap|hapvida|logo-hm|notredame/i;
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (/\.(tsx?|css)$/.test(name)) out.push(p);
-  }
-  return out;
-}
+const sources = import.meta.glob(["/src/**/*.ts", "/src/**/*.tsx", "/src/**/*.css"], {
+  query: "?raw", import: "default", eager: true,
+}) as Record<string, string>;
 
 describe("isolamento de marca", () => {
   it("nenhuma tela da base cita a marca de uma instituição", () => {
-    const offenders = walk("src")
-      .map((p) => p.replace(/\\/g, "/"))
-      .filter((p) => !ALLOWED.has(p) && FORBIDDEN.test(readFileSync(p, "utf8")));
+    const offenders = Object.entries(sources)
+      .map(([p, text]) => [p.replace(/^\//, ""), text] as const)
+      .filter(([p, text]) => !ALLOWED.has(p) && FORBIDDEN.test(text))
+      .map(([p]) => p);
+    expect(Object.keys(sources).length).toBeGreaterThan(100);
     expect(offenders).toEqual([]);
   });
 });
