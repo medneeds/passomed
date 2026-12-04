@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
-import networkLogoAsset from "@/assets/hapvida-logo-2026.png.asset.json";
+import networkLogoUrl from "@/assets/hapvida-logo-2026.png";
 
-const networkFullLogo = networkLogoAsset.url;
+const networkFullLogo = networkLogoUrl;
 
 export interface ChestPainProtocolPdfData {
   patient_name: string;
