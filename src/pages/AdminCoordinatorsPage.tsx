@@ -177,7 +177,7 @@ export default function AdminCoordinatorsPage() {
   };
 
   const handleOpenDialog = () => {
-    setFormData({ user_id: "", hospital_unit_id: "", departments: [] });
+    setFormData({ user_id: "", hospital_unit_id: scoped?.id ?? "", departments: [] });
     setSelectedState("");
     setIsDialogOpen(true);
   };

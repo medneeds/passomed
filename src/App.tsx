@@ -65,6 +65,7 @@ const GoConductorsPage = lazy(() => import("./pages/go/GoConductorsPage"));
 const GoBedsPage = lazy(() => import("./pages/go/GoBedsPage"));
 const GoIndicatorsPage = lazy(() => import("./pages/go/GoIndicatorsPage"));
 const AdminUserImportPage = lazy(() => import("./pages/AdminUserImportPage"));
+const AdminDocumentsPage = lazy(() => import("./pages/AdminDocumentsPage"));
 const AdminInstitutionHomePage = lazy(() => import("./pages/AdminInstitutionHomePage"));
 const FirstAccessPage = lazy(() => import("./pages/FirstAccessPage"));
 const RepositoryPage = lazy(() => import("./pages/RepositoryPage"));
@@ -368,7 +369,7 @@ const App = () => {
         <Route path="/admin/institutions/:unitId/campos" element={<AdminRoute platformOnly><InstitutionScope><AdminFieldsPage /></InstitutionScope></AdminRoute>} />
         <Route path="/admin/institutions/:unitId/coordenador" element={<AdminRoute platformOnly><InstitutionScope><AdminCoordinatorsPage /></InstitutionScope></AdminRoute>} />
         <Route path="/admin/institutions/:unitId/equipe" element={<AdminRoute platformOnly><InstitutionScope><AdminUserImportPage /></InstitutionScope></AdminRoute>} />
-        <Route path="/admin/institutions/:unitId/documentos" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionHomePage section="documentos" /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/documentos" element={<AdminRoute platformOnly><InstitutionScope><AdminDocumentsPage /></InstitutionScope></AdminRoute>} />
         <Route
           path="/admin/states"
           element={

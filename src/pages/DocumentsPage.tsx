@@ -1,3 +1,5 @@
+import { useFieldSettings } from "@/hooks/useFieldSettings";
+import { DOCUMENTS_SCOPE } from "@/lib/fieldSettings";
 import { 
   FileText, 
   Biohazard, 
@@ -141,7 +143,9 @@ export default function DocumentsPage() {
     },
   ];
 
-  const filteredDocuments = documents.filter(doc =>
+  // Só as categorias que a gestão atribuiu a esta instituição.
+  const { showField } = useFieldSettings();
+  const filteredDocuments = documents.filter((doc) => showField(DOCUMENTS_SCOPE, doc.id)).filter(doc =>
     doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     doc.description.toLowerCase().includes(searchQuery.toLowerCase())
   );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { INSTITUTION_SECTIONS, PlatformLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { db } from "@/integrations/supabase/untyped";
@@ -9,7 +9,7 @@ import { CONTRACT_STATUS_LABEL, formatBRL } from "@/lib/billing";
 interface Overview { slug: string | null; status: string | null; contracted_beds: number | null; configured_beds: number; monthly_cents: number }
 
 /** Resumo de uma instituição: tudo o que é dela fica aqui dentro, na ordem de implantação. */
-export default function AdminInstitutionHomePage({ section }: { section?: "documentos" }) {
+export default function AdminInstitutionHomePage() {
   const institution = usePlatformInstitution()!;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [counts, setCounts] = useState<{ coordinators: number | null; team: number | null }>({ coordinators: null, team: null });
@@ -42,24 +42,6 @@ export default function AdminInstitutionHomePage({ section }: { section?: "docum
     leitos: overview ? (overview.contracted_beds ?? 0) > 0 : null,
     equipe: counts.team === null ? null : counts.team > 0,
   };
-
-  if (section === "documentos") {
-    return (
-      <PlatformLayout institution={institution}>
-        <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
-          <h1 className="font-landing-display text-2xl">Documentos de {institution.name}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Hoje a instituição usa o conjunto padrão de protocolos e formulários do PassoMed, já com a marca dela.
-            Documentos próprios por instituição ainda estão em construção.
-          </p>
-          <a href={`${import.meta.env.BASE_URL}documents`} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted">
-            Ver os documentos como a equipe vê <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-          <p className="mt-2 text-xs text-muted-foreground">Abre o ambiente da instituição em outra aba.</p>
-        </div>
-      </PlatformLayout>
-    );
-  }
 
   return (
     <PlatformLayout institution={institution}>

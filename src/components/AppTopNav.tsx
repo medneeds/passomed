@@ -1,3 +1,5 @@
+import { useFieldSettings } from "@/hooks/useFieldSettings";
+import { DOCUMENTS_SCOPE } from "@/lib/fieldSettings";
 import passomedIcon from "@/assets/passomed-icon.png";
 import { useBranding } from "@/contexts/BrandingContext";
 import { useHospital } from "@/contexts/HospitalContext";
@@ -106,6 +108,7 @@ export function AppTopNav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { branding } = useBranding();
+  const { showField } = useFieldSettings();
   const isMobile = useIsMobile();
   const { signOut, user, role } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -609,7 +612,7 @@ export function AppTopNav() {
               </span>
             </button>
             <p className="px-2.5 pb-1 pt-4 text-[10px] font-semibold tracking-[0.14em] text-sidebar-foreground/45">CATEGORIAS</p>
-            {DOC_CATEGORIES.map(([label, route]) => (
+            {DOC_CATEGORIES.filter(([, route]) => showField(DOCUMENTS_SCOPE, route === "/sepsis-protocol" ? "sepse" : route.split("/").pop() || "")).map(([label, route]) => (
               <button key={route} onClick={() => navigate(route)} className={cn(DOCS_ROW, pathname === route && "bg-sidebar-accent text-sidebar-foreground")}>
                 <FolderOpen className="h-4 w-4 shrink-0 opacity-70" />
                 <span className="flex-1 truncate">{label}</span>

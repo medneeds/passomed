@@ -1,3 +1,4 @@
+import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -230,6 +231,11 @@ export function EmergencyPatientCard({
   const navigate = useNavigate();
   const { toast } = useToast();
   const { currentDepartment } = useDepartment();
+  // Campos que a gestão da unidade ligou para este setor (Gestão › Instituição › Campos do leito).
+  const { showField } = useFieldSettings();
+  const show = (key: string) => showField(currentDepartment, key);
+  const cardColumns = ([["diagnoses", "1.15fr"], ["medicalHistory", "1fr"], ["relevantExams", "1fr"], ["dailyConducts", "1.15fr"], ["pendencies", "1.5fr"]] as const)
+    .filter(([key]) => showField(currentDepartment, key)).map(([, width]) => width).join(" ");
   const { role, user } = useAuth();
   const { namesHidden } = usePrivacy();
   const isPediatric = currentDepartment === "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA";
@@ -638,7 +644,7 @@ export function EmergencyPatientCard({
                     )}
                   </div>
 
-                  {psmState === "ir_para" && (
+                  {show("psm") && psmState === "ir_para" && (
                     <BedRequestField
                       value={patient.bedRequestNumber || null}
                       canEdit={canEdit}
@@ -646,7 +652,7 @@ export function EmergencyPatientCard({
                       onCopy={copyText}
                     />
                   )}
-                  <div className="shrink-0 flex items-center">
+                  <div className={cn("shrink-0 flex items-center", !show("psm") && "hidden")}>
                     <PsmStatusMenu
                       state={psmState}
                       detail={patient.psmStatus ? patient.psmDetail ?? null : null}
@@ -663,8 +669,8 @@ export function EmergencyPatientCard({
 
               {/* 5 colunas */}
               <SmoothCollapse open={!isCollapsed} className="!mt-0">
-                <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr_1fr_1.15fr_1.5fr] gap-y-0 pt-1">
-                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector])}>
+                <div className="grid grid-cols-1 md:[grid-template-columns:var(--card-cols)] gap-y-0 pt-1" style={{ ["--card-cols" as string]: cardColumns }}>
+                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector], !show("diagnoses") && "hidden")}>
                     <InlineEditableArray
                       items={patient.diagnoses || []}
                       onUpdate={(items) => update({ diagnoses: items })}
@@ -684,7 +690,7 @@ export function EmergencyPatientCard({
                       highlightColorVariant={sector}
                     />
                   </div>
-                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector])}>
+                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector], !show("medicalHistory") && "hidden")}>
                     <InlineEditableArray
                       items={patient.medicalHistory || []}
                       onUpdate={(items) => update({ medicalHistory: items })}
@@ -706,7 +712,7 @@ export function EmergencyPatientCard({
                       highlightColorVariant={sector}
                     />
                   </div>
-                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector])}>
+                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector], !show("relevantExams") && "hidden")}>
                     <InlineEditableArray
                       items={patient.relevantExams || []}
                       onUpdate={(items) => update({ relevantExams: items })}
@@ -742,7 +748,7 @@ export function EmergencyPatientCard({
                       highlightColorVariant={sector}
                     />
                   </div>
-                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector])}>
+                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector], !show("dailyConducts") && "hidden")}>
                     <InlineEditableArray
                       items={patient.utiDailyConducts || []}
                       onUpdate={(items) => update({ utiDailyConducts: items })}
@@ -766,7 +772,7 @@ export function EmergencyPatientCard({
                       highlightColorVariant={sector}
                     />
                   </div>
-                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector])}>
+                  <div className={cn(COLUMN_CELL, COLUMN_HOVER[sector], !show("pendencies") && "hidden")}>
                     <InlineEditableArray
                       items={patient.pendencies || []}
                       onUpdate={(items) => update({ pendencies: items })}
@@ -826,12 +832,12 @@ export function EmergencyPatientCard({
           <CollapsibleContent className={COLLAPSIBLE_CONTENT_MOTION}>
             <div className={cn("border-t border-border/30 p-3 space-y-3 bg-muted/5", !canEdit && "[&_.cursor-pointer]:pointer-events-none")}>
               {/* Notas clínicas (substituem o campo único de história admissional) */}
-              <ClinicalNotesPanel
+              {show("clinicalNotes") && <ClinicalNotesPanel
                 patientId={patient.id}
                 isVacant={!!patient.isVacant || !String(patient.name ?? "").trim()}
                 canEdit={canEdit}
                 legacyAdmission={patient.admissionHistory}
-              />
+              />}
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2">

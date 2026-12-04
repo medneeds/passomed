@@ -62,6 +62,7 @@ export default function AdminFieldsPage() {
                   <CardDescription>{department}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-1">
+                  <CardPreview columns={options.filter((o) => o.area === "coluna" && (o.locked || !hidden.includes(o.key))).map((o) => o.label)} header={options.filter((o) => o.area === "cabeçalho" && !hidden.includes(o.key)).map((o) => o.label)} />
                   {options.map((option) => {
                     const id = `field-${department}-${option.key}`;
                     const visible = option.locked || !hidden.includes(option.key);
@@ -73,7 +74,10 @@ export default function AdminFieldsPage() {
                         className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-muted/50"
                       >
                         <span className="min-w-0">
-                          <span className="block text-sm font-medium">{option.label}</span>
+                          <span className="block text-sm font-medium">
+                            {option.label}
+                            {option.area && option.area !== "coluna" && <span className="ml-2 text-[10px] font-normal uppercase tracking-wide text-muted-foreground">{option.area === "cabeçalho" ? "no cabeçalho" : "ao expandir"}</span>}
+                          </span>
                           {(option.hint || option.locked) && (
                             <span className="block text-xs text-muted-foreground">
                               {option.locked ? "Campo essencial, sempre visível" : option.hint}
@@ -99,5 +103,29 @@ export default function AdminFieldsPage() {
         </div>
       </div>
     </MainLayout>
+  );
+}
+
+/** Miniatura do cartão do paciente: mostra as colunas que a equipe vai ver, na ordem do mapa. */
+function CardPreview({ columns, header }: { columns: string[]; header: string[] }) {
+  return (
+    <div className="mb-3 rounded-xl border border-border/70 bg-muted/30 p-2.5" aria-label="Prévia do cartão do paciente">
+      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+        <span className="rounded bg-foreground/10 px-1.5 py-0.5 font-bold">L01</span>
+        <span className="font-semibold uppercase">Paciente</span>
+        <span className="ml-auto flex flex-wrap gap-1">
+          {header.map((label) => <span key={label} className="rounded-md border border-border px-1.5 py-0.5 text-muted-foreground">{label}</span>)}
+        </span>
+      </div>
+      <div className="mt-2 grid gap-px overflow-hidden rounded-lg border border-border/60 bg-border/60" style={{ gridTemplateColumns: `repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))` }}>
+        {columns.map((label) => (
+          <div key={label} className="bg-card px-1.5 py-2">
+            <p className="text-[9px] font-medium leading-tight text-muted-foreground">{label}</p>
+            <div className="mt-1.5 h-1 w-4/5 rounded bg-muted-foreground/20" />
+            <div className="mt-1 h-1 w-3/5 rounded bg-muted-foreground/15" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
