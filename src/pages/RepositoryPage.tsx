@@ -199,7 +199,7 @@ export default function RepositoryPage() {
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
     >
-      {(() => { document.title = "Repositório de Arquivos | HAPMAP"; return null; })()}
+      {(() => { document.title = "Repositório de Arquivos | PassoMed"; return null; })()}
 
       <header className="mb-4 md:mb-6">
         <h1 className="hidden md:block text-2xl font-bold tracking-tight">REPOSITÓRIO DE ARQUIVOS</h1>

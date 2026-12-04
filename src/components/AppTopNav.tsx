@@ -1,3 +1,5 @@
+import passomedIcon from "@/assets/passomed-icon.png";
+import { useBranding } from "@/contexts/BrandingContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { Sun, Moon } from "lucide-react";
@@ -78,6 +80,7 @@ type NavGroup = {
 export function AppTopNav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { branding } = useBranding();
   const isMobile = useIsMobile();
   const { signOut, user, role } = useAuth();
   const { theme, setTheme } = useTheme();
@@ -259,18 +262,25 @@ export function AppTopNav() {
       );
     });
 
-  const logo = (
+  // Marca do cabeçalho: nas telas da plataforma (gestão PassoMed) aparece só a
+  // PassoMed; dentro de uma instituição aparece a marca DELA. Nunca a de outra.
+  const PLATFORM_ROUTES = ["/admin/institutions", "/admin/leads"];
+  const onPlatformRoute = PLATFORM_ROUTES.some((r) => pathname.startsWith(r));
+  const institutionLogo = branding?.logo_compact_url || branding?.logo_url || null;
+  const institutionName = branding?.display_name || branding?.platform_name || "";
+  const institutionShort = (branding?.abbreviation || institutionName.split(/\s+/).map((w) => w[0]).join("")).slice(0, 3).toUpperCase();
+  const logo = onPlatformRoute || !branding ? (
+    <img src={passomedIcon} alt="PassoMed" title="PassoMed · gestão da plataforma" className="h-8 w-8 shrink-0 object-contain" />
+  ) : institutionLogo ? (
+    <img src={institutionLogo} alt={institutionName} title={institutionName} className="h-8 max-w-[7rem] shrink-0 object-contain" />
+  ) : (
     <div
-      aria-label="HapMap"
-      className="h-8 w-8 shrink-0 bg-gradient-to-br from-primary via-primary to-primary/80"
-      style={{
-        filter: "drop-shadow(0 2px 8px hsl(var(--primary) / 0.35))",
-        WebkitMaskImage: "url(/logo-hm.png)", maskImage: "url(/logo-hm.png)",
-        WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat",
-        WebkitMaskPosition: "center", maskPosition: "center",
-        WebkitMaskSize: "contain", maskSize: "contain",
-      }}
-    />
+      aria-label={institutionName}
+      title={institutionName}
+      className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-primary px-1.5 text-[11px] font-bold tracking-wide text-primary-foreground"
+    >
+      {institutionShort || "—"}
+    </div>
   );
 
   const renderGroupButton = (g: NavGroup) => {
