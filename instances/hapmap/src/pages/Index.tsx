@@ -104,7 +104,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { DeathReviewBadge } from "@/components/DeathReviewBadge";
 import { buildPatientSlotPayloadFromPatient, buildPatientSlotPayloadFromRecord, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
 import { activeClinicalNotesCount, NOTES_BLOCK_MESSAGE, setBedDropHandler } from "@/lib/bedDrag";
-import { swapBedAssignments } from "@/utils/bedSwap";
+import { bedSwapErrorMessage, swapBedAssignments } from "@/utils/bedSwap";
 import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -766,7 +766,7 @@ const Index = () => {
       await refetch();
     } catch (err) {
       console.error("[BedDrag] swap failed", err);
-      toast({ title: "Erro na permuta", description: "Não foi possível trocar os leitos. Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro na permuta", description: bedSwapErrorMessage(err), variant: "destructive" });
       await refetch();
     }
   };
@@ -783,7 +783,7 @@ const Index = () => {
       await refetch();
     } catch (err) {
       console.error("[BedDrag] move failed", err);
-      toast({ title: "Erro ao realocar", description: "Não foi possível mudar o leito. Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro ao realocar", description: bedSwapErrorMessage(err), variant: "destructive" });
       await refetch();
     }
   };

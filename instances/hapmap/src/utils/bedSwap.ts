@@ -10,29 +10,16 @@ import { supabase } from "@/integrations/supabase/client";
  */
 export interface BedAssignment { id: string; bedNumber: string; sector: string; displayOrder?: number | null }
 
+/** Erro de permuta com a mensagem do servidor, para a tela explicar o motivo. */
+export function bedSwapErrorMessage(err: unknown): string {
+  const e = err as { code?: string; message?: string } | null;
+  if (e?.code === "PGRST202" || /swap_patient_beds/.test(e?.message || "")) return "A permuta ainda não foi habilitada no banco de dados desta instalação.";
+  return e?.message || "Não foi possível trocar os leitos. Tente novamente.";
+}
+
+/** A troca acontece inteira no banco (uma transação): ou os dois mudam de leito, ou nada muda. */
 export async function swapBedAssignments(a: BedAssignment, b: BedAssignment): Promise<void> {
-  // O número do leito é único dentro do setor: A sai para um nome provisório, B assume o leito de A, A assume o de B.
-  const tempBed = `__TMP_${a.id.slice(0, 8)}`;
-  const toTemp = await supabase.from("patients").update({ bed_number: tempBed }).eq("id", a.id);
-  if (toTemp.error) throw toTemp.error;
-
-  const moveB = await supabase
-    .from("patients")
-    .update({ bed_number: a.bedNumber, sector: a.sector, display_order: a.displayOrder ?? 0 })
-    .eq("id", b.id);
-  if (moveB.error) {
-    await supabase.from("patients").update({ bed_number: a.bedNumber }).eq("id", a.id); // desfaz o provisório
-    throw moveB.error;
-  }
-
-  const moveA = await supabase
-    .from("patients")
-    .update({ bed_number: b.bedNumber, sector: b.sector, display_order: b.displayOrder ?? 0 })
-    .eq("id", a.id);
-  if (moveA.error) {
-    // desfaz: B volta ao leito dele e A ao leito de origem
-    await supabase.from("patients").update({ bed_number: b.bedNumber, sector: b.sector, display_order: b.displayOrder ?? 0 }).eq("id", b.id);
-    await supabase.from("patients").update({ bed_number: a.bedNumber }).eq("id", a.id);
-    throw moveA.error;
-  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).rpc("swap_patient_beds", { _a: a.id, _b: b.id });
+  if (error) throw error;
 }
