@@ -36,7 +36,7 @@ import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 import { TransferToUtiDialog } from "./TransferToUtiDialog";
-import { ComorbidityTemplates, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
 import { QuickTemplatesDialog } from "./QuickTemplatesDialog";
 import { ExamCurvesDialog } from "./ExamCurvesDialog";
 import { PatientInfoDialog } from "./PatientInfoDialog";
@@ -590,7 +590,7 @@ export function EmergencyPatientCard({
                       <button
                         type="button"
                         onClick={() => copyText(patient.name, "Nome")}
-                        className="h-5 w-5 inline-flex items-center justify-center rounded text-muted-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors"
+                        className="h-5 w-5 inline-flex items-center justify-center rounded card-mini-action text-muted-foreground/70 transition-colors"
                         title="Copiar nome"
                       >
                         <Copy className="h-3 w-3" />
@@ -599,7 +599,7 @@ export function EmergencyPatientCard({
                     <button
                       type="button"
                       onClick={() => setInfoOpen(true)}
-                      className="h-5 w-5 inline-flex items-center justify-center rounded text-muted-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors"
+                      className="h-5 w-5 inline-flex items-center justify-center rounded card-mini-action text-muted-foreground/70 transition-colors"
                       title="Ver informações administrativas"
                     >
                       <Info className="h-3 w-3" />
@@ -618,6 +618,7 @@ export function EmergencyPatientCard({
                       className="w-[78px] text-center"
                       colorVariant={sector}
                     />
+                    <CopyMini text={patient.birthDate || ""} label="Data de nascimento" onCopy={copyText} />
                   </div>
                   <div className="shrink-0 flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground">
                     {patient.birthDate ? (
@@ -634,6 +635,7 @@ export function EmergencyPatientCard({
                         {/^\d+$/.test(String(patient.age || "").replace(/\s*anos?\s*$/i, "").trim()) && <span>anos</span>}
                       </>
                     )}
+                    <CopyMini text={getPatientAgeDisplay(patient)} label="Idade" onCopy={copyText} />
                   </div>
                   {/* PRONT. / ATEND. — logo após a idade, clique para copiar */}
                   <AdminIdentifiers patient={patient} onCopy={copyText} />

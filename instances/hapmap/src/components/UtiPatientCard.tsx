@@ -1,5 +1,6 @@
 import { Patient } from "@/types/patient";
-import { ComorbidityTemplates, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
+import { getPatientAgeDisplay } from "@/utils/ageDisplay";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
@@ -542,10 +543,11 @@ export function UtiPatientCard({
                     colorVariant={colorVariant}
                     />
                   )}
+                  {!namesHidden && <CopyMini text={patient.name || ""} label="Nome" onCopy={copyText} />}
                   <button
                     type="button"
                     onClick={() => setInfoOpen(true)}
-                    className="shrink-0 -ml-1 h-5 w-5 inline-flex items-center justify-center rounded text-muted-foreground/70 hover:text-primary hover:bg-primary/10 transition-colors print:hidden"
+                    className="shrink-0 -ml-1 h-5 w-5 inline-flex items-center justify-center rounded card-mini-action text-muted-foreground/70 transition-colors print:hidden"
                     title="Ver informações administrativas"
                   >
                     <Info className="h-3 w-3" />
@@ -560,6 +562,7 @@ export function UtiPatientCard({
                       className="w-[78px] text-center"
                     colorVariant={colorVariant}
                     />
+                    <CopyMini text={patient.birthDate || ""} label="Data de nascimento" onCopy={copyText} />
                   </div>
                   {/* Age - auto-calculated when birthDate exists */}
                   <div className="shrink-0 flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground">
@@ -585,6 +588,7 @@ export function UtiPatientCard({
                         {patient.age && <span>anos</span>}
                       </>
                     )}
+                    <CopyMini text={getPatientAgeDisplay(patient)} label="Idade" onCopy={copyText} />
                   </div>
                   {/* PRONT. / ATEND. — logo após a idade */}
                   <AdminIdentifiers patient={patient} onCopy={copyText} />

@@ -1696,3 +1696,23 @@ div:has(+ .side-flow) { background: hsl(0 0% 0% / 0.1) !important; -webkit-backd
   color: hsl(var(--foreground));
 }
 .sector-menu [role="menuitem"][data-highlighted] svg { color: hsl(var(--clinical-glass-tone)); }
+
+/* Tipo de nota clínica: abas separadas por fio vertical, na cor do setor; a escolhida se destaca. */
+.note-tab { color: hsl(var(--muted-foreground)); }
+.note-tab + .note-tab::before {
+  content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 1px;
+  background: linear-gradient(180deg, transparent, hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.4) 25%, hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.4) 75%, transparent);
+}
+.note-tab::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px;
+  background: hsl(var(--clinical-glass-tone, var(--primary))); transform: scaleX(0); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.note-tab:hover:not(:disabled) { color: hsl(var(--clinical-glass-tone, var(--foreground))); }
+.note-tab[aria-checked="true"] { color: hsl(var(--clinical-glass-tone, var(--primary))); font-weight: 800; }
+.note-tab[aria-checked="true"]::after { transform: scaleX(1); }
+
+/* Ações pequenas do cabeçalho do cartão (copiar, informações): cor do setor ao passar o mouse. */
+.card-mini-action:hover { color: hsl(var(--clinical-glass-tone, var(--primary))); background-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.1); }
+/* Qualquer destaque "azul padrão" que reste dentro de um cartão passa a usar a cor do setor. */
+:is(.clinical-glass-critical, .clinical-glass-warning, .clinical-glass-stable) :is(.hover\:text-primary:hover, .text-primary) { color: hsl(var(--clinical-glass-tone)) !important; }
+:is(.clinical-glass-critical, .clinical-glass-warning, .clinical-glass-stable) .hover\:bg-primary\/10:hover { background-color: hsl(var(--clinical-glass-tone) / 0.1) !important; }

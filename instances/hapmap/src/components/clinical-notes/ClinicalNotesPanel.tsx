@@ -176,7 +176,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                   <button type="button" onClick={() => { setRectifying(null); setText(""); }} className="ml-auto underline underline-offset-2">Cancelar</button>
                 </div>
               ) : (
-                <div role="radiogroup" aria-label="Tipo de nota" className="flex flex-wrap gap-1.5">
+                <div role="radiogroup" aria-label="Tipo de nota" className="note-tabs flex flex-wrap items-stretch">
                   {NOTE_TYPES.map((item) => (
                     <button
                       key={item.value}
@@ -186,12 +186,8 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                       title={item.hint}
                       disabled={!writable}
                       onClick={() => setType(item.value)}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50",
-                        type === item.value ? item.chip : "border-border/60 text-muted-foreground hover:bg-muted",
-                      )}
+                      className="note-tab relative px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors disabled:opacity-50"
                     >
-                      <span className={cn("h-1.5 w-1.5 rounded-full", item.dot)} />
                       {item.label}
                     </button>
                   ))}
