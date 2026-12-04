@@ -63,6 +63,8 @@ const GoOverviewPage = lazy(() => import("./pages/go/GoOverviewPage"));
 const GoConductorsPage = lazy(() => import("./pages/go/GoConductorsPage"));
 const GoBedsPage = lazy(() => import("./pages/go/GoBedsPage"));
 const GoIndicatorsPage = lazy(() => import("./pages/go/GoIndicatorsPage"));
+const AdminUserImportPage = lazy(() => import("./pages/AdminUserImportPage"));
+const FirstAccessPage = lazy(() => import("./pages/FirstAccessPage"));
 const Privacidade = lazy(() => import("./pages/legal/Privacidade"));
 const Termos = lazy(() => import("./pages/legal/Termos"));
 
@@ -120,6 +122,7 @@ const App = () => {
           <Route path="/auth" element={<AuthRoute />} />
           <Route path="/entrar" element={<UnitSelectPage />} />
           <Route path="/admin" element={<AdminHomePage />} />
+          <Route path="/primeiro-acesso" element={<FirstAccessPage />} />
           <Route path="/landing" element={<Landing />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/termos" element={<Termos />} />
@@ -341,6 +344,7 @@ const App = () => {
         />
         <Route path="/admin/beds" element={<AdminRoute><AdminBedsPage /></AdminRoute>} />
         <Route path="/admin/fields" element={<AdminRoute><AdminFieldsPage /></AdminRoute>} />
+        <Route path="/admin/users/import" element={<AdminRoute><AdminUserImportPage /></AdminRoute>} />
         <Route path="/admin/branding" element={<AdminRoute><AdminBrandingPage /></AdminRoute>} />
         <Route path="/admin/leads" element={<AdminRoute platformOnly><AdminLeadsPage /></AdminRoute>} />
         <Route path="/admin/institutions" element={<AdminRoute platformOnly><AdminInstitutionsPage /></AdminRoute>} />

@@ -5,6 +5,7 @@ import { useDepartment, DEPARTMENTS, Department, getDepartmentLabel } from "@/co
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatCpf, isValidCpf, onlyDigits } from "@/lib/userImport";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -54,6 +55,9 @@ const signUpSchema = z.object({
   phone: z.string()
     .trim()
     .min(10, { message: "TELEFONE OBRIGATÓRIO" }),
+  cpf: z.string()
+    .trim()
+    .refine((value) => isValidCpf(value), { message: "CPF INVÁLIDO" }),
   email: z.string()
     .trim()
     .min(1, { message: "E-MAIL OBRIGATÓRIO" })
@@ -107,6 +111,7 @@ export function IndividualSignUpForm({
     rqe: "",
     specialty: "",
     phone: "",
+    cpf: "",
     email: "",
     username: "",
     password: "",
@@ -162,6 +167,7 @@ export function IndividualSignUpForm({
             crm: validated.crm,
             specialty: validated.specialty,
             phone: validated.phone || null,
+            cpf: onlyDigits(validated.cpf),
             // Unidade escolhida no formulário: vira o vínculo do usuário no
             // banco (o acesso só abre depois da aprovação do coordenador).
             hospital_unit_id: selectedHospitalId || null,
@@ -190,6 +196,7 @@ export function IndividualSignUpForm({
             crm: validated.crm,
             specialty: validated.specialty,
             phone: validated.phone || null,
+            cpf: onlyDigits(validated.cpf),
             status: "pending", // Requires coordinator approval
           });
 
@@ -519,6 +526,19 @@ export function IndividualSignUpForm({
             <p className="text-[9px] text-gray-500">Informe o CREFITO completo (ex: CREFITO-16 12345-F)</p>
           </div>
         )}
+
+        {/* CPF */}
+        <div className="space-y-1">
+          <Label className="text-[10px] font-semibold text-gray-600 uppercase">CPF *</Label>
+          <Input
+            inputMode="numeric"
+            value={formData.cpf}
+            onChange={(e) => setFormData({ ...formData, cpf: formatCpf(e.target.value) })}
+            placeholder="000.000.000-00"
+            className="h-9 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+            disabled={loading}
+          />
+        </div>
 
         {/* Telefone + E-mail */}
         <div className="grid grid-cols-2 gap-3">

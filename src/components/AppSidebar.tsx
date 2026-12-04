@@ -116,6 +116,7 @@ export function AppSidebar({
       items: [
         { name: "DASHBOARD DE GESTÃO", link: "/dashboard" },
         { name: "GESTÃO DE USUÁRIOS", link: "/user-management", badge: pendingResets > 0 ? pendingResets : undefined },
+        { name: "IMPORTAR EQUIPE", link: "/admin/users/import" },
         { name: "LEITOS E PLANO", link: "/admin/beds" },
         { name: "CAMPOS DO LEITO", link: "/admin/fields" },
         { name: "IDENTIDADE VISUAL", link: "/admin/branding" },

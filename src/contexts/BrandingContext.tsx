@@ -97,7 +97,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   // mesmo que o visitante tenha a de algum hospital guardada no navegador.
   const { pathname } = useLocation();
   // A raiz também é a landing para quem não está logado e não veio por endereço de instituição.
-  const isPlatformPage = pathname === "/landing" || pathname === "/entrar" || pathname === "/admin" || (pathname === "/" && !user && !authLoading && !resolveInstitutionSlug());
+  const isPlatformPage = pathname === "/landing" || pathname === "/entrar" || pathname === "/admin" || pathname === "/primeiro-acesso" || (pathname === "/" && !user && !authLoading && !resolveInstitutionSlug());
   const platformPageRef = useRef(isPlatformPage);
   platformPageRef.current = isPlatformPage;
   useLayoutEffect(() => {

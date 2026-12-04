@@ -153,7 +153,7 @@ const STEPS: { title: string; text: string; to: string; cta: string; icon: typeo
   { title: "Identidade visual", text: "Nome, endereço de acesso, cores e logo da instituição.", to: "/admin/branding", cta: "Definir marca", icon: Palette },
   { title: "Setores e leitos", text: "Leitos por setor conforme a proposta, plano e situação do contrato.", to: "/admin/institutions", cta: "Abrir contrato", icon: BedDouble },
   { title: "Coordenador", text: "Quem responde pela unidade e libera a equipe.", to: "/admin/coordinators", cta: "Definir coordenador", icon: UserCog },
-  { title: "Equipe", text: "Usuários da unidade, com setor e perfil de acesso.", to: "/user-management", cta: "Gerenciar usuários", icon: Users },
+  { title: "Equipe", text: "Importe a equipe pela planilha padrão; cada pessoa define a própria senha.", to: "/admin/users/import", cta: "Importar equipe", icon: Users },
   { title: "Documentos", text: "Protocolos e formulários padronizados da instituição.", to: "/documents", cta: "Abrir documentos", icon: FileText },
 ];
 
@@ -318,7 +318,7 @@ function AdminHub() {
         <section aria-labelledby="next-title" className="mt-12 rounded-2xl border border-dashed border-[#13254a]/20 px-5 py-5">
           <h2 id="next-title" className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-[#13254a]/55">Em construção</h2>
           <p className="mt-2 text-sm text-[#13254a]/65">
-            Link de convite para o coordenador, planilha de importação de usuários, nomes de setor personalizados e subdomínio automático por instituição.
+            Nomes de setor personalizados, documentos próprios por instituição e subdomínio automático.
           </p>
         </section>
       </main>
