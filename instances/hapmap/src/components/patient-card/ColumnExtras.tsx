@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { cycleItemStatus, getItemStatus, stripItemStatus } from "@/utils/itemStatus";
+import { parseItem, stripItemStatus, toggleItemStatus } from "@/utils/itemStatus";
 import { formatNoteDate, noteTypeMeta, notePreview } from "@/lib/clinicalNotes";
 
 /**
@@ -30,33 +30,27 @@ const HEADER_ACTION = "h-4 w-4 text-muted-foreground hover:text-foreground";
 const HEADER_BTN =
   "inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground transition-colors hover:text-[hsl(var(--clinical-glass-tone,var(--foreground)))]";
 
-/** Botão por item: sem marca → pendente → concluído. */
+/** Dois botões por item: sinalizar como pendente e sinalizar como concluído (com horário). */
 export function ItemStatusButton({
   item, onChange, disabled, pendingLabel = "Pendente", doneLabel = "Concluído",
 }: { item: string; onChange: (next: string) => void; disabled?: boolean; pendingLabel?: string; doneLabel?: string }) {
-  const status = getItemStatus(item);
-  const title =
-    status === "none" ? `Marcar como ${pendingLabel.toLowerCase()}`
-    : status === "pending" ? `${pendingLabel} — clique para marcar como ${doneLabel.toLowerCase()}`
-    : `${doneLabel} — clique para tirar a marca`;
+  const p = parseItem(item);
+  const base = "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all hover:scale-110 disabled:pointer-events-none";
+  const idle = "text-muted-foreground opacity-40 hover:opacity-100 group-hover/row:opacity-80";
+  const pendingTitle = p.status === "pending" ? `${pendingLabel}${p.since ? ` desde ${p.since}` : ""} — clique para tirar a marca` : `Sinalizar como ${pendingLabel.toLowerCase()}`;
+  const doneTitle = p.status === "done" ? `${doneLabel}${p.doneAt ? ` em ${p.doneAt}` : ""} — clique para tirar a marca` : `Sinalizar como ${doneLabel.toLowerCase()}`;
+  const act = (status: "pending" | "done") => (e: React.MouseEvent) => { e.stopPropagation(); onChange(toggleItemStatus(item, status)); };
   return (
-    <button
-      type="button"
-      data-no-glass
-      disabled={disabled}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={(e) => { e.stopPropagation(); onChange(cycleItemStatus(item)); }}
-      title={title}
-      aria-label={title}
-      className={cn(
-        "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all hover:scale-110",
-        status === "none" && "text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-50",
-        status === "pending" && "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-        status === "done" && "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-      )}
-    >
-      {status === "done" ? <Check className="h-3 w-3" /> : status === "pending" ? <Clock className="h-3 w-3" /> : <CircleDashed className="h-3 w-3" />}
-    </button>
+    <>
+      <button type="button" data-no-glass disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={act("pending")} title={pendingTitle} aria-label={pendingTitle} aria-pressed={p.status === "pending"}
+        className={cn(base, p.status === "pending" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : idle)}>
+        <Clock className="h-3 w-3" />
+      </button>
+      <button type="button" data-no-glass disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={act("done")} title={doneTitle} aria-label={doneTitle} aria-pressed={p.status === "done"}
+        className={cn(base, p.status === "done" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : idle)}>
+        <Check className="h-3 w-3" />
+      </button>
+    </>
   );
 }
 

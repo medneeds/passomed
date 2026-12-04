@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, memo } from "react";
+import { formatElapsed, parseItem, replaceItemText, stampToDate, type ParsedItem } from "@/utils/itemStatus";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, X, Plus, GripVertical, Star, ChevronDown } from "lucide-react";
@@ -118,6 +119,27 @@ const ROW_ACTION_REVEAL =
 /** Keeps the typing box focused when a row button is pressed, so blur does not save/close it first. */
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
+/** Selo de tempo do item: "há 3h10" (pendente) ou "11:10 · 1h32" (concluído). Atualiza a cada minuto. */
+function ItemStatusChip({ parsed }: { parsed: ParsedItem }) {
+  const [, tick] = useState(0);
+  const live = parsed.status === "pending" && !!parsed.since;
+  useEffect(() => {
+    if (!live) return;
+    const t = window.setInterval(() => tick((n) => n + 1), 60_000);
+    return () => window.clearInterval(t);
+  }, [live]);
+  if (parsed.status === "none") return null;
+  const since = stampToDate(parsed.since);
+  const doneAt = stampToDate(parsed.doneAt);
+  if (parsed.status === "pending") {
+    if (!since) return null;
+    return <span title={`Pendente desde ${parsed.since}`} className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-[9px] font-semibold leading-4 tabular-nums text-amber-700 dark:text-amber-400">há {formatElapsed(since)}</span>;
+  }
+  if (!doneAt) return null;
+  const took = since ? ` · ${formatElapsed(since, doneAt)}` : "";
+  return <span title={`Concluído em ${parsed.doneAt}${since ? ` (pendente desde ${parsed.since})` : ""}`} className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[9px] font-semibold leading-4 tabular-nums text-emerald-700 dark:text-emerald-400">{parsed.doneAt!.slice(6)}{took}</span>;
+}
+
 // Sortable Item for drag-and-drop with optional highlight
 interface SortableItemProps {
   id: string;
@@ -141,7 +163,9 @@ interface SortableItemProps {
 
 const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDelete, showDragHandle = true, isHighlighted, onToggleHighlight, onKeyDown, autoFocus, highlightColorVariant = 'blue', extraActions, compact = false, animateIn = false }: SortableItemProps) {
   const [isEditing, setIsEditing] = useState(autoFocus || false);
-  const [localValue, setLocalValue] = useState(value);
+  // Situação do item (pendente/concluído + horários) fica fora do texto que a pessoa lê e edita.
+  const parsed = parseItem(value);
+  const [localValue, setLocalValue] = useState(parsed.text);
   const [isLeaving, setIsLeaving] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Where the user clicked in the text, so editing starts there instead of at the end.
@@ -185,7 +209,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
   }, [isEditing]);
 
   useEffect(() => {
-    setLocalValue(value);
+    setLocalValue(parseItem(value).text);
   }, [value]);
 
   useEffect(() => {
@@ -196,8 +220,8 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
 
   const handleSave = () => {
     const next = localValue.trim().toUpperCase();
-    if (next && next !== value) {
-      onEdit(id, next);
+    if (next && next !== parsed.text) {
+      onEdit(id, replaceItemText(value, next));
     }
     setIsEditing(false);
   };
@@ -225,7 +249,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
       handleSave();
       onKeyDown?.(e);
     } else if (e.key === 'Escape') {
-      setLocalValue(value);
+      setLocalValue(parsed.text);
       setIsEditing(false);
     }
   };
@@ -290,7 +314,8 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               "flex-1 min-w-0 break-words cursor-text transition-colors tracking-tight",
               compact ? "text-[10px] leading-snug font-medium uppercase" : "text-[11px] leading-relaxed",
               sectorTextHover,
-              isHighlighted ? hStyles.text : "text-foreground/90"
+              isHighlighted ? hStyles.text : "text-foreground/90",
+              parsed.status === "done" && "text-muted-foreground line-through decoration-muted-foreground/40"
             )}
             onClick={(e) => {
               e.stopPropagation();
@@ -298,9 +323,9 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               setIsEditing(true);
             }}
           >
-            {value}
+            {parsed.text}
           </span>
-          {extraActions}
+          <ItemStatusChip parsed={parsed} />
           {onToggleHighlight && (
             <button
               type="button"
@@ -323,6 +348,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               )} />
             </button>
           )}
+          {extraActions}
           <button
             type="button"
             data-no-glass
@@ -771,7 +797,7 @@ export function InlineEditableField({ value, onUpdate, placeholder = "-", classN
   }, [isEditing]);
 
   useEffect(() => {
-    setLocalValue(value);
+    setLocalValue(parseItem(value).text);
   }, [value]);
 
   const handleSave = () => {
@@ -847,7 +873,7 @@ export function InlineEditableTextarea({ value, onUpdate, placeholder = "-", col
   }, [isEditing]);
 
   useEffect(() => {
-    setLocalValue(value);
+    setLocalValue(parseItem(value).text);
   }, [value]);
 
   const handleSave = () => {
