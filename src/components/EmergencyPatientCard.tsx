@@ -22,6 +22,7 @@ import {
   Stethoscope, Trash2, TrendingUp, Utensils, X, Copy, Info, Zap, Clock, CircleCheck, AlertTriangle, ArrowUpCircle, Droplet,
 } from "lucide-react";
 import { InlineEditableArray, InlineEditableField, InlineEditableTextarea, SECTOR_FIELD_HOVER, SmoothCollapse, COLLAPSIBLE_CONTENT_MOTION, COLUMN_CELL, COLUMN_HOVER, SECTOR_INPUT } from "@/components/patient-card/InlineEditors";
+import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { EditPatientDialog } from "./EditPatientDialog";
 import { PatientMovementDialog } from "./PatientMovementDialog";
 import { PatientReportDialog } from "./PatientReportDialog";
@@ -880,23 +881,16 @@ export function EmergencyPatientCard({
             </div>
           </div>
 
-          {/* Área expandida: história admissional + administrativo */}
+          {/* Área expandida: notas clínicas + administrativo */}
           <CollapsibleContent className={COLLAPSIBLE_CONTENT_MOTION}>
             <div className={cn("border-t border-border/30 p-3 space-y-3 bg-muted/5", !canEdit && "[&_.cursor-pointer]:pointer-events-none")}>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">História admissional</span>
-                </div>
-                <div className="bg-muted/30 border border-border/30 rounded-md p-2">
-                  <InlineEditableTextarea
-                    value={patient.admissionHistory || ""}
-                    onUpdate={(v) => update({ admissionHistory: v })}
-                    placeholder="HISTÓRIA ADMISSIONAL / ANAMNESE..."
-                    colorVariant={sector}
-                  />
-                </div>
-              </div>
+              {/* Notas clínicas (substituem o campo único de história admissional) */}
+              <ClinicalNotesPanel
+                patientId={patient.id}
+                isVacant={!!patient.isVacant}
+                canEdit={canEdit}
+                legacyAdmission={patient.admissionHistory}
+              />
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2">

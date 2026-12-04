@@ -29,6 +29,7 @@ import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { isWardDepartment } from "@/utils/departments";
 import { useDepartment } from "@/contexts/DepartmentContext";
 import { calculateDetailedAge, formatDetailedAge } from "@/utils/calculateDetailedAge";
+import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { EditPatientDialog } from "./EditPatientDialog";
 import { PatientReportDialog } from "./PatientReportDialog";
 import { HemoRequestDialog } from "./HemoRequestDialog";
@@ -873,21 +874,12 @@ export function UtiPatientCard({
                 </div>
               </div>
 
-              {/* 📝 HISTÓRIA - Admission history */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-500 uppercase tracking-wider">HISTÓRIA ADMISSIONAL</span>
-                </div>
-                <div className="bg-muted/30 border border-border/30 rounded-md p-2">
-                  <InlineEditableTextarea
-                    value={patient.admissionHistory || ""}
-                    onUpdate={(v) => handleUpdateField("admissionHistory", v)}
-                    placeholder="HISTÓRIA ADMISSIONAL / ANAMNESE..."
-                    colorVariant={colorVariant}
-                  />
-                </div>
-              </div>
+              {/* Notas clínicas (substituem o campo único de história admissional) */}
+              <ClinicalNotesPanel
+                patientId={patient.id}
+                isVacant={!!patient.isVacant}
+                legacyAdmission={patient.admissionHistory}
+              />
 
               {/* 📁 ADMINISTRATIVO */}
               <div className="space-y-2">
