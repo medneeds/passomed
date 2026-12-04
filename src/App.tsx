@@ -13,6 +13,8 @@ import NotFound from "./pages/NotFound";
 import { Suspense, lazy, useState } from "react";
 import AuthPage from "./pages/AuthPage";
 import Landing from "./pages/Landing";
+import UnitSelectPage from "./pages/UnitSelectPage";
+import { findUnit, isUnitUnlocked } from "@/lib/unitAccess";
 
 import { AdminRoute } from "@/components/AdminRoute";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -86,6 +88,21 @@ function HomeRoute() {
   return <Landing />;
 }
 
+/**
+ * Login. Sem unidade escolhida, o visitante vai para "Selecione sua unidade";
+ * unidade que tem código só abre o login depois de o código ser conferido.
+ */
+function AuthRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!user) {
+    const slug = resolveInstitutionSlug();
+    if (!slug) return <Navigate to="/entrar" replace />;
+    if (findUnit(slug) && !isUnitUnlocked(slug)) return <Navigate to={`/entrar?unidade=${slug}`} replace />;
+  }
+  return <AuthPage />;
+}
+
 const App = () => {
   const [isHandoverOpen, setIsHandoverOpen] = useState(false);
   
@@ -99,7 +116,8 @@ const App = () => {
         <Sonner />
         <Suspense fallback={null}>
         <Routes>
-          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/auth" element={<AuthRoute />} />
+          <Route path="/entrar" element={<UnitSelectPage />} />
           <Route path="/landing" element={<Landing />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/termos" element={<Termos />} />

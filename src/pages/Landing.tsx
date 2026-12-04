@@ -25,7 +25,7 @@ const CONTACT_HREF = `https://wa.me/5598981659576?text=${encodeURIComponent(
   "Olá, Artur! Gostaria de mais informações sobre o PassoMed."
 )}`;
 // BASE_URL é "/" em produção; muda só quando o build é publicado em subpasta.
-const AUTH_HREF = `${import.meta.env.BASE_URL}auth`;
+const AUTH_HREF = `${import.meta.env.BASE_URL}entrar`;
 const LANDING_HREF = `${import.meta.env.BASE_URL}landing`;
 
 const Eyebrow = ({ children }: { children: ReactNode }) => (

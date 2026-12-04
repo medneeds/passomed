@@ -11,6 +11,8 @@ import { LogIn, User, Lock, Sparkles, Building2, Eye, EyeOff, Shield, FileCheck,
 import { z } from "zod";
 import { whitelabel, brandHex, getActiveBranding } from "@/config/whitelabel";
 import { IS_DEMO } from "@/components/DemoBanner";
+import { findUnit } from "@/lib/unitAccess";
+import { resolveInstitutionSlug } from "@/lib/institutionSlug";
 
 const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD as string | undefined;
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -99,6 +101,8 @@ export default function AuthPage() {
   // Endereço de uma instituição (?i=slug ou subdomínio): já entra com a
   // unidade dela selecionada; o usuário ainda pode trocar.
   const institution = getActiveBranding();
+  // Unidade já escolhida em "Selecione sua unidade": o login pede só setor, usuário e senha.
+  const unitLocked = !!institution?.hospital_unit_id || !!findUnit(resolveInstitutionSlug());
   useEffect(() => {
     if (!institution?.hospital_unit_id || selectedHospitalId) return;
     const unit = hospitals.find((h) => h.id === institution.hospital_unit_id);
@@ -134,6 +138,10 @@ export default function AuthPage() {
       navigate("/");
     }
   }, [user, navigate]);
+
+  const switchUnit = () => {
+    window.location.assign(`${import.meta.env.BASE_URL}entrar`);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -420,7 +428,7 @@ export default function AuthPage() {
                 {/* Hierarchical Selection Section */}
                 <div className="space-y-1.5 pb-2 border-b border-gray-100">
                   {/* State Selection */}
-                  <div className="group">
+                  <div className={cn("group", unitLocked && "hidden")}>
                     <Label htmlFor="state-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
                       Estado
                     </Label>
@@ -449,7 +457,7 @@ export default function AuthPage() {
                   </div>
 
                   {/* Hospital Unit Selection */}
-                  <div className="group">
+                  <div className={cn("group", unitLocked && "hidden")}>
                     <Label htmlFor="hospital-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
                       Unidade
                     </Label>
@@ -595,11 +603,11 @@ export default function AuthPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => setAuthMode("individual-signup")}
+                    onClick={switchUnit}
                     className="text-brand-deep hover:text-[#043629] font-semibold text-[10px] uppercase hover:bg-brand-deep/5 gap-1 h-6 px-2"
                   >
-                    <UserPlus className="h-3 w-3" />
-                    Criar conta
+                    <Building2 className="h-3 w-3" />
+                    Trocar unidade
                   </Button>
                 </div>
 
@@ -698,10 +706,10 @@ export default function AuthPage() {
             <form onSubmit={handleLogin} className="space-y-2.5 relative z-10">
               {/* Hierarchical Selection Section */}
               <div className="space-y-2.5 pb-2.5 border-b border-gray-200">
-                <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">LOCALIZAÇÃO</p>
+                <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">{unitLocked ? "SETOR" : "LOCALIZAÇÃO"}</p>
                 
                 {/* State Selection */}
-                <div className="space-y-0.5">
+                <div className={cn("space-y-0.5", unitLocked && "hidden")}>
                   <Label 
                     htmlFor="state-select-mobile" 
                     className="text-[10px] font-semibold text-gray-600 flex items-center gap-1 uppercase"
@@ -734,7 +742,7 @@ export default function AuthPage() {
                 </div>
 
                 {/* Hospital Unit Selection */}
-                <div className="space-y-0.5">
+                <div className={cn("space-y-0.5", unitLocked && "hidden")}>
                   <Label 
                     htmlFor="hospital-select-mobile" 
                     className="text-[10px] font-semibold text-gray-600 flex items-center gap-1 uppercase"
@@ -885,11 +893,11 @@ export default function AuthPage() {
               <div className="flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={() => setAuthMode("individual-signup")}
+                  onClick={switchUnit}
                   className="text-[10px] text-brand-deep hover:text-[#043629] font-semibold uppercase flex items-center gap-1"
                 >
-                  <UserPlus className="h-3 w-3" />
-                  CRIAR CONTA
+                  <Building2 className="h-3 w-3" />
+                  TROCAR UNIDADE
                 </button>
                 <div className="flex items-center gap-1.5 text-[9px] text-gray-400">
                   <Shield className="h-2.5 w-2.5 text-green-600" />
