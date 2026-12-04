@@ -1874,56 +1874,26 @@ BEGIN;
 DO $outer_20260617210211$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public._migracoes_aplicadas WHERE arquivo = '20260617210211_22373bef-2b1c-48a6-8095-14b62dffa91e.sql') THEN
-    EXECUTE $mig_20260617210211$
--- ============================================================================
--- PassoMed: Wipe completo de dados operacionais e usuários (preserva schema)
--- ============================================================================
--- Schema é mantido para que a plataforma esteja pronta para uso.
--- Apenas DADOS são removidos para começar do zero.
-
--- 1. Dados clínicos e operacionais
-TRUNCATE TABLE
-  public.patients,
-  public.patient_movements,
-  public.patient_evolutions,
-  public.patient_versions,
-  public.conduct_history,
-  public.sepsis_protocols,
-  public.stroke_protocols,
-  public.chest_pain_protocols,
-  public.death_reviews,
-  public.shift_handovers,
-  public.notes_reminders,
-  public.transport_requests,
-  public.transport_assignments,
-  public.dhd_patients,
-  public.medical_reports,
-  public.therapeutic_templates,
-  public.hospital_files,
-  public.bed_allocation_requests,
-  public.bed_requests,
-  public.managed_beds,
-  public.bed_lifecycle_events,
-  public.bed_sla_configs,
-  public.internment_requests,
-  public.medical_codes,
-  public.audit_logs,
-  public.data_requests,
-  public.user_consents,
-  public.password_reset_requests,
-  public.clinicus_access,
-  public.institution_branding,
-  public.data_retention_policies
-RESTART IDENTITY CASCADE;
-
--- 2. Estados e Unidades (cascade limpa user_hospital_assignments / user_departments)
-TRUNCATE TABLE public.hospital_units RESTART IDENTITY CASCADE;
-TRUNCATE TABLE public.states RESTART IDENTITY CASCADE;
-
--- 3. Usuários: deletar todos de auth.users (cascade limpa profiles/user_roles/etc.)
-DELETE FROM auth.users;
-;
-$mig_20260617210211$;
+    -- Migração original: limpeza completa dos dados de origem. Aqui é refeita
+    -- apenas sobre as tabelas que existem, e só enquanto a estrutura ainda está
+    -- sendo montada (nunca depois que o banco entra em uso).
+    IF to_regclass('public.platform_admins') IS NULL THEN
+      DECLARE t text;
+      BEGIN
+        FOREACH t IN ARRAY ARRAY['patients','patient_movements','patient_evolutions','patient_versions','conduct_history',
+          'sepsis_protocols','stroke_protocols','chest_pain_protocols','death_reviews','shift_handovers','notes_reminders',
+          'transport_requests','transport_assignments','dhd_patients','medical_reports','therapeutic_templates','hospital_files',
+          'bed_allocation_requests','bed_requests','managed_beds','bed_lifecycle_events','bed_sla_configs','internment_requests',
+          'medical_codes','audit_logs','data_requests','user_consents','password_reset_requests','clinicus_access',
+          'institution_branding','data_retention_policies','hospital_units','states']
+        LOOP
+          IF to_regclass('public.' || t) IS NOT NULL THEN
+            EXECUTE format('TRUNCATE TABLE public.%I RESTART IDENTITY CASCADE', t);
+          END IF;
+        END LOOP;
+        DELETE FROM auth.users;
+      END;
+    END IF;
     INSERT INTO public._migracoes_aplicadas (arquivo) VALUES ('20260617210211_22373bef-2b1c-48a6-8095-14b62dffa91e.sql');
   END IF;
 END
