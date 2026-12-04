@@ -711,8 +711,8 @@ export function EmergencyPatientCard({
                       items={patient.relevantExams || []}
                       onUpdate={(items) => update({ relevantExams: items })}
                       label="Exames"
-                      renderItemActions={(item, index, highlight) => (
-                        <ItemStatusButton item={item} disabled={!canEdit} highlight={highlight} pendingLabel="Solicitado" doneLabel="Realizado"
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} disabled={!canEdit} pendingLabel="Solicitado" doneLabel="Realizado"
                           onChange={(next) => update({ relevantExams: (patient.relevantExams || []).map((it, i) => (i === index ? next : it)) })} />
                       )}
                       icon={<FlaskConical className="h-2.5 w-2.5 text-muted-foreground" />}
@@ -748,8 +748,8 @@ export function EmergencyPatientCard({
                       onUpdate={(items) => update({ utiDailyConducts: items })}
                       label="Plano Terapêutico"
                       headerActions={<>{canEdit && <QuickTemplates title="Condutas frequentes" groups={QUICK_PLAN} items={patient.utiDailyConducts || []} onChange={(items) => update({ utiDailyConducts: items })} />}</>}
-                      renderItemActions={(item, index, highlight) => (
-                        <ItemStatusButton item={item} disabled={!canEdit} highlight={highlight} doneLabel="Feito"
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} disabled={!canEdit} doneLabel="Feito"
                           onChange={(next) => update({ utiDailyConducts: (patient.utiDailyConducts || []).map((it, i) => (i === index ? next : it)) })} />
                       )}
                       icon={<FileText className="h-2.5 w-2.5 text-muted-foreground" />}
@@ -793,8 +793,8 @@ export function EmergencyPatientCard({
                           )}
                         </>
                       }
-                      renderItemActions={(item, index, highlight) => (
-                        <ItemStatusButton item={item} disabled={!canEdit} highlight={highlight}
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} disabled={!canEdit}
                           onChange={(next) => update({ pendencies: (patient.pendencies || []).map((it, i) => (i === index ? next : it)) })} />
                       )}
                       alwaysShowAll

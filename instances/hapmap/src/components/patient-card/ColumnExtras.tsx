@@ -40,7 +40,7 @@ export function ItemStatusButton({
   const tone = useSectorTone();
   const p = parseItem(item);
   const state = [highlight?.active ? "destacado" : "", p.status === "pending" ? pendingLabel.toLowerCase() : p.status === "done" ? doneLabel.toLowerCase() : ""].filter(Boolean).join(" · ");
-  const title = state ? `Item ${state} — clique para alterar` : "Destacar, sinalizar como pendente ou concluído";
+  const title = state ? `Item ${state} — clique para alterar` : `Sinalizar como ${pendingLabel.toLowerCase()} ou ${doneLabel.toLowerCase()}`;
   const Icon = p.status === "done" ? Check : p.status === "pending" ? Clock : highlight?.active ? Star : CircleDashed;
   const row = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] font-medium transition-colors hover:bg-muted";
   const mark = (on: boolean) => <Check className={cn("ml-auto h-3 w-3 text-[hsl(var(--clinical-glass-tone,var(--primary)))]", !on && "invisible")} />;

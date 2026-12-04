@@ -305,7 +305,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
           >
             {parsed.text}
           </span>
-          {onToggleHighlight && typeof extraActions !== "function" && (
+          {onToggleHighlight && (
             <button
               type="button"
               data-no-glass
