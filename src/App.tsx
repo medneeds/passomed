@@ -14,6 +14,7 @@ import { Suspense, lazy, useState } from "react";
 import AuthPage from "./pages/AuthPage";
 import Landing from "./pages/Landing";
 import UnitSelectPage from "./pages/UnitSelectPage";
+import AdminHomePage from "./pages/AdminHomePage";
 import { findUnit, isUnitUnlocked } from "@/lib/unitAccess";
 
 import { AdminRoute } from "@/components/AdminRoute";
@@ -118,6 +119,7 @@ const App = () => {
         <Routes>
           <Route path="/auth" element={<AuthRoute />} />
           <Route path="/entrar" element={<UnitSelectPage />} />
+          <Route path="/admin" element={<AdminHomePage />} />
           <Route path="/landing" element={<Landing />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/termos" element={<Termos />} />
