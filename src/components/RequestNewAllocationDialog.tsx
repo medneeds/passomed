@@ -531,7 +531,7 @@ export function RequestNewAllocationDialog({
                       {/* Diagnoses - List style */}
                       <div className="space-y-2">
                         <Label className="text-xs font-medium flex items-center gap-2">
-                          Hipóteses / Diagnósticos
+                          Hipóteses | Diagnósticos
                           <Button
                             type="button"
                             size="icon"
@@ -642,7 +642,7 @@ export function RequestNewAllocationDialog({
                       {/* Pendencies - List style */}
                       <div className="space-y-2">
                         <Label className="text-xs font-medium flex items-center gap-2">
-                          Programações / Pendências
+                          Programações | Pendências
                           <Button
                             type="button"
                             size="icon"

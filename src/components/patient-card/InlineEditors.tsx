@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, memo } from "react";
+import { parseItem, replaceItemText } from "@/utils/itemStatus";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, X, Plus, GripVertical, Star, ChevronDown } from "lucide-react";
@@ -89,7 +90,7 @@ const SECTOR_CONFIRM: Record<EditorColorVariant, string> = {
 
 /** Main card column cell: no box, thin divider between columns (compact layout shared by UE and UTI). */
 export const COLUMN_CELL =
-  "min-w-0 px-1.5 py-1 md:py-0 rounded-none transition-colors duration-200 border-t first:border-t-0 md:border-t-0 md:border-l md:first:border-l-0 border-border/50";
+  "card-col relative min-w-0 px-2 py-1 md:py-0 rounded-none transition-colors duration-200 border-t first:border-t-0 md:border-t-0 border-border/50";
 
 /** Very light hover tint of a column in the sector colour. */
 export const COLUMN_HOVER: Record<EditorColorVariant, string> = {
@@ -132,7 +133,8 @@ interface SortableItemProps {
   autoFocus?: boolean;
   highlightColorVariant?: EditorColorVariant;
   /** Extra always-visible action(s) for this item (e.g. PSM status cycle on UE pendencies). */
-  extraActions?: React.ReactNode;
+  /** Ação extra do item; quando é função, recebe o destaque e substitui a estrela avulsa. */
+  extraActions?: React.ReactNode | ((highlight?: { active: boolean; toggle: () => void }) => React.ReactNode);
   /** Denser rows for the main card columns (smaller text and padding). */
   compact?: boolean;
   /** Fade in when the row was just added in this session. */
@@ -141,7 +143,9 @@ interface SortableItemProps {
 
 const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDelete, showDragHandle = true, isHighlighted, onToggleHighlight, onKeyDown, autoFocus, highlightColorVariant = 'blue', extraActions, compact = false, animateIn = false }: SortableItemProps) {
   const [isEditing, setIsEditing] = useState(autoFocus || false);
-  const [localValue, setLocalValue] = useState(value);
+  // Situação do item (pendente/concluído + horários) fica fora do texto que a pessoa lê e edita.
+  const parsed = parseItem(value);
+  const [localValue, setLocalValue] = useState(parsed.text);
   const [isLeaving, setIsLeaving] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Where the user clicked in the text, so editing starts there instead of at the end.
@@ -185,7 +189,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
   }, [isEditing]);
 
   useEffect(() => {
-    setLocalValue(value);
+    setLocalValue(parseItem(value).text);
   }, [value]);
 
   useEffect(() => {
@@ -196,8 +200,8 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
 
   const handleSave = () => {
     const next = localValue.trim().toUpperCase();
-    if (next && next !== value) {
-      onEdit(id, next);
+    if (next && next !== parsed.text) {
+      onEdit(id, replaceItemText(value, next));
     }
     setIsEditing(false);
   };
@@ -225,7 +229,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
       handleSave();
       onKeyDown?.(e);
     } else if (e.key === 'Escape') {
-      setLocalValue(value);
+      setLocalValue(parsed.text);
       setIsEditing(false);
     }
   };
@@ -290,7 +294,8 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               "flex-1 min-w-0 break-words cursor-text transition-colors tracking-tight",
               compact ? "text-[10px] leading-snug font-medium uppercase" : "text-[11px] leading-relaxed",
               sectorTextHover,
-              isHighlighted ? hStyles.text : "text-foreground/90"
+              isHighlighted ? hStyles.text : "text-foreground/90",
+              parsed.status === "done" && "text-muted-foreground line-through decoration-muted-foreground/40"
             )}
             onClick={(e) => {
               e.stopPropagation();
@@ -298,9 +303,8 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               setIsEditing(true);
             }}
           >
-            {value}
+            {parsed.text}
           </span>
-          {extraActions}
           {onToggleHighlight && (
             <button
               type="button"
@@ -323,6 +327,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               )} />
             </button>
           )}
+          {typeof extraActions === "function" ? extraActions(onToggleHighlight ? { active: !!isHighlighted, toggle: () => onToggleHighlight(id) } : undefined) : extraActions}
           <button
             type="button"
             data-no-glass
@@ -367,7 +372,7 @@ interface InlineEditableArrayProps {
   /** Extra buttons in the column header, next to "+" (UE only: quick templates, exam curves). */
   headerActions?: React.ReactNode;
   /** Extra per-item action (UE only: PSM status cycle). */
-  renderItemActions?: (item: string, index: number) => React.ReactNode;
+  renderItemActions?: (item: string, index: number, highlight?: { active: boolean; toggle: () => void }) => React.ReactNode;
   /** Compact column style (no box, sentence-case title, denser rows) used in the main card columns. */
   compact?: boolean;
 }
@@ -644,7 +649,7 @@ export function InlineEditableArray({
                     onToggleHighlight={onUpdateHighlights ? toggleHighlight : undefined}
                     onKeyDown={handleItemKeyDown}
                     highlightColorVariant={highlightColorVariant}
-                    extraActions={renderItemActions?.(item, realIdx)}
+                    extraActions={renderItemActions ? (hl) => renderItemActions(item, realIdx, hl) : undefined}
                     compact={compact}
                     animateIn={freshIdsRef.current.has(id)}
                   />
@@ -771,7 +776,7 @@ export function InlineEditableField({ value, onUpdate, placeholder = "-", classN
   }, [isEditing]);
 
   useEffect(() => {
-    setLocalValue(value);
+    setLocalValue(parseItem(value).text);
   }, [value]);
 
   const handleSave = () => {
@@ -847,7 +852,7 @@ export function InlineEditableTextarea({ value, onUpdate, placeholder = "-", col
   }, [isEditing]);
 
   useEffect(() => {
-    setLocalValue(value);
+    setLocalValue(parseItem(value).text);
   }, [value]);
 
   const handleSave = () => {

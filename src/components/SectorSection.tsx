@@ -5,6 +5,9 @@ import { SECTOR_BED_CONFIG } from "@/utils/bedNaming";
 import { getFixedBedCount } from "@/utils/bedCapacityStore";
 import { useDepartment } from "@/contexts/DepartmentContext";
 import { EmergencyPatientCard } from "./EmergencyPatientCard";
+import { BedGrid } from "./BedGrid";
+import { bedDropProps } from "@/lib/bedDrag";
+import { useMapView } from "@/lib/mapView";
 import { Activity, Printer, Plus, ChevronDown, GripVertical, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
 import { Button } from "@/components/ui/button";
@@ -114,7 +117,8 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} className="flex items-center gap-1 md:gap-2">
+    <div ref={setNodeRef} style={style} {...attributes} className={`${patient.isVacant ? "bed-row-vacant" : "bed-row-occupied"} flex items-center gap-1 md:gap-2`}
+      {...bedDropProps(patient.id)}>
       {selectionMode && (
         <Checkbox
           checked={isSelected}
@@ -151,6 +155,9 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
   );
 }
 
+/** Cor do setor para tudo que está dentro da seção (barra, leitos, botões, grade). */
+const SECTOR_TONE_CLASS: Record<string, string> = { red: "clinical-glass-critical", yellow: "clinical-glass-warning", blue: "clinical-glass-stable" };
+
 export function SectorSection({
   sector, 
   patients, 
@@ -178,6 +185,7 @@ export function SectorSection({
   const displayIcon = customIcon || info.icon;
   // V/A/Z are FIXED, numerically-ordered emergency observation beds (like UTI).
   const isFixedBedSector = sector === 'red' || sector === 'yellow' || sector === 'blue';
+  const mapView = useMapView();
   const sortedPatients = isFixedBedSector
     ? [...patients].sort((a, b) => a.bedNumber.localeCompare(b.bedNumber, 'pt-BR', { numeric: true }))
     : patients;
@@ -266,7 +274,7 @@ export function SectorSection({
   );
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-3 mb-4 print:space-y-0.5 print:mb-1 print:break-inside-avoid">
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className={`sector-tone ${SECTOR_TONE_CLASS[sector] ?? "clinical-glass-neutral"} space-y-3 mb-4 print:space-y-0.5 print:mb-1 print:break-inside-avoid`}>
       <div className={`${info.gradientClass} clinical-glass-bar rounded-lg p-1.5 md:p-2 border border-border/40 shadow-sm print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[44px] md:min-h-[48px] print:h-auto flex flex-col`}>
         <div className="flex items-center justify-between w-full gap-2 md:gap-3">
           {selectionMode && patients.length > 0 && (
@@ -345,6 +353,8 @@ export function SectorSection({
             sectorIcon={displayIcon}
             onAddBed={onAddExtraBed}
           />
+        ) : mapView === "grid" ? (
+          <BedGrid patients={sortedPatients} canDrag />
         ) : (
           <>
             {isFixedBedSector ? (
@@ -367,6 +377,7 @@ export function SectorSection({
                           return (
                             <EmptyBedSlot
                               key={patient.id}
+                              dropProps={bedDropProps(patient.id)}
                               bedNumber={patient.bedNumber}
                               sector={sector}
                               onAllocateNew={() =>

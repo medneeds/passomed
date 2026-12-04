@@ -1,0 +1,625 @@
+{
+ "_note": "Posições em pontos PDF a partir do canto superior esquerdo; y é a linha de base. Geradas a partir da posição dos rótulos impressos em cada formulário original (public/documents/tomografias). Os originais nunca são alterados.",
+ "q_abdome_pelve": {
+  "file": "questionario-abdome-pelve.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 107.1,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 121.8,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 121.8,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 121.8,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 121.8,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 136.4,
+    "maxWidth": 26.1
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 136.4,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 151.1,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 151.1,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 151.1,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 205.4,
+    "maxWidth": 523.3,
+    "lineHeight": 13,
+    "maxLines": 1
+   }
+  }
+ },
+ "q_angios": {
+  "file": "questionario-angios.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 94.7,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 114.2,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 114.2,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 114.2,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 114.2,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 133.8,
+    "maxWidth": 49.6
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 133.8,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 153.3,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 153.3,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 153.3,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 240.6,
+    "maxWidth": 523.3,
+    "lineHeight": 14.23,
+    "maxLines": 4
+   }
+  }
+ },
+ "q_cabeca_e_pescoco": {
+  "file": "questionario-cabeca-e-pescoco.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 109.7,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 129.1,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 129.1,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 129.1,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 129.1,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 148.7,
+    "maxWidth": 26.1
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 148.7,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 168.2,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 168.2,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 168.2,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 241.7,
+    "maxWidth": 523.3,
+    "lineHeight": 14.2,
+    "maxLines": 4
+   }
+  }
+ },
+ "q_cardiovascular": {
+  "file": "questionario-cardiovascular.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 94.7,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 114.2,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 114.2,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 114.2,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 114.2,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 133.8,
+    "maxWidth": 27.9
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 133.8,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 153.3,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 153.3,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 153.3,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 273.0,
+    "maxWidth": 523.3,
+    "lineHeight": 13,
+    "maxLines": 1
+   }
+  }
+ },
+ "q_coluna": {
+  "file": "questionario-coluna.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 105.6,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 125.1,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 125.1,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 125.1,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 125.1,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 144.7,
+    "maxWidth": 27.9
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 144.7,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 164.3,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 164.3,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 164.3,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 237.5,
+    "maxWidth": 523.3,
+    "lineHeight": 14.2,
+    "maxLines": 4
+   }
+  }
+ },
+ "q_cranio": {
+  "file": "questionario-cranio.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 105.6,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 125.1,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 125.1,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 125.1,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 125.1,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 144.7,
+    "maxWidth": 27.9
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 144.7,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 164.3,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 164.3,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 164.3,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 241.4,
+    "maxWidth": 523.3,
+    "lineHeight": 14.23,
+    "maxLines": 4
+   }
+  }
+ },
+ "q_membros": {
+  "file": "questionario-membros.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 88.5,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 103.2,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 103.2,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 103.2,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 103.2,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 117.8,
+    "maxWidth": 26.1
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 117.8,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 132.6,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 132.6,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 132.6,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 198.7,
+    "maxWidth": 525.2,
+    "lineHeight": 13.05,
+    "maxLines": 3
+   }
+  }
+ },
+ "q_torax": {
+  "file": "questionario-torax.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 71.7,
+    "y": 106.5,
+    "maxWidth": 339.1
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 118.9,
+    "y": 121.2,
+    "maxWidth": 56.8
+   },
+   "idade": {
+    "page": 0,
+    "x": 206.7,
+    "y": 121.2,
+    "maxWidth": 80.4
+   },
+   "sexo": {
+    "page": 0,
+    "x": 315.1,
+    "y": 121.2,
+    "maxWidth": 95.7
+   },
+   "dataProcedimento": {
+    "page": 0,
+    "x": 500.8,
+    "y": 121.2,
+    "maxWidth": 71.2
+   },
+   "peso": {
+    "page": 0,
+    "x": 440.9,
+    "y": 135.8,
+    "maxWidth": 26.1
+   },
+   "convenio": {
+    "page": 0,
+    "x": 82.8,
+    "y": 135.8,
+    "maxWidth": 328.1
+   },
+   "atendimento": {
+    "page": 0,
+    "x": 95.7,
+    "y": 150.5,
+    "maxWidth": 80.4
+   },
+   "leito": {
+    "page": 0,
+    "x": 204.7,
+    "y": 150.5,
+    "maxWidth": 82.4
+   },
+   "prontuario": {
+    "page": 0,
+    "x": 335.2,
+    "y": 150.5,
+    "maxWidth": 75.7
+   },
+   "motivo": {
+    "page": 0,
+    "x": 41.7,
+    "y": 204.8,
+    "maxWidth": 523.3,
+    "lineHeight": 14.23,
+    "maxLines": 4
+   }
+  }
+ },
+ "termo_tc": {
+  "file": "termo-consentimento-tc.pdf",
+  "size": 10,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 305.6,
+    "y": 60.2,
+    "maxWidth": 274.4
+   }
+  }
+ },
+ "ficha_tc": {
+  "file": "ficha-acompanhamento-tc.pdf",
+  "size": 9,
+  "fields": {
+   "nome": {
+    "page": 0,
+    "x": 114.3,
+    "y": 61.8,
+    "maxWidth": 303.6
+   },
+   "nascimento": {
+    "page": 0,
+    "x": 520.4,
+    "y": 61.7,
+    "maxWidth": 58.6
+   }
+  }
+ }
+}

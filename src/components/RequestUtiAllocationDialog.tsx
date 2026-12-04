@@ -426,7 +426,7 @@ export function RequestUtiAllocationDialog({ open, onOpenChange }: RequestUtiAll
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Stethoscope className="h-3 w-3 text-blue-600 dark:text-blue-400" />
-                  <span className="text-[10px] font-semibold text-muted-foreground">Hipóteses / Diagnósticos</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">Hipóteses | Diagnósticos</span>
                 </div>
                 <Button
                   type="button"
@@ -460,7 +460,7 @@ export function RequestUtiAllocationDialog({ open, onOpenChange }: RequestUtiAll
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <FileText className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                  <span className="text-[10px] font-semibold text-muted-foreground">Antecedentes / Comorbidades</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">Antecedentes | Comorbidades</span>
                 </div>
                 <Button
                   type="button"
@@ -528,7 +528,7 @@ export function RequestUtiAllocationDialog({ open, onOpenChange }: RequestUtiAll
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <FileText className="h-3 w-3 text-purple-600 dark:text-purple-400" />
-                  <span className="text-[10px] font-semibold text-muted-foreground">Programações / Pendências</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground">Programações | Pendências</span>
                 </div>
                 <Button
                   type="button"

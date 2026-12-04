@@ -52,13 +52,13 @@ const fields: FieldConfig[] = [
   { key: "utiDischargePrediction", label: "Previsão de Alta", isArray: true, line: 1, minWidth: "110px" },
   { key: "utiAllergies", label: "Alergias", isArray: true, line: 1, minWidth: "120px" },
   { key: "utiAdmissionReason", label: "Motivo Admissão", isArray: true, line: 1, minWidth: "150px" },
-  { key: "diagnoses", label: "Hipóteses / Diagnósticos", isArray: true, line: 2, minWidth: "180px" },
+  { key: "diagnoses", label: "Hipóteses | Diagnósticos", isArray: true, line: 2, minWidth: "180px" },
   { key: "utiCurrentStatus", label: "Quadro Atual", isArray: true, line: 2, minWidth: "150px" },
   { key: "utiSpecialties", label: "Especialidades", isArray: true, line: 2, minWidth: "130px" },
   { key: "utiDevices", label: "Dispositivos", isArray: true, line: 2, minWidth: "130px" },
   { key: "relevantExams", label: "Exames", isArray: true, line: 2, minWidth: "150px" },
   { key: "utiCulturesAntibiotics", label: "Culturas / ATB", isArray: true, line: 2, minWidth: "150px" },
-  { key: "pendencies", label: "Programações / Pendências", isArray: true, line: 2, minWidth: "180px" },
+  { key: "pendencies", label: "Programações | Pendências", isArray: true, line: 2, minWidth: "180px" },
 ];
 
 const getFieldValue = (patient: Patient, key: keyof Patient): string => {

@@ -2592,10 +2592,10 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                     </DndContext>
                   </div>
 
-                  {/* Hipóteses / Diagnósticos */}
+                  {/* Hipóteses | Diagnósticos */}
                   <div className="flex flex-col md:col-span-5 relative">
                   <div className="flex items-center gap-1 mb-0.5">
-                    <span className="text-[10px] font-medium text-muted-foreground">Hipóteses / Diagnósticos</span>
+                    <span className="text-[10px] font-medium text-muted-foreground">Hipóteses | Diagnósticos</span>
                   </div>
                   <DndContext
                     sensors={sensors}
@@ -3206,10 +3206,10 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                   </DndContext>
                 </div>
 
-                  {/* Programações / Pendências */}
+                  {/* Programações | Pendências */}
                   <div className="flex flex-col md:col-span-5 relative">
                   <div className="flex items-center gap-1 mb-0.5 flex-wrap">
-                    <span className="text-[10px] font-medium text-muted-foreground">Programações / Pendências</span>
+                    <span className="text-[10px] font-medium text-muted-foreground">Programações | Pendências</span>
                     
                     {/* Internment Status Badge */}
                     {patient.internmentStatus && internmentStatusConfig[patient.internmentStatus as keyof typeof internmentStatusConfig] && (
@@ -3401,7 +3401,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             {!isInpatientDepartment(currentDepartment) && showField(currentDepartment, "diagnoses") && (
               <div className={cn("flex flex-col md:col-span-3 relative border-t md:border-t-0 md:border-l rounded-none md:rounded-r pt-1.5 md:pt-0 px-1.5 -mx-1", patientSectionHover)}>
                 <div className="flex items-center gap-1 mb-0.5">
-                  <span className="text-[10px] font-medium text-muted-foreground">Hipóteses / Diagnósticos</span>
+                  <span className="text-[10px] font-medium text-muted-foreground">Hipóteses | Diagnósticos</span>
               </div>
               <DndContext
                 sensors={sensors}
@@ -3731,7 +3731,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             {!isInpatientDepartment(currentDepartment) && showField(currentDepartment, "pendencies") && (
               <div className={cn("flex flex-col md:col-span-5 relative border-t md:border-t-0 md:border-l rounded-none md:rounded-r pt-1.5 md:pt-0 px-1.5 -mx-1", patientSectionHover)}>
                 <div className="flex items-center gap-3 mb-0.5">
-                  <span className="text-[10px] font-medium text-muted-foreground">Programações / Pendências</span>
+                  <span className="text-[10px] font-medium text-muted-foreground">Programações | Pendências</span>
                   
                    <Button
                     size="icon"
@@ -4624,7 +4624,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
 
 
 
-      {/* Dialog expandido para Hipóteses / Diagnósticos */}
+      {/* Dialog expandido para Hipóteses | Diagnósticos */}
       <Dialog open={expandedSection === 'diagnoses'} onOpenChange={() => setExpandedSection(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col bg-gradient-to-br from-background via-background to-accent/5 border-2">
           <DialogHeader className="border-b border-border/50 pb-5 flex-shrink-0 bg-gradient-to-r from-primary/5 to-transparent -m-6 p-6 mb-0">
@@ -4654,7 +4654,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             <div className="mt-4 pt-4 border-t border-border/30">
               <h3 className="text-xl font-bold text-primary uppercase tracking-wide flex items-center gap-2">
                 <div className="w-1 h-6 bg-gradient-to-b from-primary to-primary/50 rounded-full" />
-                Hipóteses / Diagnósticos
+                Hipóteses | Diagnósticos
               </h3>
             </div>
           </DialogHeader>
@@ -5089,7 +5089,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
         </DialogContent>
       </Dialog>
 
-      {/* Dialog expandido para Programações / Pendências */}
+      {/* Dialog expandido para Programações | Pendências */}
       <Dialog open={expandedSection === 'pendencies'} onOpenChange={() => setExpandedSection(null)}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col bg-gradient-to-br from-background via-background to-accent/5 border-2">
           <DialogHeader className="border-b border-border/50 pb-5 flex-shrink-0 bg-gradient-to-r from-primary/5 to-transparent -m-6 p-6 mb-0">
@@ -5119,7 +5119,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             <div className="mt-4 pt-4 border-t border-border/30">
               <h3 className="text-xl font-bold text-primary uppercase tracking-wide flex items-center gap-2">
                 <div className="w-1 h-6 bg-gradient-to-b from-primary to-primary/50 rounded-full" />
-                Programações / Pendências
+                Programações | Pendências
               </h3>
             </div>
           </DialogHeader>

@@ -223,10 +223,10 @@ function printPatientCase(data: {
       <div class="info-item"><strong>Admissão:</strong> ${admDateStr}</div>
     </div>
     ${movementInfo}
-    <div class="section"><div class="section-title">Hipóteses / Diagnósticos</div>${listItems(data.diagnoses)}</div>
-    <div class="section"><div class="section-title">Antecedentes / Comorbidades</div>${listItems(data.medical_history)}</div>
+    <div class="section"><div class="section-title">Hipóteses | Diagnósticos</div>${listItems(data.diagnoses)}</div>
+    <div class="section"><div class="section-title">Antecedentes | Comorbidades</div>${listItems(data.medical_history)}</div>
     <div class="section"><div class="section-title">Exames Relevantes</div>${listItems(data.relevant_exams)}</div>
-    <div class="section"><div class="section-title">Programações / Pendências</div>${listItems(data.pendencies)}</div>
+    <div class="section"><div class="section-title">Programações | Pendências</div>${listItems(data.pendencies)}</div>
     ${data.schedule.length ? `<div class="section"><div class="section-title">Plano Terapêutico</div>${listItems(data.schedule)}</div>` : ''}
     <div class="section"><div class="section-title">História Admissional / Anamnese</div><p style="font-size:12px;white-space:pre-wrap;">${escapeHtml(data.admission_history || 'Não informada')}</p></div>
     <div class="footer"><span>${whitelabel.platform.fullName}</span><span>${dateStr} ${timeStr}</span></div>
@@ -327,10 +327,10 @@ function PatientDetailPanel({ patientId, onPrint, onGoToMap }: {
         <Separator />
 
         <div className="space-y-2.5">
-          <DetailSection icon={Stethoscope} title="Hipóteses / Diagnósticos" items={diagnoses} />
-          <DetailSection icon={FileText} title="Antecedentes / Comorbidades" items={medicalHistory} />
+          <DetailSection icon={Stethoscope} title="Hipóteses | Diagnósticos" items={diagnoses} />
+          <DetailSection icon={FileText} title="Antecedentes | Comorbidades" items={medicalHistory} />
           <DetailSection icon={Search} title="Exames Relevantes" items={relevantExams} />
-          <DetailSection icon={ClipboardList} title="Programações / Pendências" items={pendencies} />
+          <DetailSection icon={ClipboardList} title="Programações | Pendências" items={pendencies} />
           {schedule.length > 0 && <DetailSection icon={ClipboardList} title="Plano Terapêutico" items={schedule} />}
           {admissionHistory && (
             <div className="space-y-1">
@@ -437,10 +437,10 @@ function MovementDetailPanel({ movementId, onPrint }: {
           <>
             <Separator />
             <div className="space-y-2.5">
-              <DetailSection icon={Stethoscope} title="Hipóteses / Diagnósticos" items={diagnoses} />
-              <DetailSection icon={FileText} title="Antecedentes / Comorbidades" items={medicalHistory} />
+              <DetailSection icon={Stethoscope} title="Hipóteses | Diagnósticos" items={diagnoses} />
+              <DetailSection icon={FileText} title="Antecedentes | Comorbidades" items={medicalHistory} />
               <DetailSection icon={Search} title="Exames Relevantes" items={relevantExams} />
-              <DetailSection icon={ClipboardList} title="Programações / Pendências" items={pendencies} />
+              <DetailSection icon={ClipboardList} title="Programações | Pendências" items={pendencies} />
               {schedule.length > 0 && <DetailSection icon={ClipboardList} title="Plano Terapêutico" items={schedule} />}
               {admissionHistory && (
                 <div className="space-y-1">

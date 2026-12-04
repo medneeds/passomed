@@ -13,11 +13,11 @@ export interface ClinicalNote {
 }
 
 export const NOTE_TYPES: { value: ClinicalNoteType; label: string; short: string; hint: string; dot: string; chip: string }[] = [
-  { value: "admissao", label: "Admissão", short: "ADM", hint: "História admissional, anamnese e exame de entrada", dot: "bg-primary", chip: "border-primary/30 bg-primary/10 text-primary" },
-  { value: "avaliacao", label: "Avaliação", short: "AVAL", hint: "Avaliação específica ou de especialidade", dot: "bg-sky-500", chip: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300" },
-  { value: "evolucao", label: "Evolução", short: "EVOL", hint: "Evolução do período", dot: "bg-emerald-500", chip: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
-  { value: "intercorrencia", label: "Intercorrência", short: "INTERC", hint: "Evento agudo e conduta tomada", dot: "bg-red-500", chip: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300" },
-  { value: "complementar", label: "Complementar", short: "COMPL", hint: "Informação adicional ou avaliação complementar", dot: "bg-amber-500", chip: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+  { value: "admissao", label: "Admissão", short: "ADM", hint: "História admissional, anamnese e exame de entrada", dot: "note-dot", chip: "note-chip" },
+  { value: "avaliacao", label: "Avaliação", short: "AVAL", hint: "Avaliação específica ou de especialidade", dot: "note-dot", chip: "note-chip" },
+  { value: "evolucao", label: "Evolução", short: "EVOL", hint: "Evolução do período", dot: "note-dot", chip: "note-chip" },
+  { value: "intercorrencia", label: "Intercorrência", short: "INTERC", hint: "Evento agudo e conduta tomada", dot: "note-dot", chip: "note-chip" },
+  { value: "complementar", label: "Complementar", short: "COMPL", hint: "Informação adicional ou avaliação complementar", dot: "note-dot", chip: "note-chip" },
 ];
 
 export const noteTypeMeta = (type: string) => NOTE_TYPES.find((item) => item.value === type) ?? NOTE_TYPES[4];

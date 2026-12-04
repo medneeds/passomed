@@ -134,7 +134,7 @@ export function PrintableUtiPatientCard({ patient, mode, colorVariant = 'blue' }
          gridTemplateColumns: '1fr 1fr 1fr 1.8fr',
           gap: '6px'
         }}>
-          {/* Hipóteses / Diagnósticos */}
+          {/* Hipóteses | Diagnósticos */}
           <div>
             <div style={{ fontSize: '6pt', color: scheme.accent, marginBottom: '1px', fontWeight: '600', textTransform: 'uppercase' }}>
               Hipóteses
@@ -331,10 +331,10 @@ export function PrintableUtiPatientCard({ patient, mode, colorVariant = 'blue' }
         gap: '12px',
         marginBottom: '8px'
       }}>
-        {/* Hipóteses / Diagnósticos */}
+        {/* Hipóteses | Diagnósticos */}
         <div>
           <div style={{ fontSize: '7pt', color: scheme.accent, marginBottom: '3px', fontWeight: '600', textTransform: 'uppercase' }}>
-            Hipóteses / Diagnósticos
+            Hipóteses | Diagnósticos
           </div>
           <div style={{ fontSize: '8pt', color: '#374151', lineHeight: '1.5' }}>
             {patient.diagnoses.length > 0 ? (
@@ -388,7 +388,7 @@ export function PrintableUtiPatientCard({ patient, mode, colorVariant = 'blue' }
         {/* Pendências */}
         <div>
           <div style={{ fontSize: '7pt', color: scheme.accent, marginBottom: '3px', fontWeight: '600', textTransform: 'uppercase' }}>
-            Programações / Pendências
+            Programações | Pendências
           </div>
           <div style={{ fontSize: '8pt', color: '#374151', lineHeight: '1.5' }}>
             {patient.pendencies.length > 0 ? (

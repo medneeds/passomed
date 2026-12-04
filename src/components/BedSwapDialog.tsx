@@ -1,3 +1,4 @@
+import { swapBedAssignments } from "@/utils/bedSwap";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
@@ -109,26 +110,11 @@ export function BedSwapDialog({ open, onOpenChange, patient, onSwapped }: BedSwa
     if (!patient) return;
     setSubmitting(target.id);
     try {
-      const { data: targetRecord, error: targetError } = await supabase
-        .from("patients")
-        .select("*")
-        .eq("id", target.id)
-        .single();
-      if (targetError) throw targetError;
-
-      const [originUpdate, targetUpdate] = await Promise.all([
-        supabase
-          .from("patients")
-          .update(buildPatientSlotPayloadFromRecord(targetRecord, patient.sector))
-          .eq("id", patient.id),
-        supabase
-          .from("patients")
-          .update(buildPatientSlotPayloadFromPatient(patient, target.sector as Patient['sector']))
-          .eq("id", target.id),
-      ]);
-
-      if (originUpdate.error) throw originUpdate.error;
-      if (targetUpdate.error) throw targetUpdate.error;
+      // Só o leito muda de dono: cada registro (notas, protocolos, histórico) continua com o seu paciente.
+      await swapBedAssignments(
+        { id: patient.id, bedNumber: patient.bedNumber, sector: patient.sector, displayOrder: patient.displayOrder },
+        { id: target.id, bedNumber: target.bed_number, sector: target.sector, displayOrder: target.display_order },
+      );
 
       toast({
         title: "Permuta realizada",

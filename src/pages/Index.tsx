@@ -1,5 +1,4 @@
 import { isInpatientDepartment, inpatientNoun, inpatientLongName, inpatientUnitLabel } from "@/utils/departments";
-import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import { useState, useEffect, useRef } from "react";
 import { SectorSection } from "@/components/SectorSection";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
@@ -19,7 +18,8 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MainLayout } from "@/components/MainLayout";
 import { ShiftReminderDialog } from "@/components/ShiftReminderDialog";
 import { Patient, PatientCategory } from "@/types/patient";
-import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, GraduationCap, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, GraduationCap, ChevronsDownUp, ChevronsUpDown, LayoutGrid } from "lucide-react";
+import { setBedFilter, setMapView, useBedFilter, useMapView } from "@/lib/mapView";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { GlobalSearchDialog } from "@/components/GlobalSearchDialog";
@@ -104,7 +104,10 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { DeathReviewBadge } from "@/components/DeathReviewBadge";
-import { buildPatientSlotPayloadFromPatient, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
+import { buildPatientSlotPayloadFromPatient, buildPatientSlotPayloadFromRecord, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
+import { activeClinicalNotesCount, NOTES_BLOCK_MESSAGE, setBedDropHandler } from "@/lib/bedDrag";
+import { bedSwapErrorMessage, swapBedAssignments } from "@/utils/bedSwap";
+import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import type { Database } from "@/integrations/supabase/types";
 
 const STORAGE_KEY = "hospital_patients_data";
@@ -174,10 +177,7 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
   
   return (
     <header 
-      className="app-glass-header border-b border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-xl fixed top-0 right-0 z-50 shadow-sm print:static print:bg-white print:text-black print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
-      style={{
-        left: 0
-      }}
+      className="app-glass-header border-b border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-xl fixed top-0 right-0 left-0 z-50 shadow-sm print:static print:bg-white print:text-black print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
     >
       {children}
     </header>
@@ -187,6 +187,8 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
 const Index = () => {
   // Use department context
   const { currentDepartment, setCurrentDepartment } = useDepartment();
+  const mapView = useMapView();
+  const bedFilter = useBedFilter();
   
   // Use real database patients filtered by department
   const { patients: dbPatients, isLoading: patientsLoading, updatePatient: dbUpdatePatient, createPatient: dbCreatePatient, deletePatient: dbDeletePatient, reorderPatients: dbReorderPatients, refetch } = usePatients(currentDepartment);
@@ -396,6 +398,8 @@ const Index = () => {
   const outsidePatients = filterPatients(patients.filter((p) => p.sector === "outside"));
 
   const totalPatients = patients.length;
+  const occupiedBeds = patients.filter((p) => !p.isVacant).length;
+  const vacantBeds = totalPatients - occupiedBeds;
   const criticalPatients = redPatients.length;
 
   const buildPatientStateAfterMove = (patient: Patient, sector: Patient['sector'], bedNumber: string, displayOrder?: number): Patient => ({
@@ -747,6 +751,51 @@ const Index = () => {
     }
   };
 
+  // Arrastar um paciente para outro leito (lista ou grade).
+  const [pendingSwap, setPendingSwap] = useState<{ source: Patient; target: Patient } | null>(null);
+  const handleBedDropRef = useRef<(sourceId: string, targetId: string) => void>(() => {});
+  useEffect(() => {
+    setBedDropHandler((a, b) => handleBedDropRef.current(a, b));
+    return () => setBedDropHandler(null);
+  }, []);
+
+  const asAssignment = (p: Patient) => ({ id: p.id, bedNumber: p.bedNumber, sector: p.sector, displayOrder: p.displayOrder });
+
+  /** Dois pacientes trocam de leito. Cada registro (com notas, protocolos e histórico) continua com o seu paciente. */
+  const confirmBedSwap = async () => {
+    const swap = pendingSwap;
+    setPendingSwap(null);
+    if (!swap) return;
+    const { source, target } = swap;
+    try {
+      saveToHistory(patients);
+      await swapBedAssignments(asAssignment(source), asAssignment(target));
+      toast({ title: "Permuta realizada", description: `${source.name} → ${target.bedNumber} · ${target.name} → ${source.bedNumber}` });
+      await refetch();
+    } catch (err) {
+      console.error("[BedDrag] swap failed", err);
+      toast({ title: "Erro na permuta", description: bedSwapErrorMessage(err), variant: "destructive" });
+      await refetch();
+    }
+  };
+
+  /** Paciente vai para um leito vago: os dois registros trocam de leito; o vago passa a ser o leito de origem. */
+  const movePatientToVacantBed = async (source: Patient, vacant: Patient) => {
+    try {
+      saveToHistory(patients);
+      const originIsFixed = isFixedBed(currentDepartment, source.sector, source.bedNumber);
+      await swapBedAssignments(asAssignment(source), asAssignment(vacant));
+      // Leito extra (fora da capacidade fixa) não fica como vago: some junto com a saída do paciente.
+      if (!originIsFixed) await supabase.from("patients").delete().eq("id", vacant.id);
+      toast({ title: "Paciente realocado", description: `${source.name}: ${source.bedNumber} → ${vacant.bedNumber}` });
+      await refetch();
+    } catch (err) {
+      console.error("[BedDrag] move failed", err);
+      toast({ title: "Erro ao realocar", description: bedSwapErrorMessage(err), variant: "destructive" });
+      await refetch();
+    }
+  };
+
   const handleTransferPatient = async (
     patientId: string,
     newSector: Patient['sector'],
@@ -784,6 +833,16 @@ const Index = () => {
     const originIsFixed = isFixedBed(currentDepartment, oldSector, oldBedNumber);
     const destinationIsFixed = isFixedBed(currentDepartment, newSector, newBedNumber);
     const updatedPatient = buildPatientStateAfterMove(patient, newSector, newBedNumber, newDisplayOrder);
+
+    if (destinationIsFixed && vacantPlaceholderId) {
+      const vacant = patients.find((p) => p.id === vacantPlaceholderId);
+      if (vacant) { await movePatientToVacantBed(patient, vacant); return; }
+    }
+
+    if ((originIsFixed || destinationIsFixed) && (await activeClinicalNotesCount([patientId])) > 0) {
+      toast({ title: "Troca de leito bloqueada", description: NOTES_BLOCK_MESSAGE, variant: "destructive" });
+      return;
+    }
 
     try {
       if (originIsFixed || destinationIsFixed) {
@@ -1004,8 +1063,38 @@ const Index = () => {
     }
   };
 
+  handleBedDropRef.current = (sourceId, targetId) => {
+    if (role === "visitante" || role === "porta") return;
+    const source = patients.find((p) => p.id === sourceId);
+    const target = patients.find((p) => p.id === targetId);
+    if (!source || !target || source.isVacant || !String(source.name ?? "").trim()) return;
+    if (target.isVacant || !String(target.name ?? "").trim()) {
+      if (target.bedStatus && target.bedStatus !== "available") {
+        toast({ title: "Leito indisponível", description: `O leito ${target.bedNumber} está bloqueado. Libere-o antes de alocar um paciente.`, variant: "destructive" });
+        return;
+      }
+      void movePatientToVacantBed(source, target);
+    } else {
+      setPendingSwap({ source, target });
+    }
+  };
+
   return (
     <MainLayout onOpenHandover={() => setHandoverDialogOpen(true)}>
+      <AlertDialog open={!!pendingSwap} onOpenChange={(o) => { if (!o) setPendingSwap(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Trocar os dois pacientes de leito?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingSwap ? `${pendingSwap.source.name} vai para o leito ${pendingSwap.target.bedNumber} e ${pendingSwap.target.name} vai para o leito ${pendingSwap.source.bedNumber}.` : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmBedSwap}>Trocar leitos</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
         {/* Print-only layout - Hidden on screen, visible only when printing */}
         {printMode && (
           <div className="print-layout-container">
@@ -1106,7 +1195,7 @@ const Index = () => {
             <div className="w-full px-2 sm:px-4 py-2 md:py-3 print:py-0.5 print:px-1">
               <div className="flex items-center justify-between gap-2">
                 {/* Left side: Sidebar button + Title + Department selector */}
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pl-11 md:pl-[15.5rem]">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pl-11 md:pl-1">
                   {/* Trigger da sidebar unificado no FloatingSidebarTrigger (fora da sidebar) */}
                   <div className="min-w-0 flex-1 flex items-center gap-2 sm:gap-3 flex-wrap">
 
@@ -1151,12 +1240,27 @@ const Index = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+                    <div className="hidden md:flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-0.5 print:hidden" role="group" aria-label="Formato do mapa">
+                      {([["list", List, "Lista"], ["grid", LayoutGrid, "Grade"]] as const).map(([mode, Icon, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setMapView(mode)}
+                          aria-pressed={mapView === mode}
+                          title={`Ver em ${label.toLowerCase()}`}
+                          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-all duration-200 ${mapView === mode ? "bg-background text-foreground shadow-sm" : "text-sidebar-foreground/60 hover:text-sidebar-foreground"}`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                     {currentDepartment === "UTI" && <DeathReviewBadge department={currentDepartment} />}
                   </div>
                 </div>
 
                 {/* Right side: Action buttons + Theme toggle */}
-                <div className="flex gap-1.5 md:gap-3 print:gap-2 items-center flex-shrink-0 pr-[44px] sm:pr-[94px]">
+                <div className="flex gap-1.5 md:gap-3 print:gap-2 items-center flex-shrink-0 pr-[44px] sm:pr-[94px] md:pr-0">
                   {/* Busca de paciente por nome - funcionalidade oculta (código preservado) */}
 
                   {/* Prioridades UTI - funcionalidade oculta (código preservado) */}
@@ -1351,15 +1455,21 @@ const Index = () => {
                       {/* Separator */}
                       <div className="h-6 w-px bg-sidebar-border print:hidden hidden lg:block" />
 
-                      {/* Patient count + User info */}
-                      <div className="hidden lg:flex items-center gap-2 bg-sidebar-accent/60 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-sidebar-border">
-                        <div className="flex items-center justify-center w-7 h-7 rounded-md bg-sidebar-accent border border-sidebar-border">
-                          <Users className="h-4 w-4 text-sidebar-foreground" />
-                        </div>
-                        <div className="flex flex-col justify-center">
-                          <p className="text-[8px] text-muted-foreground uppercase leading-none tracking-wide font-medium">Total</p>
-                          <p className="text-base font-bold text-sidebar-foreground leading-tight">{totalPatients}</p>
-                        </div>
+                      {/* Filtro de leitos: todos, ocupados ou livres (com a contagem) */}
+                      <div className="hidden lg:flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-0.5 print:hidden" role="group" aria-label="Filtrar leitos">
+                        {([["all", "Total", totalPatients], ["occupied", "Ocupados", occupiedBeds], ["vacant", "Livres", vacantBeds]] as const).map(([mode, label, count]) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setBedFilter(mode)}
+                            aria-pressed={bedFilter === mode}
+                            title={mode === "all" ? "Mostrar todos os leitos" : `Mostrar só os leitos ${label.toLowerCase()}`}
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 transition-all duration-200 ${bedFilter === mode ? "bg-background text-foreground shadow-sm" : "text-sidebar-foreground/60 hover:text-sidebar-foreground"}`}
+                          >
+                            <span className="text-[10px] font-semibold uppercase tracking-wide">{label}</span>
+                            <span className="text-sm font-bold tabular-nums leading-none">{count}</span>
+                          </button>
+                        ))}
                       </div>
 
                       </TooltipProvider>
