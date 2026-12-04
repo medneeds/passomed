@@ -30,10 +30,7 @@ export const RELEASED_BED_FIELDS: Partial<Patient> = {
   utiAdmissionDate: [],
   utiDischargePrediction: [],
   utiAllergies: [],
-<<<<<<< PASSOMED
   utiDiet: [],
-=======
->>>>>>> HAPMAP
   utiAdmissionReason: [],
   utiCurrentStatus: [],
   utiDevices: [],

@@ -168,16 +168,13 @@ export function IndividualSignUpForm({
             crm: validated.crm,
             specialty: validated.specialty,
             phone: validated.phone || null,
-<<<<<<< PASSOMED
             cpf: onlyDigits(validated.cpf),
             // Unidade escolhida no formulário: vira o vínculo do usuário no
             // banco (o acesso só abre depois da aprovação do coordenador).
             hospital_unit_id: selectedHospitalId || null,
-=======
             // The server assigns this role only from a fixed list of
             // non-administrative categories; access starts after approval.
             role: selectedRole,
->>>>>>> HAPMAP
           },
         },
       });

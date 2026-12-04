@@ -60,17 +60,11 @@
     /* Stable = "Observação Azul" — keep distinctly blue but harmonized with emerald (slate-teal blue) */
     --stable: 200 70% 38%;
     --stable-foreground: 0 0% 100%;
-<<<<<<< PASSOMED
+    --success: 142 64% 34%;
+    --success-foreground: 0 0% 100%;
     --border: var(--tint-h) 18% 86%;
     --input: var(--tint-h) 18% 86%;
     --ring: var(--brand-h) var(--brand-s) 22%;
-=======
-    --success: 142 64% 34%;
-    --success-foreground: 0 0% 100%;
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 210 80% 42%;
->>>>>>> HAPMAP
     --radius: 0.75rem;
     
     --gradient-primary: linear-gradient(135deg, hsl(var(--brand-h) var(--brand-s) var(--brand-l)) 0%, hsl(var(--brand-h) var(--brand-s) 26%) 100%);
@@ -133,17 +127,11 @@
     --warning-foreground: 0 0% 100%;
     --stable: 200 65% 50%;
     --stable-foreground: 0 0% 100%;
-<<<<<<< PASSOMED
+    --success: 142 55% 45%;
+    --success-foreground: 0 0% 100%;
     --border: var(--brand-h) 22% 18%;
     --input: var(--brand-h) 22% 18%;
     --ring: var(--brand-h) var(--brand-s-soft) 48%;
-=======
-    --success: 142 55% 45%;
-    --success-foreground: 0 0% 100%;
-    --border: 210 20% 22%;
-    --input: 210 20% 22%;
-    --ring: 210 70% 65%;
->>>>>>> HAPMAP
     
     --gradient-primary: linear-gradient(135deg, hsl(var(--brand-h) var(--brand-s-soft) 38%) 0%, hsl(var(--brand-h) var(--brand-s-soft) 22%) 100%);
     --gradient-card: linear-gradient(to bottom, hsl(var(--brand-h) 32% 10% / 0.96) 0%, hsl(var(--brand-h) 30% 12% / 0.9) 50%, hsl(var(--brand-h) 28% 14% / 0.82) 100%);
@@ -720,44 +708,8 @@
     display: none !important;
   }
   
-<<<<<<< PASSOMED
   /* Marca d'água de impressão removida no whitelabel PassoMed.
      Instituições podem reintroduzir seus próprios watermarks customizando este bloco. */
-=======
-  /* Marca d'água - Logo HapMap à esquerda */
-  body::before {
-    content: "";
-    position: fixed;
-    top: 1cm;
-    left: 1cm;
-    width: 120px;
-    height: 40px;
-    background-image: url('/__l5e/assets-v1/38e34d52-567a-4ed4-9216-43c6a8fd4128/hapvida-logo-2026.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: left center;
-    opacity: 0.15;
-    z-index: 0;
-    pointer-events: none;
-  }
-  
-  /* Marca d'água - Logo Hapvida à direita */
-  body::after {
-    content: "";
-    position: fixed;
-    top: 1cm;
-    right: 1cm;
-    width: 180px;
-    height: 40px;
-    background-image: url('/__l5e/assets-v1/38e34d52-567a-4ed4-9216-43c6a8fd4128/hapvida-logo-2026.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: right center;
-    opacity: 0.15;
-    z-index: 0;
-    pointer-events: none;
-  }
->>>>>>> HAPMAP
   
   /* Hide sidebar and navigation */
   aside,
@@ -1486,7 +1438,6 @@ input:-webkit-autofill:active {
   transition-duration: 1500ms;
 }
 
-<<<<<<< PASSOMED
 /* Campos sobre fundo azul-marinho: o preenchimento automático do navegador
    pinta o campo de branco. Uma sombra interna opaca cobre essa cor (é a única
    forma que o Chrome respeita) e a moldura do campo assume o mesmo tom, para
@@ -1510,7 +1461,7 @@ input:-webkit-autofill:active {
   background-color: #0b1f3f !important;
   backdrop-filter: none;
 }
-=======
+
 /* Identidade visual uniforme dos ícones (sidebar + cabeçalho) - uniform-icon-stroke */
 @layer base {
   [data-sidebar] svg.lucide,
@@ -1650,4 +1601,3 @@ input:-webkit-autofill:active {
 .clinical-glass-bar > * { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .clinical-glass-bar::before { transition: none; } }
 @media print { .clinical-glass-bar::before { display: none; } }
->>>>>>> HAPMAP

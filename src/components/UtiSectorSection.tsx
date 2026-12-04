@@ -11,7 +11,6 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { SECTION_ICON, SECTION_ICON_BUTTON } from "@/lib/headerButtonStyles";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
-import { releaseBedForFilling } from "@/utils/releaseBed";
 
 type ColorVariant = 'blue' | 'yellow';
 
@@ -82,11 +81,7 @@ function UtiRow(props: UtiRowProps) {
   // Toggle vacancy handler
   const handleToggleVacancy = () => {
     if (props.patient.isVacant) {
-<<<<<<< PASSOMED
       // Liberar para um novo paciente: nada do ocupante anterior pode voltar.
-=======
-      // Releasing for a new patient: never carry over the previous patient's data.
->>>>>>> HAPMAP
       props.onUpdate(releaseBedForFilling(props.patient));
       return;
     }
@@ -307,11 +302,7 @@ export function UtiSectorSection({
                 variant="outline"
                 size="icon"
                 onClick={onPrintSector}
-<<<<<<< PASSOMED
-                className="h-8 w-8 print:hidden bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 hover:scale-105 transition-all"
-=======
                 className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden")}
->>>>>>> HAPMAP
                 title="Imprimir setor"
               >
                 <Printer className={SECTION_ICON} />

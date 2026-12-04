@@ -17,27 +17,8 @@ import UnitSelectPage from "./pages/UnitSelectPage";
 import AdminHomePage from "./pages/AdminHomePage";
 import { findUnit, isUnitUnlocked } from "@/lib/unitAccess";
 
-<<<<<<< PASSOMED
 import { AdminRoute } from "@/components/AdminRoute";
 import { DemoBanner } from "@/components/DemoBanner";
-=======
-import DashboardPage from "./pages/DashboardPage";
-import PriorizacaoCirurgicaPage from "./pages/PriorizacaoCirurgicaPage";
-import ControleGlicemicoPage from "./pages/ControleGlicemicoPage";
-import CuidadosPaliativosPage from "./pages/CuidadosPaliativosPage";
-import FluxoPaliativacaoPage from "./pages/FluxoPaliativacaoPage";
-import DhdDashboardPage from "./pages/DhdDashboardPage";
-import DhdRegistrationPage from "./pages/DhdRegistrationPage";
-import DhdHistoryPage from "./pages/DhdHistoryPage";
-import AuditLogsPage from "./pages/AuditLogsPage";
-import UserManagementPage from "./pages/UserManagementPage";
-import PrivacyPage from "./pages/PrivacyPage";
-import AdminStatesPage from "./pages/AdminStatesPage";
-import AdminUnitsPage from "./pages/AdminUnitsPage";
-import AdminBedsPage from "./pages/AdminBedsPage";
-import AdminCoordinatorsPage from "./pages/AdminCoordinatorsPage";
-import RepositoryPage from "./pages/RepositoryPage";
->>>>>>> HAPMAP
 
 
 import { GoProtectedRoute } from "./pages/go/GoProtectedRoute";
@@ -84,6 +65,7 @@ const GoBedsPage = lazy(() => import("./pages/go/GoBedsPage"));
 const GoIndicatorsPage = lazy(() => import("./pages/go/GoIndicatorsPage"));
 const AdminUserImportPage = lazy(() => import("./pages/AdminUserImportPage"));
 const FirstAccessPage = lazy(() => import("./pages/FirstAccessPage"));
+const RepositoryPage = lazy(() => import("./pages/RepositoryPage"));
 const Privacidade = lazy(() => import("./pages/legal/Privacidade"));
 const Termos = lazy(() => import("./pages/legal/Termos"));
 

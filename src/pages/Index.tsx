@@ -40,6 +40,7 @@ const SELECTION_ACTIVE_STYLES: Record<Department, string> = {
   "URGÊNCIA E EMERGÊNCIA ADULTO": "bg-warning/10 text-warning border-warning/40 shadow-none hover:bg-warning/15",
   "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA": "bg-stable/10 text-stable border-stable/40 shadow-none hover:bg-stable/15",
   "UTI": "bg-stable/10 text-stable border-stable/40 shadow-none hover:bg-stable/15",
+  "ENFERMARIA": "bg-stable/10 text-stable border-stable/40 shadow-none hover:bg-stable/15",
 };
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivacy } from "@/contexts/PrivacyContext";
@@ -104,7 +105,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { DeathReviewBadge } from "@/components/DeathReviewBadge";
 import { buildPatientSlotPayloadFromPatient, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
-import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import type { Database } from "@/integrations/supabase/types";
 
 const STORAGE_KEY = "hospital_patients_data";
@@ -174,11 +174,7 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
   
   return (
     <header 
-<<<<<<< PASSOMED
-      className="border-b border-white/10 bg-gradient-emerald backdrop-blur-xl fixed top-0 right-0 z-50 shadow-lg print:static print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
-=======
       className="app-glass-header border-b border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-xl fixed top-0 right-0 z-50 shadow-sm print:static print:bg-white print:text-black print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
->>>>>>> HAPMAP
       style={{
         left: 0
       }}
@@ -482,11 +478,7 @@ const Index = () => {
     if (vacantPlaceholderId) {
       try {
         await dbUpdatePatient(vacantPlaceholderId, {
-<<<<<<< PASSOMED
           // Apaga qualquer resíduo do ocupante anterior (nascimento, datas da UTI, listas…)
-=======
-          // Wipe anything left by the previous occupant (birth date, UTI dates, lists...)
->>>>>>> HAPMAP
           ...RELEASED_BED_FIELDS,
           id: vacantPlaceholderId,
           bedNumber: newBedNumber,
@@ -1110,26 +1102,6 @@ const Index = () => {
         <div className={printMode ? 'print-hide' : ''}>
           {/* Header */}
           <DynamicHeader>
-<<<<<<< PASSOMED
-            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent print:hidden"></div>
-            <div className="container mx-auto px-2 sm:px-4 print:py-0.5 print:px-1 min-h-[76px] print:min-h-0 flex items-center">
-              <div className="flex items-center justify-between gap-2 w-full">
-                {/* Left side: Sidebar button + Title + Department selector */}
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                  <SidebarTrigger className="print:hidden flex-shrink-0 h-11 w-11 rounded-full text-white hover:text-white hover:bg-white/25 border border-white/30 hover:border-white/50 data-[state=open]:bg-white/25 transition-all duration-200" />
-                  
-                  <div className="min-w-0 flex-1 flex items-center gap-3 flex-wrap">
-                    <div className="print:hidden">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button className="inline-flex items-center gap-2 h-11 px-4 md:px-5 bg-white/10 backdrop-blur-sm border border-gold/40 text-white text-sm md:text-base font-display font-medium tracking-wide hover:bg-white/20 hover:border-gold/60 transition-all duration-200 rounded-full cursor-pointer shadow-md hover:shadow-lg">
-                            <Building2 className="h-4 md:h-4 w-4 md:w-4 flex-shrink-0 text-gold/90" />
-                            <span className="md:hidden truncate">
-                              {getDepartmentLabel(currentDepartment)}
-                            </span>
-                            <span className="hidden md:inline truncate max-w-none">{getDepartmentLabel(currentDepartment)}</span>
-                            <ChevronDown className="h-4 md:h-4 w-4 md:w-4 flex-shrink-0 opacity-70" />
-=======
             <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-sidebar-border/40 to-transparent print:hidden"></div>
             <div className="w-full px-2 sm:px-4 py-2 md:py-3 print:py-0.5 print:px-1">
               <div className="flex items-center justify-between gap-2">
@@ -1145,7 +1117,6 @@ const Index = () => {
                             <Building2 className="h-4 sm:h-5 w-4 sm:w-5 flex-shrink-0 opacity-90" />
                             <span className="truncate md:hidden lg:inline">{getDepartmentLabel(currentDepartment)}</span>
                             <ChevronDown className="h-4 sm:h-5 w-4 sm:w-5 flex-shrink-0 opacity-70" />
->>>>>>> HAPMAP
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="bg-background border border-border shadow-lg z-[9999] min-w-[280px]">
@@ -1185,24 +1156,10 @@ const Index = () => {
                 </div>
 
                 {/* Right side: Action buttons + Theme toggle */}
-<<<<<<< PASSOMED
-                <div className="flex gap-1.5 sm:gap-3 print:gap-2 items-center flex-shrink-0">
-                  {/* Search button - always visible */}
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setSearchOpen(true)}
-                    className="print:hidden h-11 w-11 rounded-full bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 transition-all duration-200"
-                    title="Buscar paciente (Ctrl+K)"
-                  >
-                    <Search className="h-4 w-4" />
-                  </Button>
-=======
                 <div className="flex gap-1.5 md:gap-3 print:gap-2 items-center flex-shrink-0 pr-[44px] sm:pr-[94px]">
                   {/* Busca de paciente por nome - funcionalidade oculta (código preservado) */}
 
                   {/* Prioridades UTI - funcionalidade oculta (código preservado) */}
->>>>>>> HAPMAP
 
                   {/* Mobile: Show only essential buttons + dropdown menu */}
                   {isMobile ? (
@@ -1211,11 +1168,7 @@ const Index = () => {
                         variant={selectionMode ? "default" : "outline"}
                         size="icon"
                         onClick={handleToggleSelectionMode}
-<<<<<<< PASSOMED
-                        className={`print:hidden h-11 w-11 transition-all duration-200 ${selectionMode ? 'bg-white text-brand-deep shadow-md' : 'bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40'}`}
-=======
                         className={`print:hidden h-9 w-9 transition-all duration-200 ${selectionMode ? SELECTION_ACTIVE_STYLES[currentDepartment] : 'bg-sidebar-accent/50 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:border-sidebar-foreground/30'}`}
->>>>>>> HAPMAP
                         title="Modo de seleção"
                       >
                         <CheckSquare className="h-4 w-4" />
@@ -1226,11 +1179,7 @@ const Index = () => {
                             variant="outline"
                             size="icon"
                             onClick={handlePrintSelected}
-<<<<<<< PASSOMED
-                            className="print:hidden h-11 w-11 bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 transition-all"
-=======
                             className="print:hidden h-9 w-9 bg-sidebar-accent/50 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:border-sidebar-foreground/30 transition-all duration-200"
->>>>>>> HAPMAP
                             title={`Imprimir ${selectedPatients.size}`}
                           >
                             <Printer className="h-4 w-4" />
@@ -1338,11 +1287,7 @@ const Index = () => {
                               variant={selectionMode ? "default" : "outline"}
                               size="icon"
                               onClick={handleToggleSelectionMode}
-<<<<<<< PASSOMED
-                              className={`h-8 w-8 transition-all duration-200 ${selectionMode ? 'bg-white text-brand-deep shadow-md' : 'bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40'}`}>
-=======
                               className={selectionMode ? `${HEADER_ICON_BUTTON} ${SELECTION_ACTIVE_STYLES[currentDepartment]}` : HEADER_ICON_BUTTON}>
->>>>>>> HAPMAP
                               <CheckSquare className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
@@ -1353,11 +1298,7 @@ const Index = () => {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button variant="outline" size="icon" onClick={handlePrintSelected}
-<<<<<<< PASSOMED
-                                  className="h-8 w-8 bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 hover:scale-105 transition-all">
-=======
                                   className={HEADER_ICON_BUTTON}>
->>>>>>> HAPMAP
                                   <Printer className="h-4 w-4" />
                                 </Button>
                               </TooltipTrigger>
@@ -1377,11 +1318,7 @@ const Index = () => {
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="outline" size="icon" onClick={handlePrintCompact}
-<<<<<<< PASSOMED
-                              className="hidden sm:flex h-8 w-8 bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 hover:scale-105 transition-all">
-=======
                               className={`hidden sm:flex ${HEADER_ICON_BUTTON}`}>
->>>>>>> HAPMAP
                               <Printer className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
@@ -1392,11 +1329,7 @@ const Index = () => {
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="outline" size="icon" onClick={toggleNamesHidden}
-<<<<<<< PASSOMED
-                              className={`hidden sm:flex h-8 w-8 transition-all duration-200 ${namesHidden ? 'bg-white text-brand-deep shadow-md' : 'bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40'}`}>
-=======
                               className={`hidden sm:flex ${namesHidden ? HEADER_ICON_BUTTON_ACTIVE : HEADER_ICON_BUTTON}`}>
->>>>>>> HAPMAP
                               {namesHidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </Button>
                           </TooltipTrigger>

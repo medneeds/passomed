@@ -11,20 +11,12 @@ import { formatBirthDateDisplay, birthDateToISO } from "@/utils/calculateDetaile
 import { vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
 import { setCapacityRows, getFixedBedNumbers, isWithinFixedRange, getBedPrefix } from "@/utils/bedCapacityStore";
 import { isExtraBed } from "@/utils/bedNaming";
-<<<<<<< PASSOMED
 import { isInpatientDepartment } from "@/utils/departments";
 
 
 const UTI_FIXED_BEDS = Array.from({ length: 10 }, (_, index) => `U${String(index + 1).padStart(2, '0')}`);
 const isFixedUtiBed = (sector?: string, bedNumber?: string, department: string = 'UTI') =>
   (sector === 'blue' || sector === 'yellow') && !!bedNumber && isWithinFixedRange(department, sector, bedNumber);
-=======
-
-
-const UTI_FIXED_BEDS = Array.from({ length: 10 }, (_, index) => `U${String(index + 1).padStart(2, '0')}`);
-const isFixedUtiBed = (sector?: string, bedNumber?: string) =>
-  (sector === 'blue' || sector === 'yellow') && !!bedNumber && isWithinFixedRange('UTI', sector, bedNumber);
->>>>>>> HAPMAP
 
 
 export function usePatients(department?: Department) {
@@ -73,11 +65,7 @@ export function usePatients(department?: Department) {
 
       // Load admin-configured fixed bed capacity for this unit (source of truth).
       try {
-<<<<<<< PASSOMED
         const { data: capRows } = await db
-=======
-        const { data: capRows } = await supabase
->>>>>>> HAPMAP
           .from('sector_bed_capacities')
           .select('department, sector, bed_prefix, fixed_bed_count')
           .eq('hospital_unit_id', currentHospital.id)
@@ -89,11 +77,7 @@ export function usePatients(department?: Department) {
 
       // Self-heal: garante que todos os leitos fixos configurados existam.
       // Se algum leito estiver ausente, recria como vago.
-<<<<<<< PASSOMED
       if (department && !isInpatientDepartment(department)) {
-=======
-      if (department && department !== 'UTI') {
->>>>>>> HAPMAP
         const FIXED_BEDS: { bed_number: string; sector: string }[] = ['red', 'yellow', 'blue']
           .flatMap(sector =>
             getFixedBedNumbers(department, sector).map(bed_number => ({ bed_number, sector }))
@@ -159,17 +143,10 @@ export function usePatients(department?: Department) {
       }
 
       // Self-heal: UTI 1 (blue) and UTI 2 (yellow) are fixed capacity units.
-<<<<<<< PASSOMED
       if (department && isInpatientDepartment(department)) {
         const FIXED_UTI_BEDS: { bed_number: string; sector: string; display_order: number }[] = [
           ...getFixedBedNumbers(department, 'blue').map((b, index) => ({ bed_number: b, sector: 'blue', display_order: index + 1 })),
           ...getFixedBedNumbers(department, 'yellow').map((b, index) => ({ bed_number: b, sector: 'yellow', display_order: index + 1 })),
-=======
-      if (department === 'UTI') {
-        const FIXED_UTI_BEDS: { bed_number: string; sector: string; display_order: number }[] = [
-          ...getFixedBedNumbers('UTI', 'blue').map((b, index) => ({ bed_number: b, sector: 'blue', display_order: index + 1 })),
-          ...getFixedBedNumbers('UTI', 'yellow').map((b, index) => ({ bed_number: b, sector: 'yellow', display_order: index + 1 })),
->>>>>>> HAPMAP
         ];
         const existingKeys = new Set((data || []).map((p: any) => `${p.sector}:${p.bed_number}`));
         const missing = FIXED_UTI_BEDS.filter(b => !existingKeys.has(`${b.sector}:${b.bed_number}`));
@@ -208,13 +185,8 @@ export function usePatients(department?: Department) {
       }
 
 
-<<<<<<< PASSOMED
       const visibleData = isInpatientDepartment(department)
         ? (data || []).filter((p: any) => isFixedUtiBed(p.sector, p.bed_number, department))
-=======
-      const visibleData = department === 'UTI'
-        ? (data || []).filter((p: any) => isFixedUtiBed(p.sector, p.bed_number))
->>>>>>> HAPMAP
         : (data || []);
 
       const mappedPatients: Patient[] = visibleData.map(p => ({
@@ -327,11 +299,7 @@ export function usePatients(department?: Department) {
     pendingWritesRef.current.set(patientId, (pendingWritesRef.current.get(patientId) || 0) + 1);
 
     const persist = async () => {
-<<<<<<< PASSOMED
       const isProtectedUtiSlot = isInpatientDepartment(department) && isFixedUtiBed(currentPatient?.sector, currentPatient?.bedNumber, department);
-=======
-      const isProtectedUtiSlot = department === 'UTI' && isFixedUtiBed(currentPatient?.sector, currentPatient?.bedNumber);
->>>>>>> HAPMAP
       const dbUpdates: any = {};
       
       if (updates.bedNumber !== undefined && !isProtectedUtiSlot) dbUpdates.bed_number = updates.bedNumber;
@@ -841,11 +809,7 @@ export function usePatients(department?: Department) {
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('online', onOnline);
-<<<<<<< PASSOMED
     window.addEventListener('passomed:bed-capacity-updated', onCapacityChanged);
-=======
-    window.addEventListener('hapmap:bed-capacity-updated', onCapacityChanged);
->>>>>>> HAPMAP
 
 
     // Periodic safety refetch (every 45s) — cheap insurance vs missed realtime events
@@ -930,11 +894,7 @@ export function usePatients(department?: Department) {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
-<<<<<<< PASSOMED
       window.removeEventListener('passomed:bed-capacity-updated', onCapacityChanged);
-=======
-      window.removeEventListener('hapmap:bed-capacity-updated', onCapacityChanged);
->>>>>>> HAPMAP
 
       window.clearInterval(pollId);
       supabase.removeChannel(channel);

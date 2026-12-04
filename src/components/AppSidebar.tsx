@@ -13,24 +13,11 @@ import {
   Bell,
   KeyRound,
   ArrowRightLeft,
-  ListChecks,
-  FolderArchive,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { QuickChecklistDialog } from "@/components/QuickChecklistDialog";
-import { QuickNotesDialog } from "@/components/QuickNotesDialog";
-import { MedicalCodesDialog } from "@/components/MedicalCodesDialog";
-import { useUnitChecklist } from "@/hooks/useUnitChecklist";
 import { useNavigate } from "react-router-dom";
-<<<<<<< PASSOMED
 import { useHospital } from "@/contexts/HospitalContext";
 import { whitelabel } from "@/config/whitelabel";
 import { useState } from "react";
-=======
-import { verifyAdminPanelPassword } from "@/utils/adminPanelPassword";
-import { useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
->>>>>>> HAPMAP
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -62,27 +49,10 @@ import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { SIDEBAR_ICON, SIDEBAR_ICON_MUTED } from "@/lib/headerButtonStyles";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePendingPasswordResets } from "@/hooks/usePendingPasswordResets";
 import { ChangeOwnPasswordDialog } from "@/components/ChangeOwnPasswordDialog";
-
-type SidebarSubitem = {
-  name: string;
-  link?: string | null;
-  action?: string;
-  badge?: number;
-  subsections?: SidebarSubitem[];
-};
-
-type SidebarSection = {
-  title: string;
-  icon: LucideIcon;
-  link?: string;
-  requiresPassword?: boolean;
-  items?: SidebarSubitem[];
-};
 
 export function AppSidebar({ 
   onOpenHandover
@@ -98,30 +68,7 @@ export function AppSidebar({
   const isCollapsed = state === "collapsed";
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [showChangeOwnPassword, setShowChangeOwnPassword] = useState(false);
-  const [showChecklistDialog, setShowChecklistDialog] = useState(false);
-  const [showNotesDialog, setShowNotesDialog] = useState(false);
-  const [showCodesDialog, setShowCodesDialog] = useState(false);
-  const { items: checklistItems } = useUnitChecklist();
-  const pendingChecklist = checklistItems.filter((i) => !i.completed).length;
   const [password, setPassword] = useState("");
-  const sidebarGlassSurface = useRef<HTMLElement | null>(null);
-
-  const handleSidebarGlassPointer = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.pointerType === "touch") return;
-    const target = event.target instanceof Element ? event.target : null;
-    const surface = target?.closest<HTMLElement>(".app-glass-sidebar");
-    if (!surface) return;
-    sidebarGlassSurface.current = surface;
-    const bounds = surface.getBoundingClientRect();
-    surface.style.setProperty("--app-glass-x", `${((event.clientX - bounds.left) / bounds.width) * 100}%`);
-    surface.style.setProperty("--app-glass-y", `${((event.clientY - bounds.top) / bounds.height) * 100}%`);
-  };
-
-  const resetSidebarGlassPointer = () => {
-    sidebarGlassSurface.current?.style.removeProperty("--app-glass-x");
-    sidebarGlassSurface.current?.style.removeProperty("--app-glass-y");
-    sidebarGlassSurface.current = null;
-  };
   
   // Hook for pending password reset requests
   const { pendingCount: pendingResets } = usePendingPasswordResets();
@@ -143,7 +90,7 @@ export function AppSidebar({
   const isEnfermagem = role === "enfermagem";
   const isViewOnlyRole = isRecepcao || isEnfermagem;
 
-  const allMenuItems: SidebarSection[] = [
+  const allMenuItems = [
     {
       title: "MAPA",
       icon: LayoutDashboard,
@@ -175,13 +122,6 @@ export function AppSidebar({
         { name: "IDENTIDADE VISUAL", link: "/admin/branding" },
         { name: "TRILHA DE AUDITORIA", link: "/audit-logs" },
         { name: "PRIVACIDADE LGPD", link: "/privacy" },
-<<<<<<< PASSOMED
-=======
-        { name: "CADASTRAR ESTADOS", link: "/admin/states" },
-        { name: "CADASTRAR UNIDADES", link: "/admin/units" },
-        { name: "QUANTITATIVO DE LEITOS", link: "/admin/beds" },
-        { name: "GERENCIAR COORDENADORES", link: "/admin/coordinators" },
->>>>>>> HAPMAP
         { name: "PROTOCOLOS SEPSE", link: "/admin/sepsis-protocols" },
         { name: "PROTOCOLOS AVC", link: "/admin/stroke-protocols" },
         { name: "PROTOCOLOS DOR TORÁCICA", link: "/admin/chest-pain-protocols" },
@@ -200,7 +140,11 @@ export function AppSidebar({
   ];
 
   // Filtra itens de menu baseado no papel do usuário
-  const baseMenuItems = isDoorUser || isRecepcao || isEnfermagem
+  const baseMenuItems = isDoorUser 
+    ? allMenuItems.filter(item => item.title === "MAPA")
+    : isRecepcao
+    ? allMenuItems.filter(item => item.title === "MAPA")
+    : isEnfermagem
     ? allMenuItems.filter(item => item.title === "MAPA" || item.title === "MOVIMENTAÇÕES" || item.title === "DOCUMENTOS")
     : isCoordenadorMedico
     ? allMenuItems.map(item => {
@@ -214,41 +158,7 @@ export function AppSidebar({
       })
     : allMenuItems;
 
-<<<<<<< PASSOMED
   const menuItems = baseMenuItems.filter(item => !(item as { adminOnly?: boolean }).adminOnly || isCoordinator);
-=======
-  // Repositório: habilitado apenas para usuários autorizados
-  const REPOSITORY_USER_IDS = [
-    "a84c5c12-9c26-4075-b6c9-8172ab40cd7f", // Pedro Rebouças
-    "0a793d7d-7f5d-402b-8f69-ad33edf6d5d4", // Marcio Serra
-    "988e9a9a-a04e-406a-93ea-5dc579ed34f8", // Artur Batista
-    "a81bfb8e-0740-4dff-a4a7-eb47edc4b34b", // Leandro de Araujo Albuquerque
-    "7bd2b654-d680-4b85-a9b8-40597a7ee584", // Luciara Cunha Duarte
-  ];
-  const canAccessRepository = !!user && REPOSITORY_USER_IDS.includes(user.id);
-
-  const quickResourcesItem: SidebarSection = {
-    title: "RECURSOS RÁPIDOS",
-    icon: ListChecks,
-    items: [
-      { name: "CHECKLIST", action: "openChecklist", badge: pendingChecklist > 0 ? pendingChecklist : undefined },
-      { name: "ANOTAÇÕES", action: "openNotes" },
-      { name: "CÓDIGOS & PROCEDIMENTOS", action: "openCodes" },
-    ],
-  };
-
-  const menuItems: SidebarSection[] = (() => {
-    const itemsWithQuickResources = [...baseMenuItems, quickResourcesItem];
-    if (!canAccessRepository) return itemsWithQuickResources;
-    const docsIndex = baseMenuItems.findIndex(item => item.title === "DOCUMENTOS");
-    const insertAt = docsIndex >= 0 ? docsIndex + 1 : itemsWithQuickResources.length;
-    return [
-      ...itemsWithQuickResources.slice(0, insertAt),
-      { title: "REPOSITÓRIO", icon: FolderArchive, link: "/repositorio" },
-      ...itemsWithQuickResources.slice(insertAt),
-    ];
-  })();
->>>>>>> HAPMAP
 
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
@@ -267,15 +177,9 @@ export function AppSidebar({
     setShowPasswordDialog(true);
   };
 
-<<<<<<< PASSOMED
   const handlePasswordSubmit = () => {
     // A senha compartilhada do painel foi aposentada; o acesso é pelo papel.
     if (isGestorMaster) {
-=======
-  const handlePasswordSubmit = async () => {
-    const ok = await verifyAdminPanelPassword(password);
-    if (ok) {
->>>>>>> HAPMAP
       // Unlock the section
       if (selectedSection && !unlockedSections.includes(selectedSection)) {
         setUnlockedSections(prev => [...prev, selectedSection]);
@@ -331,15 +235,6 @@ export function AppSidebar({
         if (isMobile) {
           setOpenMobile(false);
         }
-      } else if (item.action === 'openChecklist') {
-        setShowChecklistDialog(true);
-        if (isMobile) setOpenMobile(false);
-      } else if (item.action === 'openNotes') {
-        setShowNotesDialog(true);
-        if (isMobile) setOpenMobile(false);
-      } else if (item.action === 'openCodes') {
-        setShowCodesDialog(true);
-        if (isMobile) setOpenMobile(false);
       } else if (item.action === 'openSepsisProtocol') {
         navigate('/sepsis-protocol');
         if (isMobile) {
@@ -356,18 +251,10 @@ export function AppSidebar({
 
   const sidebarContent = (
     <>
-<<<<<<< PASSOMED
        <SidebarHeader className="border-b border-sidebar-border px-3 py-3 bg-sidebar relative overflow-hidden min-h-[76px] flex justify-center">
-=======
-       <SidebarHeader className={cn(
-         "border-b border-border/20 py-5 bg-background relative overflow-hidden",
-         isCollapsed ? "px-0" : "px-3"
-       )}>
->>>>>>> HAPMAP
         {/* Subtle gradient accent line at top */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-gold/70 to-transparent" />
         
-<<<<<<< PASSOMED
         <div className="flex items-center justify-between relative">
           <div className="flex items-center justify-center flex-1">
             {!isCollapsed ? (
@@ -406,35 +293,6 @@ export function AppSidebar({
               </div>
             )}
           </div>
-=======
-        <div className="flex items-center justify-center relative w-full">
-          <div className="flex items-center justify-center">
-
-            {/* Símbolo hm com brilho (mesmo da tela de login) */}
-            <div
-              aria-label="HapMap"
-              className={cn(
-                "animate-fade-in bg-gradient-to-br from-primary via-primary to-primary/80",
-                isCollapsed ? "w-9 h-9 mx-auto" : "w-14 h-14"
-              )}
-              style={{
-                filter: "drop-shadow(0 2px 10px hsl(var(--primary) / 0.4))",
-                WebkitMaskImage: "url(/logo-hm.png)",
-                maskImage: "url(/logo-hm.png)",
-                WebkitMaskRepeat: "no-repeat",
-                maskRepeat: "no-repeat",
-                WebkitMaskPosition: "center",
-                maskPosition: "center",
-                WebkitMaskSize: "contain",
-                maskSize: "contain",
-              }}
-            />
-
-
-          </div>
-          {/* Botão de retração movido para fora da sidebar (FloatingSidebarTrigger) */}
-
->>>>>>> HAPMAP
         </div>
       </SidebarHeader>
 
@@ -454,7 +312,7 @@ export function AppSidebar({
                         "border-b border-border/50"
                       )}
                     >
-                      <section.icon className={SIDEBAR_ICON} />
+                      <section.icon className="h-5 w-5 text-primary transition-all duration-200" />
                       <span className="text-xs font-medium uppercase tracking-wide text-foreground">
                         {section.title}
                       </span>
@@ -499,13 +357,16 @@ export function AppSidebar({
                       "flex items-center w-full",
                       isCollapsed ? "justify-center" : "gap-3"
                     )}>
-                      <section.icon className={SIDEBAR_ICON} />
+                      <section.icon className={cn(
+                        "text-primary transition-all duration-200",
+                        isCollapsed ? "h-5 w-5" : "h-5 w-5"
+                      )} />
                       {!isCollapsed && (
                         <>
                           <span className="text-xs font-medium uppercase tracking-wide text-foreground flex-1 text-left">
                             {section.title}
                           </span>
-                          <LockKeyhole className={cn(SIDEBAR_ICON_MUTED, "opacity-60")} />
+                          <LockKeyhole className="h-3 w-3 opacity-60" />
                         </>
                       )}
                     </div>
@@ -524,13 +385,16 @@ export function AppSidebar({
                       "flex items-center w-full",
                       isCollapsed ? "justify-center" : "gap-3"
                     )}>
-                      <section.icon className={SIDEBAR_ICON} />
+                      <section.icon className={cn(
+                        "text-primary transition-all duration-200",
+                        isCollapsed ? "h-5 w-5" : "h-5 w-5"
+                      )} />
                       {!isCollapsed && (
                         <>
                           <span className="text-xs font-medium uppercase tracking-wide text-foreground flex-1 text-left">
                             {section.title}
                           </span>
-                          <ChevronDown className={cn(SIDEBAR_ICON_MUTED, "transition-transform group-data-[state=open]/collapsible:rotate-180")} />
+                          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                         </>
                       )}
                     </div>
@@ -561,7 +425,7 @@ export function AppSidebar({
                                         {itemName}
                                       </span>
                                     </div>
-                                    <ChevronDown className={cn(SIDEBAR_ICON_MUTED, "transition-transform group-data-[state=open]/nested:rotate-180 mr-2")} />
+                                    <ChevronDown className="h-3 w-3 text-muted-foreground transition-transform duration-200 group-data-[state=open]/nested:rotate-180 mr-2" />
                                   </SidebarMenuButton>
                                 </SidebarMenuItem>
                               </CollapsibleTrigger>
@@ -624,13 +488,7 @@ export function AppSidebar({
             )}
           </div>
         ))}
-
       </SidebarContent>
-
-      <QuickChecklistDialog open={showChecklistDialog} onOpenChange={setShowChecklistDialog} />
-      <QuickNotesDialog open={showNotesDialog} onOpenChange={setShowNotesDialog} />
-      <MedicalCodesDialog open={showCodesDialog} onOpenChange={setShowCodesDialog} />
-
 
       <SidebarFooter className="border-t border-border/50 p-2 bg-muted/30">
         <div className={cn(
@@ -642,7 +500,7 @@ export function AppSidebar({
           {!isCollapsed && (
             <>
               <div className="bg-primary/10 rounded-full flex items-center justify-center h-9 w-9 flex-shrink-0">
-                <User className={SIDEBAR_ICON} />
+                <User className="text-primary h-4 w-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold truncate">
@@ -668,7 +526,7 @@ export function AppSidebar({
               )}
               title="Alterar minha senha"
             >
-              <KeyRound className={SIDEBAR_ICON} />
+              <KeyRound className="h-4 w-4" />
             </Button>
             <Button
               variant="ghost"
@@ -680,7 +538,7 @@ export function AppSidebar({
               )}
               title="Sair"
             >
-              <LogOut className={cn(SIDEBAR_ICON, "text-destructive")} />
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -695,7 +553,7 @@ export function AppSidebar({
   if (isMobile) {
     return (
       <Drawer open={openMobile} onOpenChange={setOpenMobile} modal={true}>
-        <DrawerContent className="app-glass-sidebar max-h-[85vh]" onPointerMove={handleSidebarGlassPointer} onPointerLeave={resetSidebarGlassPointer}>
+        <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="border-b pb-3 pt-2">
             <DrawerTitle className="text-center text-sm font-semibold uppercase tracking-wide">Menu de Navegação</DrawerTitle>
           </DrawerHeader>
@@ -711,13 +569,7 @@ export function AppSidebar({
     <>
       <Sidebar 
         collapsible="icon" 
-<<<<<<< PASSOMED
         className="border-r border-sidebar-border bg-sidebar transition-all duration-300 data-[state=collapsed]:w-[72px]"
-=======
-        className="app-glass-sidebar border-r border-border bg-card transition-all duration-300 data-[state=collapsed]:w-[72px]"
-        onPointerMove={handleSidebarGlassPointer}
-        onPointerLeave={resetSidebarGlassPointer}
->>>>>>> HAPMAP
       >
         {sidebarContent}
       </Sidebar>

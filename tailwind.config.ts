@@ -66,7 +66,6 @@ export default {
           DEFAULT: "hsl(var(--stable))",
           foreground: "hsl(var(--stable-foreground))",
         },
-<<<<<<< PASSOMED
         brand: {
           deep: "hsl(var(--brand-deep) / <alpha-value>)",
           mid: "hsl(var(--brand-mid) / <alpha-value>)",
@@ -75,11 +74,10 @@ export default {
         gold: {
           DEFAULT: "hsl(var(--gold))",
           foreground: "hsl(var(--gold-foreground))",
-=======
+        },
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
->>>>>>> HAPMAP
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",

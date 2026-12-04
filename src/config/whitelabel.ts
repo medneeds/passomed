@@ -14,16 +14,8 @@ import { brandCssVars, brandHexTones, DEFAULT_BRAND, isHexColor } from "@/lib/br
 
 // ─── LOGOS ────────────────────────────────────────────────────────────────────
 // Importe os assets de logo aqui. Para white-label, substitua os imports.
-<<<<<<< PASSOMED
 import platformFullLogo from "@/assets/passomed-full-logo.png";
 import platformIconLogo from "@/assets/passomed-icon.png";
-=======
-import networkLogoAsset from "@/assets/hapvida-logo-2026.png.asset.json";
-
-const networkLogo = networkLogoAsset.url;
-import hospitalLogo from "@/assets/hospital-guaras-logo.png";
-import hapmapLogo from "@/assets/hapmap-logo.png";
->>>>>>> HAPMAP
 
 // ─── CONFIGURAÇÃO PRINCIPAL ──────────────────────────────────────────────────
 
@@ -58,19 +50,12 @@ export const whitelabel = {
 
   // ── Logos ──
   logos: {
-<<<<<<< PASSOMED
     /** Logo completo da rede (usado em loading, login, impressão) */
     networkFull: platformFullLogo,
     /** Logo compacto da rede (usado na sidebar) */
     networkCompact: platformIconLogo,
-=======
-    /** Logo completo da rede (usado em loading e login) */
-    networkFull: networkLogo,
-    /** Logo usado em documentos impressos e PDFs (somente Hapvida) */
-    networkPrint: networkLogo,
-    /** Logo compacto da rede (usado na sidebar) */
-    networkCompact: networkLogo,
->>>>>>> HAPMAP
+    /** Logo usado em documentos impressos e PDFs */
+    networkPrint: platformFullLogo,
     /** Logo do hospital (usado em cabeçalhos de documentos) */
     hospital: platformIconLogo,
     /** Logo da plataforma PassoMed (usado na sidebar) */
@@ -120,7 +105,6 @@ export const whitelabel = {
   ],
 
   // ── Senha do Painel Admin ──
-<<<<<<< PASSOMED
   admin: {
     /**
      * @deprecated O painel administrativo não usa mais senha compartilhada:
@@ -130,8 +114,6 @@ export const whitelabel = {
     panelPassword: "",
   },
 
-=======
->>>>>>> HAPMAP
   // ── Documentos Impressos ──
   print: {
     /** Texto do rodapé de documentos */

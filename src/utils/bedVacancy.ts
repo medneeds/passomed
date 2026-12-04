@@ -15,11 +15,7 @@ export function isFixedBed(
   bedNumber: string | null | undefined,
 ): boolean {
   if (!sector || !bedNumber) return false;
-<<<<<<< PASSOMED
   if (isInpatientDepartment(department) && sector !== "blue" && sector !== "yellow") return false;
-=======
-  if (department === "UTI" && sector !== "blue" && sector !== "yellow") return false;
->>>>>>> HAPMAP
   return isWithinFixedRange(department, sector, bedNumber);
 }
 

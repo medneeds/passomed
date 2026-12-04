@@ -9,8 +9,6 @@ import { GlobalSearchDialog } from "@/components/GlobalSearchDialog";
 import { PageTransition } from "@/components/PageTransition";
 import { useLocation } from "react-router-dom";
 
-<<<<<<< PASSOMED
-=======
 // Telas que já têm sua própria barra superior.
 const ROUTES_WITH_OWN_HEADER = new Set(["/", "/documents", "/movements"]);
 
@@ -34,7 +32,6 @@ const MOBILE_BAR_TITLES: Array<[string, string]> = [
   ["/dhd", "DHD"],
 ];
 
->>>>>>> HAPMAP
 interface MainLayoutProps {
   children: ReactNode;
   onOpenHandover?: () => void;
@@ -120,11 +117,6 @@ export function MainLayout({ children, onOpenHandover }: MainLayoutProps) {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="min-h-screen flex w-full bg-background relative">
-<<<<<<< PASSOMED
-        <AppSidebar onOpenHandover={onOpenHandover} />
-        <div className="flex-1 flex flex-col w-full">
-          <main className="flex-1 overflow-auto">
-=======
         <AppTopNav />
         
         <div className="flex-1 flex flex-col w-full min-w-0">
@@ -138,7 +130,6 @@ export function MainLayout({ children, onOpenHandover }: MainLayoutProps) {
             onPointerMove={handleGlassPointerMove}
             onPointerLeave={resetGlassPointer}
           >
->>>>>>> HAPMAP
             <PageTransition>
               {children}
             </PageTransition>

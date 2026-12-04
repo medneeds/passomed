@@ -13,12 +13,8 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { formatAgeDisplay } from "@/utils/ageDisplay";
-<<<<<<< PASSOMED
 import { whitelabel, brandHex } from "@/config/whitelabel";
-=======
-import { whitelabel } from "@/config/whitelabel";
 import { escapeHtml } from "@/utils/escapeHtml";
->>>>>>> HAPMAP
 
 interface ViewPatientSnapshotDialogProps {
   patient: Patient | null;

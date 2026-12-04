@@ -16,29 +16,20 @@ export type CapacityRow = {
 
 export const DEFAULT_FIXED_COUNTS: Record<string, Record<string, number>> = {
   UTI: { blue: 10, yellow: 10 },
-<<<<<<< PASSOMED
   // Enfermaria nasce sem leitos: a unidade define o quantitativo que contratou.
   ENFERMARIA: { blue: 0, yellow: 0 },
-=======
->>>>>>> HAPMAP
   __default__: { red: 7, yellow: 6, blue: 6 },
 };
 
 export const DEFAULT_PREFIXES: Record<string, Record<string, string>> = {
   UTI: { blue: 'U', yellow: 'U' },
-<<<<<<< PASSOMED
   ENFERMARIA: { blue: 'E', yellow: 'E' },
-=======
->>>>>>> HAPMAP
   __default__: { red: 'V', yellow: 'A', blue: 'Z' },
 };
 
 export const CONFIGURABLE_SECTORS: Record<string, string[]> = {
   UTI: ['blue', 'yellow'],
-<<<<<<< PASSOMED
   ENFERMARIA: ['blue', 'yellow'],
-=======
->>>>>>> HAPMAP
   __default__: ['red', 'yellow', 'blue'],
 };
 
@@ -67,11 +58,7 @@ export function subscribeCapacities(listener: () => void) {
 }
 
 export function getSectorGroup(department: string | null | undefined) {
-<<<<<<< PASSOMED
   return department === 'UTI' || department === 'ENFERMARIA' ? department : '__default__';
-=======
-  return department === 'UTI' ? 'UTI' : '__default__';
->>>>>>> HAPMAP
 }
 
 export function getDefaultFixedBedCount(department: string | null | undefined, sector: string) {

@@ -3083,14 +3083,6 @@ export type Database = {
           sector: string
         }[]
       }
-<<<<<<< PASSOMED
-      setup_medicoporta_user: { Args: never; Returns: undefined }
-      setup_medicouti_user: { Args: never; Returns: undefined }
-      setup_visitante_user: { Args: never; Returns: undefined }
-      user_can_access_hospital_unit: {
-        Args: { _hospital_unit_id: string; _user_id: string }
-        Returns: boolean
-=======
       send_patient_to_uti_transit: {
         Args: {
           p_delete_source?: boolean
@@ -3125,7 +3117,10 @@ export type Database = {
           p_target_id: string
         }
         Returns: Json
->>>>>>> HAPMAP
+      }
+      user_can_access_hospital_unit: {
+        Args: { _hospital_unit_id: string; _user_id: string }
+        Returns: boolean
       }
     }
     Enums: {

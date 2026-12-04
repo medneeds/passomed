@@ -1,19 +1,11 @@
-<<<<<<< PASSOMED
 import { releaseBedForFilling } from "@/utils/releaseBed";
-=======
 import { isMobileViewport } from "@/hooks/use-mobile";
->>>>>>> HAPMAP
 import { Patient, SectorType } from "@/types/patient";
 import { SECTOR_BED_CONFIG } from "@/utils/bedNaming";
 import { getFixedBedCount } from "@/utils/bedCapacityStore";
 import { useDepartment } from "@/contexts/DepartmentContext";
-<<<<<<< PASSOMED
-import { PatientCard } from "./PatientCard";
-import { Activity, Printer, Plus, ChevronDown, GripVertical } from "lucide-react";
-=======
 import { EmergencyPatientCard } from "./EmergencyPatientCard";
 import { Activity, Printer, Plus, ChevronDown, GripVertical, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
->>>>>>> HAPMAP
 import { SectorBedIcon } from "@/components/SectorBedIcon";
 import { Button } from "@/components/ui/button";
 import { EmptySectorState } from "@/components/EmptySectorState";
@@ -42,7 +34,6 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { releaseBedForFilling } from "@/utils/releaseBed";
 
 interface SectorSectionProps {
   sector: SectorType;
@@ -68,13 +59,8 @@ interface SectorSectionProps {
 
 const sectorInfo = {
   red: {
-<<<<<<< PASSOMED
     title: "Sala Vermelha",
     subtitle: "Leitos V01-V07",
-=======
-    title: "Cuidados Especiais",
-    subtitle: "Leitos V01-V02",
->>>>>>> HAPMAP
     icon: "🔴",
     gradientClass: "clinical-glass-critical bg-critical/[0.06] dark:bg-critical/10 border-l-2 border-l-critical/60"
   },
@@ -342,11 +328,7 @@ export function SectorSection({
             <div className="flex items-center justify-center h-8 md:h-9 min-w-[2rem] md:min-w-[2.25rem] px-2 bg-card/80 backdrop-blur-sm rounded-lg border border-border/50 print:h-6 print:min-w-[1.5rem]">
               <p className="text-base font-bold text-foreground print:text-[10px]">
                 {isFixedBedSector ? sortedPatients.filter(p => !p.isVacant).length : patients.length}
-<<<<<<< PASSOMED
-                {SECTOR_BED_CONFIG[sector] && SECTOR_BED_CONFIG[sector].maxRegularBeds !== Infinity && (
-=======
                 {isFixedBedSector && (
->>>>>>> HAPMAP
                   <span className="text-xs font-normal text-muted-foreground">/{getFixedBedCount(currentDepartment, sector)}</span>
                 )}
 

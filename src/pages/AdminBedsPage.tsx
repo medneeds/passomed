@@ -6,27 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, BedDouble, Save } from "lucide-react";
 import { toast } from "sonner";
-<<<<<<< PASSOMED
 import { isInpatientDepartment, inpatientSectorLabel } from "@/utils/departments";
-=======
->>>>>>> HAPMAP
 import { DEPARTMENTS, DEPARTMENT_LABELS, Department } from "@/contexts/DepartmentContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { useSectorBedCapacities } from "@/hooks/useSectorBedCapacities";
 import { CONFIGURABLE_SECTORS, getBedPrefix, getSectorGroup, padBed } from "@/utils/bedCapacityStore";
 import { supabase } from "@/integrations/supabase/client";
-<<<<<<< PASSOMED
 import { BedPlanSummary } from "@/components/BedPlanSummary";
 
 
 const SECTOR_LABELS: Record<string, string> = {
   red: "Sala Vermelha",
-=======
-
-
-const SECTOR_LABELS: Record<string, string> = {
-  red: "Sala de Cuidados Especiais (Vermelha)",
->>>>>>> HAPMAP
   yellow: "Observação Amarela",
   blue: "Observação Azul",
 };
@@ -63,10 +53,7 @@ export default function AdminBedsPage() {
         const { data } = await supabase
           .from("patients")
           .select("bed_number, is_vacant")
-<<<<<<< PASSOMED
           .eq("hospital_unit_id", currentHospital?.id ?? "")
-=======
->>>>>>> HAPMAP
           .eq("department", dept)
           .eq("sector", sector)
           .eq("is_vacant", false);
@@ -97,19 +84,11 @@ export default function AdminBedsPage() {
 
   return (
     <MainLayout>
-<<<<<<< PASSOMED
       <div className="container mx-auto max-w-5xl p-4 md:p-6 space-y-6">
         <div className="flex items-center gap-3">
           <BedDouble className="h-7 w-7 text-primary" />
           <div>
             <h1 className="text-2xl font-bold">Leitos e plano</h1>
-=======
-      <div className="app-glass-scope container mx-auto p-6 space-y-6">
-        <div className="flex items-center gap-3">
-          <BedDouble className="h-7 w-7 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Quantitativo de Leitos Fixos</h1>
->>>>>>> HAPMAP
             <p className="text-sm text-muted-foreground">
               {currentHospital?.name ?? "Unidade atual"} — define quantos leitos fixos existem em
               cada setor. Leitos criados a mais são preservados; leitos faltantes são recriados
@@ -118,11 +97,8 @@ export default function AdminBedsPage() {
           </div>
         </div>
 
-<<<<<<< PASSOMED
         <BedPlanSummary />
 
-=======
->>>>>>> HAPMAP
         {loading ? (
           <div className="flex items-center gap-2 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Carregando configuração...
@@ -148,11 +124,7 @@ export default function AdminBedsPage() {
                         ? "Nenhum leito fixo"
                         : `${padBed(prefix, 1)} — ${padBed(prefix, count)}`;
                     const label =
-<<<<<<< PASSOMED
                       isInpatientDepartment(dept) ? inpatientSectorLabel(dept, sector) : SECTOR_LABELS[sector];
-=======
-                      dept === "UTI" ? UTI_SECTOR_LABELS[sector] : SECTOR_LABELS[sector];
->>>>>>> HAPMAP
                     return (
                       <div
                         key={sector}

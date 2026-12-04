@@ -176,17 +176,10 @@ function printPatientCase(data: {
 
   const movementInfo = data.movement_type ? `
     <div style="background:#f0f4ff;border:1px solid #d0d8ef;border-radius:6px;padding:10px 14px;margin-bottom:14px;">
-<<<<<<< PASSOMED
-      <p style="font-size:12px;font-weight:700;color:${brandHex.deep};margin-bottom:4px;">MOVIMENTAÇÃO: ${(movementTypeLabel[data.movement_type] || data.movement_type).toUpperCase()}</p>
-      ${data.destination ? `<p style="font-size:11px;">Destino: ${data.destination}</p>` : ''}
-      ${data.responsible_doctor ? `<p style="font-size:11px;">Médico: ${data.responsible_doctor}</p>` : ''}
-      ${data.notes ? `<p style="font-size:11px;">Notas: ${data.notes}</p>` : ''}
-=======
-      <p style="font-size:12px;font-weight:700;color:#013ba6;margin-bottom:4px;">MOVIMENTAÇÃO: ${escapeHtml((movementTypeLabel[data.movement_type] || data.movement_type).toUpperCase())}</p>
+      <p style="font-size:12px;font-weight:700;color:${brandHex.deep};margin-bottom:4px;">MOVIMENTAÇÃO: ${escapeHtml((movementTypeLabel[data.movement_type] || data.movement_type).toUpperCase())}</p>
       ${data.destination ? `<p style="font-size:11px;">Destino: ${escapeHtml(data.destination)}</p>` : ''}
       ${data.responsible_doctor ? `<p style="font-size:11px;">Médico: ${escapeHtml(data.responsible_doctor)}</p>` : ''}
       ${data.notes ? `<p style="font-size:11px;">Notas: ${escapeHtml(data.notes)}</p>` : ''}
->>>>>>> HAPMAP
       ${data.movement_date ? `<p style="font-size:11px;">Data: ${formatDateBR(data.movement_date)}</p>` : ''}
     </div>
   ` : '';
