@@ -21,7 +21,7 @@ const LEGACY_GENERIC_USERS = [
 // Roles autorizadas a acessar a plataforma (médicos com CRM, incluindo Porta, + admin de gestão)
 const ALLOWED_ROLES = new Set(["medico", "porta", "admin"]);
 
-export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+export function ProtectedRoute({ children, splash = true }: { children: React.ReactNode; splash?: boolean }) {
   const { user, loading, status, role, signOut } = useAuth();
   const { isReady: prefetchReady } = usePatientsPrefetch();
   const navigate = useNavigate();
@@ -86,12 +86,13 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }, [loading, user, role, roleBlocked, signOut]);
 
   // Enquanto autentica ou verifica termos: mostrar LoadingScreen (evita flash branco)
+  // Na gestão da plataforma (splash desligado) não aparece a tela de carregamento da instituição.
   if (loading || checkingTerms) {
-    return <LoadingScreen duration={1200} />;
+    return splash ? <LoadingScreen duration={1200} /> : null;
   }
 
   if (!user) {
-    return <LoadingScreen duration={1200} />;
+    return splash ? <LoadingScreen duration={1200} /> : null;
   }
 
   // Mostrar diálogo de termos se ainda não aceitou
@@ -122,7 +123,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // Aguarda o prefetch dos pacientes concluir antes de revelar o app
   // (evita "flash" de mapa vazio ao abrir/atualizar). Roles não-médicas
   // já terão sido deslogadas antes de chegar aqui.
-  if (!prefetchReady) {
+  if (!prefetchReady && splash) {
     return <LoadingScreen duration={1200} />;
   }
 

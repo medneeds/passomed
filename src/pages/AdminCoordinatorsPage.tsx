@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MainLayout } from "@/components/MainLayout";
+import { AdminShell as MainLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,7 +97,8 @@ export default function AdminCoordinatorsPage() {
     departments: [] as string[],
   });
   const [isSaving, setIsSaving] = useState(false);
-  const [filterUnit, setFilterUnit] = useState<string>("all");
+  const scoped = usePlatformInstitution();
+  const [filterUnit, setFilterUnit] = useState<string>(scoped?.id ?? "all");
   const [selectedState, setSelectedState] = useState<string>("");
 
   useEffect(() => {

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowRight, BedDouble, Building2, Copy, FileText, Inbox, KeyRound, Loader2, LogOut, Palette, ShieldCheck, User,
-  UserCog, Users,
+  ArrowRight, Building2, Copy, Inbox, KeyRound, Loader2, LogOut, ShieldCheck, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import logoLight from "@/assets/logo-p-cross-light.png";
@@ -148,18 +147,8 @@ interface OverviewRow {
   monthly_cents: number;
 }
 
-const STEPS: { title: string; text: string; to: string; cta: string; icon: typeof Building2 }[] = [
-  { title: "Instituição", text: "Cadastre o estado e a unidade hospitalar.", to: "/admin/units", cta: "Cadastrar unidade", icon: Building2 },
-  { title: "Identidade visual", text: "Nome, endereço de acesso, cores e logo da instituição.", to: "/admin/branding", cta: "Definir marca", icon: Palette },
-  { title: "Setores e leitos", text: "Leitos por setor conforme a proposta, plano e situação do contrato.", to: "/admin/institutions", cta: "Abrir contrato", icon: BedDouble },
-  { title: "Coordenador", text: "Quem responde pela unidade e libera a equipe.", to: "/admin/coordinators", cta: "Definir coordenador", icon: UserCog },
-  { title: "Equipe", text: "Importe a equipe pela planilha padrão; cada pessoa define a própria senha.", to: "/admin/users/import", cta: "Importar equipe", icon: Users },
-  { title: "Documentos", text: "Protocolos e formulários padronizados da instituição.", to: "/documents", cta: "Abrir documentos", icon: FileText },
-];
-
 function AdminHub() {
   const { user, signOut } = useAuth();
-  const { currentHospital } = useHospital();
   const { summary } = useLeadsSummary();
   const [rows, setRows] = useState<OverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -214,9 +203,14 @@ function AdminHub() {
             </button>
           </div>
         </div>
-        <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-6 sm:px-8">
-          <h1 className="font-landing-display text-3xl tracking-tight sm:text-4xl">Implantação e gestão</h1>
-          <p className="mt-2 max-w-xl text-sm text-white/60">Cada instituição é criada na ordem abaixo: unidade, marca, setores e leitos, coordenador e equipe.</p>
+        <nav aria-label="Gestão da plataforma" className="relative z-10 mx-auto flex max-w-6xl gap-1 overflow-x-auto px-5 sm:px-8">
+          {[{ to: "/admin", label: "Visão geral" }, { to: "/admin/institutions", label: "Instituições" }, { to: "/admin/leads", label: "Cadastros da landing" }].map((item, index) => (
+            <Link key={item.to} to={item.to} className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${index === 0 ? "border-[#d9b84a] font-medium text-white" : "border-transparent text-white/60 hover:text-white"}`}>{item.label}</Link>
+          ))}
+        </nav>
+        <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-8 sm:px-8">
+          <h1 className="font-landing-display text-3xl tracking-tight sm:text-4xl">Gestão da plataforma</h1>
+          <p className="mt-2 max-w-xl text-sm text-white/60">Cadastre a unidade e abra a instituição: marca, setores e leitos, coordenador, equipe e documentos ficam dentro dela.</p>
           <dl className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "Instituições", value: loading ? "—" : String(totals.institutions) },
@@ -234,47 +228,20 @@ function AdminHub() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <section aria-labelledby="steps-title">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-[#a8841c]">Passo a passo</p>
-              <h2 id="steps-title" className="mt-1 font-landing-display text-2xl">Implantar uma instituição</h2>
-            </div>
-            <p className="text-xs text-[#13254a]/60">
-              Marca, campos e documentos valem para a unidade ativa: <strong className="text-[#13254a]">{currentHospital?.name || "nenhuma selecionada"}</strong>
-            </p>
-          </div>
-          <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {STEPS.map((step, index) => (
-              <li key={step.title}>
-                <Link
-                  to={step.to}
-                  className="group flex h-full flex-col rounded-2xl border border-[#13254a]/10 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#c9a227]/60 hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#13315e] font-landing-display text-sm text-white">{index + 1}</span>
-                    <step.icon className="h-5 w-5 text-[#c9a227]" aria-hidden />
-                  </div>
-                  <h3 className="mt-4 font-landing-display text-xl">{step.title}</h3>
-                  <p className="mt-1 flex-1 text-sm leading-relaxed text-[#13254a]/65">{step.text}</p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#13315e]">
-                    {step.cta} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section aria-labelledby="inst-title" className="mt-12">
+        <section aria-labelledby="inst-title">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-[#a8841c]">Carteira</p>
               <h2 id="inst-title" className="mt-1 font-landing-display text-2xl">Instituições</h2>
             </div>
-            <Link to="/admin/leads" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#13315e] hover:underline">
-              <Inbox className="h-4 w-4" /> Cadastros da landing{summary?.new ? ` (${summary.new} novos)` : ""}
-            </Link>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/admin/leads" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#13315e] hover:underline">
+                <Inbox className="h-4 w-4" /> Cadastros da landing{summary?.new ? ` (${summary.new} novos)` : ""}
+              </Link>
+              <Link to="/admin/units" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#13315e] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1b4788]">
+                <Building2 className="h-4 w-4" /> Cadastrar unidade
+              </Link>
+            </div>
           </div>
           <div className="mt-5 overflow-hidden rounded-2xl border border-[#13254a]/10 bg-white shadow-sm">
             {loading ? (
@@ -282,13 +249,13 @@ function AdminHub() {
             ) : loadError ? (
               <p className="px-5 py-6 text-sm text-red-700">Não foi possível carregar as instituições: {loadError}</p>
             ) : rows.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-[#13254a]/60">Nenhuma instituição ainda. Comece pelo passo 1.</p>
+              <p className="px-5 py-6 text-sm text-[#13254a]/60">Nenhuma instituição ainda. Comece em “Cadastrar unidade”.</p>
             ) : (
               <ul className="divide-y divide-[#13254a]/10">
                 {rows.map((row) => (
                   <li key={row.hospital_unit_id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{row.hospital_name}{row.state_abbreviation ? ` · ${row.state_abbreviation}` : ""}</p>
+                      <Link to={`/admin/institutions/${row.hospital_unit_id}`} className="block truncate font-medium hover:underline">{row.hospital_name}{row.state_abbreviation ? ` · ${row.state_abbreviation}` : ""}</Link>
                       <p className="mt-0.5 text-xs text-[#13254a]/55">
                         {row.contracted_beds ?? 0} leitos contratados · {row.configured_beds} configurados
                       </p>
@@ -306,8 +273,11 @@ function AdminHub() {
                         <Copy className="h-3.5 w-3.5" /> /auth?i={row.slug}
                       </button>
                     ) : (
-                      <Link to="/admin/branding" className="text-xs text-[#a8841c] underline underline-offset-4">Definir endereço de acesso</Link>
+                      <Link to={`/admin/institutions/${row.hospital_unit_id}/marca`} className="text-xs text-[#a8841c] underline underline-offset-4">Definir endereço de acesso</Link>
                     )}
+                    <Link to={`/admin/institutions/${row.hospital_unit_id}`} className="inline-flex items-center gap-1 rounded-full border border-[#13254a]/15 px-3 py-1.5 text-xs font-medium text-[#13315e] transition-colors hover:border-[#c9a227]/60">
+                      Abrir <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -63,6 +63,15 @@ function fingerprint(b: InstitutionBranding | null): string {
  * Chamado em main.tsx antes do primeiro render: aplica a marca em cache para
  * não piscar a marca padrão enquanto a rede responde.
  */
+/**
+ * Gestão da plataforma: a marca é sempre PassoMed. A única exceção é a tela de identidade visual
+ * de uma instituição, que mostra as cores dela para o operador avaliar.
+ */
+export function isPlatformManagementPath(pathname: string): boolean {
+  if (["/admin/leads", "/admin/states", "/admin/units"].includes(pathname)) return true;
+  return pathname.startsWith("/admin/institutions") && !pathname.endsWith("/marca");
+}
+
 export function bootstrapBrandingFromCache(): void {
   const slug = resolveInstitutionSlug();
   const cached = readCache();
@@ -97,7 +106,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   // mesmo que o visitante tenha a de algum hospital guardada no navegador.
   const { pathname } = useLocation();
   // A raiz também é a landing para quem não está logado e não veio por endereço de instituição.
-  const isPlatformPage = pathname === "/landing" || pathname === "/entrar" || pathname === "/admin" || pathname.startsWith("/admin/institutions") || pathname.startsWith("/admin/leads") || pathname === "/primeiro-acesso" || (pathname === "/" && !user && !authLoading && !resolveInstitutionSlug());
+  const isPlatformPage = pathname === "/landing" || pathname === "/entrar" || pathname === "/admin" || isPlatformManagementPath(pathname) || pathname === "/primeiro-acesso" || (pathname === "/" && !user && !authLoading && !resolveInstitutionSlug());
   const platformPageRef = useRef(isPlatformPage);
   platformPageRef.current = isPlatformPage;
   useLayoutEffect(() => {

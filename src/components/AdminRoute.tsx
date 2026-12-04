@@ -12,7 +12,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
  */
 export function AdminRoute({ children, platformOnly = false }: { children: ReactNode; platformOnly?: boolean }) {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute splash={false}>
       <AdminGate platformOnly={platformOnly}>{children}</AdminGate>
     </ProtectedRoute>
   );
