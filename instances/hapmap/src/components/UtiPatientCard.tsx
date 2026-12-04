@@ -883,7 +883,7 @@ export function UtiPatientCard({
               {/* Notas clínicas (substituem o campo único de história admissional) */}
               <ClinicalNotesPanel
                 patientId={patient.id}
-                isVacant={!!patient.isVacant}
+                isVacant={!!patient.isVacant || !String(patient.name ?? "").trim()}
                 legacyAdmission={patient.admissionHistory}
               />
 

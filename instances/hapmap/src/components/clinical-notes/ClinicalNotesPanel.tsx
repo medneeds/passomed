@@ -175,7 +175,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                 onChange={(event) => setText(event.target.value)}
                 disabled={!writable || saving}
                 maxLength={20000}
-                placeholder={isVacant ? "Leito vago: as notas começam quando houver paciente." : !canEdit ? "Seu perfil só visualiza as notas." : `${noteTypeMeta(activeType).hint}…`}
+                placeholder={isVacant ? "Sem paciente identificado neste leito: preencha o nome para registrar notas." : !canEdit ? "Seu perfil só visualiza as notas." : `${noteTypeMeta(activeType).hint}…`}
                 className="notes-scroll mt-2 h-40 min-h-[9rem] max-h-[70vh] w-full shrink-0 resize-y rounded-md border border-border/50 bg-background p-2.5 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none disabled:opacity-60"
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
