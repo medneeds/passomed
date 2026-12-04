@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { passUnitGate, isGatedHost, UNIT_SELECT_URL, SWITCH_UNIT_URL } from "@/lib/unitGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDepartment, DEPARTMENTS, Department, getDepartmentLabel } from "@/contexts/DepartmentContext";
 import { useHospital } from "@/contexts/HospitalContext";
@@ -42,6 +43,11 @@ export default function AuthPage() {
   const { setCurrentDepartment } = useDepartment();
   const { states, hospitals, setCurrentHospital, isLoading: hospitalLoading } = useHospital();
   const navigate = useNavigate();
+  // Primeiro filtro: sem o código da unidade conferido, volta para "Selecione sua unidade".
+  const gateOk = useMemo(() => passUnitGate(), []);
+  useEffect(() => {
+    if (!gateOk && !user) window.location.replace(UNIT_SELECT_URL);
+  }, [gateOk, user]);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showLoadingScreen, setShowLoadingScreen] = useState(false);
@@ -153,6 +159,8 @@ export default function AuthPage() {
   };
 
   // Render individual signup form if that mode is selected
+  if (!gateOk && !user) return null;
+
   if (authMode === "individual-signup") {
     return (
       <div className={cn(
@@ -553,6 +561,11 @@ export default function AuthPage() {
                   >
                     Esqueci minha senha
                   </button>
+                  {isGatedHost() && (
+                    <a href={SWITCH_UNIT_URL} className="text-[9px] text-gray-400 hover:text-[#013ba6] transition-colors">
+                      Trocar unidade
+                    </a>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
@@ -844,6 +857,11 @@ export default function AuthPage() {
                   <UserPlus className="h-3 w-3" />
                   CRIAR CONTA
                 </button>
+                {isGatedHost() && (
+                  <a href={SWITCH_UNIT_URL} className="text-[10px] text-gray-500 hover:text-[#013ba6] font-semibold uppercase">
+                    Trocar unidade
+                  </a>
+                )}
                 <div className="flex items-center gap-1.5 text-[9px] text-gray-400">
                   <Shield className="h-2.5 w-2.5 text-green-600" />
                   <span className="text-green-600 font-medium">LGPD</span>
