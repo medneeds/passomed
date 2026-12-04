@@ -36,7 +36,7 @@ import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 import { TransferToUtiDialog } from "./TransferToUtiDialog";
-import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
 import { QuickTemplatesDialog } from "./QuickTemplatesDialog";
 import { ExamCurvesDialog } from "./ExamCurvesDialog";
 import { PatientInfoDialog } from "./PatientInfoDialog";
@@ -720,6 +720,7 @@ export function EmergencyPatientCard({
                       items={patient.diagnoses || []}
                       onUpdate={(items) => update({ diagnoses: items })}
                       label="Hipóteses | Diagnósticos"
+                      headerActions={<>{canEdit && <QuickTemplates title="Hipóteses frequentes" groups={QUICK_DIAGNOSES} items={patient.diagnoses || []} onChange={(items) => update({ diagnoses: items })} wide />}</>}
                       icon={<Stethoscope className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
                       alwaysShowAll
@@ -767,16 +768,21 @@ export function EmergencyPatientCard({
                       )}
                       icon={<FlaskConical className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
-                      headerActions={FEATURE_FLAGS.EXAMINUS_AI_ENABLED && canEdit ? (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-4 w-4 text-muted-foreground hover:text-foreground"
-                          onClick={(e) => { e.stopPropagation(); setExamCurvesOpen(true); }}
-                          title="Adicionar curva de exames"
-                        >
-                          <TrendingUp className="h-3 w-3" />
-                        </Button>
+                      headerActions={canEdit ? (
+                        <>
+                          <QuickTemplates title="Exames frequentes" groups={QUICK_EXAMS} items={patient.relevantExams || []} onChange={(items) => update({ relevantExams: items })} />
+                          {FEATURE_FLAGS.EXAMINUS_AI_ENABLED && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-4 w-4 text-muted-foreground hover:text-foreground"
+                              onClick={(e) => { e.stopPropagation(); setExamCurvesOpen(true); }}
+                              title="Adicionar curva de exames"
+                            >
+                              <TrendingUp className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </>
                       ) : undefined}
                       alwaysShowAll
                       compact
@@ -792,6 +798,7 @@ export function EmergencyPatientCard({
                       items={patient.utiDailyConducts || []}
                       onUpdate={(items) => update({ utiDailyConducts: items })}
                       label="Plano Terapêutico"
+                      headerActions={<>{canEdit && <QuickTemplates title="Condutas frequentes" groups={QUICK_PLAN} items={patient.utiDailyConducts || []} onChange={(items) => update({ utiDailyConducts: items })} />}</>}
                       renderItemActions={(item, index) => (
                         <ItemStatusButton item={item} disabled={!canEdit} doneLabel="Feito"
                           onChange={(next) => update({ utiDailyConducts: (patient.utiDailyConducts || []).map((it, i) => (i === index ? next : it)) })} />

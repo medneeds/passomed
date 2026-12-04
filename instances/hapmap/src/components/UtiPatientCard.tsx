@@ -1,6 +1,6 @@
 import { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
-import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
@@ -683,6 +683,7 @@ export function UtiPatientCard({
                       items={diagnosticos}
                       onUpdate={(items) => handleUpdateField("diagnoses", items)}
                       label="Hipóteses | Diagnósticos"
+                      headerActions={<QuickTemplates title="Hipóteses frequentes" groups={QUICK_DIAGNOSES} items={diagnosticos} onChange={(items) => handleUpdateField("diagnoses", items)} wide />}
                       icon={<Stethoscope className={cn("h-2.5 w-2.5", colors.col1Icon)} />}
                       iconColorClass={colors.col1Icon}
                       alwaysShowAll
@@ -722,6 +723,7 @@ export function UtiPatientCard({
                       items={exames}
                       onUpdate={(items) => handleUpdateField("relevantExams", items)}
                       label="Exames"
+                      headerActions={<QuickTemplates title="Exames frequentes" groups={QUICK_EXAMS} items={exames} onChange={(items) => handleUpdateField("relevantExams", items)} />}
                       renderItemActions={(item, index) => (
                         <ItemStatusButton item={item} pendingLabel="Solicitado" doneLabel="Realizado"
                           onChange={(next) => handleUpdateField("relevantExams", exames.map((it, i) => (i === index ? next : it)))} />
@@ -742,6 +744,7 @@ export function UtiPatientCard({
                       items={condutasDia}
                       onUpdate={(items) => handleUpdateField("utiDailyConducts", items)}
                       label="Plano Terapêutico"
+                      headerActions={<QuickTemplates title="Condutas frequentes" groups={QUICK_PLAN} items={condutasDia} onChange={(items) => handleUpdateField("utiDailyConducts", items)} />}
                       renderItemActions={(item, index) => (
                         <ItemStatusButton item={item} doneLabel="Feito"
                           onChange={(next) => handleUpdateField("utiDailyConducts", condutasDia.map((it, i) => (i === index ? next : it)))} />

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Check, CircleDashed, Clock, Copy, History, HeartPulse, Loader2 } from "lucide-react";
+import { Check, CircleDashed, Clock, Copy, History, HeartPulse, Loader2, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { cycleItemStatus, getItemStatus } from "@/utils/itemStatus";
+import { cycleItemStatus, getItemStatus, stripItemStatus } from "@/utils/itemStatus";
 import { formatNoteDate, noteTypeMeta, notePreview } from "@/lib/clinicalNotes";
 
 /**
@@ -56,47 +56,87 @@ export function ItemStatusButton({
   );
 }
 
+export interface QuickGroup { label?: string; items: string[] }
+
 export const COMMON_COMORBIDITIES = [
   "HAS", "DM2", "DISLIPIDEMIA", "OBESIDADE", "DPOC", "ASMA",
   "DRC DIALÍTICO", "DRC NÃO DIALÍTICO", "ICC", "DAC", "FA", "AVC PRÉVIO", "HIPOTIREOIDISMO",
   "TABAGISMO", "ETILISMO",
 ];
 
-/** Comorbidades mais comuns: um clique acrescenta (ou retira) da lista de antecedentes. */
-export function ComorbidityTemplates({ items, onChange }: { items: string[]; onChange: (next: string[]) => void }) {
-  const has = (c: string) => items.some((i) => i.trim().toUpperCase() === c);
-  const toggle = (c: string) => onChange(has(c) ? items.filter((i) => i.trim().toUpperCase() !== c) : [...items, c]);
+/** Hipóteses mais comuns em paciente grave ou potencialmente grave. */
+export const QUICK_DIAGNOSES: QuickGroup[] = [
+  { label: "Sepse", items: ["SEPSE DE FOCO A ESCLARECER", "SEPSE DE FOCO PULMONAR", "SEPSE DE FOCO ABDOMINAL", "SEPSE DE FOCO URINÁRIO", "SEPSE DE FOCO CUTÂNEO", "CHOQUE SÉPTICO"] },
+  { label: "Cardiovascular", items: ["DOR TORÁCICA A ESCLARECER", "IAM COM SUPRA DE ST", "IAM SEM SUPRA DE ST", "ANGINA INSTÁVEL", "ANGINA ESTÁVEL", "IC DESCOMPENSADA", "EDEMA AGUDO DE PULMÃO", "TEP", "FA DE ALTA RESPOSTA", "EMERGÊNCIA HIPERTENSIVA", "DISSECÇÃO DE AORTA"] },
+  { label: "Neurológico", items: ["AVC ISQUÊMICO", "AVC HEMORRÁGICO", "AIT", "HSA", "CRISE CONVULSIVA", "RNC A ESCLARECER"] },
+  { label: "Trauma", items: ["POLITRAUMA", "TCE GRAVE", "TCE LEVE/MODERADO"] },
+  { label: "Respiratório", items: ["INSUFICIÊNCIA RESPIRATÓRIA AGUDA", "PNEUMONIA", "DPOC EXACERBADO", "CRISE DE ASMA"] },
+  { label: "Metabólico e outros", items: ["CETOACIDOSE DIABÉTICA", "ESTADO HIPEROSMOLAR", "HIPOGLICEMIA", "LESÃO RENAL AGUDA", "HDA", "HDB", "ABDOME AGUDO", "PANCREATITE AGUDA", "INTOXICAÇÃO EXÓGENA", "PCR REVERTIDA"] },
+];
+
+export const QUICK_EXAMS: QuickGroup[] = [
+  { label: "Laboratório", items: ["LAB", "GASOMETRIA ARTERIAL", "LACTATO", "TROPONINA", "HEMOCULTURAS", "UROCULTURA", "EAS"] },
+  { label: "Imagem e traçados", items: ["ECG", "RX DE TÓRAX", "TC DE CRÂNIO", "TC DE TÓRAX", "TC DE ABDOME", "ANGIO-TC DE TÓRAX", "USG DE ABDOME", "ECOCARDIOGRAMA", "USG À BEIRA DO LEITO"] },
+];
+
+export const QUICK_PLAN: QuickGroup[] = [
+  { label: "Suporte", items: ["HIDRATAÇÃO VENOSA", "ANALGESIA", "SINTOMÁTICOS", "OXIGENOTERAPIA", "VNI", "MONITORIZAÇÃO CONTÍNUA", "DROGA VASOATIVA", "SEDOANALGESIA"] },
+  { label: "Tratamento e profilaxias", items: ["ANTIBIOTICOTERAPIA", "PROFILAXIA DE TEV", "PROTEÇÃO GÁSTRICA", "CONTROLE GLICÊMICO"] },
+  { label: "Condução", items: ["JEJUM", "DIETA LIBERADA", "SVD", "SOLICITAR PARECER", "VAGA DE UTI", "REAVALIAÇÃO CLÍNICA"] },
+];
+
+/** Atalhos de preenchimento: um clique acrescenta (ou retira) o item da lista da coluna. */
+export function QuickTemplates({ title, groups, items, onChange, icon = "zap", wide }: {
+  title: string; groups: QuickGroup[]; items: string[]; onChange: (next: string[]) => void; icon?: "zap" | "heart"; wide?: boolean;
+}) {
   const tone = useSectorTone();
+  // Compara sem a marca de situação e aceita o item já com resultado ("TROPONINA: 0,02").
+  const matches = (item: string, c: string) => { const t = stripItemStatus(item).trim().toUpperCase(); return t === c || t.startsWith(`${c}:`); };
+  const has = (c: string) => items.some((i) => matches(i, c));
+  const toggle = (c: string) => onChange(has(c) ? items.filter((i) => !matches(i, c)) : [...items, c]);
+  const Icon = icon === "heart" ? HeartPulse : Zap;
   return (
     <Popover onOpenChange={(o) => { if (o) tone.capture(); }}>
       <PopoverTrigger asChild>
-        <button ref={tone.ref} type="button" className={HEADER_BTN} title="Comorbidades frequentes" aria-label="Comorbidades frequentes" onClick={(e) => e.stopPropagation()}>
-          <HeartPulse className="h-3 w-3" />
+        <button ref={tone.ref} type="button" className={HEADER_BTN} title={title} aria-label={title} onClick={(e) => e.stopPropagation()}>
+          <Icon className="h-3 w-3" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-3" style={tone.style} onClick={(e) => e.stopPropagation()}>
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Comorbidades frequentes</p>
-        <div className="flex flex-wrap gap-1.5">
-          {COMMON_COMORBIDITIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => toggle(c)}
-              aria-pressed={has(c)}
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
-                has(c)
-                  ? "border-transparent bg-[hsl(var(--clinical-glass-tone,var(--primary)))] text-white"
-                  : "border-border/70 text-foreground hover:border-[hsl(var(--clinical-glass-tone,var(--primary))/0.6)] hover:bg-[hsl(var(--clinical-glass-tone,var(--primary))/0.08)]",
-              )}
-            >
-              {c}
-            </button>
+      <PopoverContent align="start" className={cn("notes-scroll max-h-[70vh] overflow-y-auto p-3", wide ? "w-[30rem] max-w-[92vw]" : "w-80")} style={tone.style} onClick={(e) => e.stopPropagation()}>
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
+        <div className="space-y-2.5">
+          {groups.map((g, gi) => (
+            <div key={g.label ?? gi}>
+              {g.label && <p className="mb-1 text-[10px] font-semibold text-[hsl(var(--clinical-glass-tone,var(--primary)))]">{g.label}</p>}
+              <div className="flex flex-wrap gap-1.5">
+                {g.items.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => toggle(c)}
+                    aria-pressed={has(c)}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                      has(c)
+                        ? "border-transparent bg-[hsl(var(--clinical-glass-tone,var(--primary)))] text-white"
+                        : "border-border/70 text-foreground hover:border-[hsl(var(--clinical-glass-tone,var(--primary))/0.6)] hover:bg-[hsl(var(--clinical-glass-tone,var(--primary))/0.08)]",
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </PopoverContent>
     </Popover>
   );
+}
+
+/** Comorbidades mais comuns (atalho da coluna de antecedentes). */
+export function ComorbidityTemplates({ items, onChange }: { items: string[]; onChange: (next: string[]) => void }) {
+  return <QuickTemplates title="Comorbidades frequentes" icon="heart" groups={[{ items: COMMON_COMORBIDITIES }]} items={items} onChange={onChange} />;
 }
 
 const FIELD_LABELS: Record<string, string> = {
