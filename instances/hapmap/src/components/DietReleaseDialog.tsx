@@ -146,7 +146,7 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
             <div>
               <span>Autorização de Dieta</span>
               <p className="text-sm font-normal text-muted-foreground mt-0.5">
-                {patient.name} • Leito {patient.bedNumber}
+                {patient.name ? `${patient.name} • Leito ${patient.bedNumber}` : "Solicitação avulsa · nome e leito preenchidos à mão"}
               </p>
             </div>
           </DialogTitle>

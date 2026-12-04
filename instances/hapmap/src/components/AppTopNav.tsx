@@ -1,5 +1,7 @@
 import { whitelabel } from "@/config/whitelabel";
-import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight, Utensils, X as XIcon } from "lucide-react";
+import type { Patient } from "@/types/patient";
+import { DietReleaseDialog } from "@/components/DietReleaseDialog";
 import { useTheme } from "next-themes";
 import {
   LayoutDashboard,
@@ -84,6 +86,17 @@ const REPOSITORY_USER_IDS = [
 const RAIL_KEY = "hapmap.rail-open";
 const RAIL_CLOSED_W = "3.5rem";
 const RAIL_OPEN_W = "14.5rem";
+const DOCS_PANEL_W = "17.5rem";
+const DOCS_ROW =
+  "flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-[11px] font-semibold tracking-wide text-sidebar-foreground/70 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground";
+const DOC_CATEGORIES: [string, string][] = [
+  ["Protocolo Sepse", "/sepsis-protocol"], ["Protocolo US", "/documents/protocolo-us"], ["Controle glicêmico", "/documents/controle-glicemico"],
+  ["Cuidados paliativos", "/documents/cuidados-paliativos"], ["Fluxo de paliativação", "/documents/fluxo-paliativacao"], ["Tomografias", "/documents/tomografias"],
+  ["Listas OPME", "/documents/opme"], ["Hemoderivados", "/documents/hemoderivados"], ["Regulações SUS", "/documents/regulacoes"],
+  ["Alto custo", "/documents/alto-custo"], ["SADT", "/documents/sadt"], ["Priorização cirúrgica", "/documents/priorizacao-cirurgica"],
+];
+/** Paciente em branco para a solicitação de dieta avulsa (nome e leito são preenchidos à mão). */
+const LOOSE_PATIENT = { id: "avulsa", name: "", bedNumber: "", sector: "", isVacant: false } as unknown as Patient;
 const TOOLS_RAIL_W = "3.25rem";
 const TOOLS_RAIL_OPEN_W = "13.5rem";
 const TOOLS_KEY = "hapmap.tools-open";
@@ -116,6 +129,8 @@ export function AppTopNav() {
   const [railOpen, setRailOpen] = useState<boolean>(() => {
     try { return localStorage.getItem(RAIL_KEY) === "1"; } catch { return false; }
   });
+  const [docsOpen, setDocsOpen] = useState(false);
+  const [looseDietOpen, setLooseDietOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState<boolean>(() => {
     try { return localStorage.getItem(TOOLS_KEY) === "1"; } catch { return false; }
   });
@@ -126,10 +141,10 @@ export function AppTopNav() {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty("--app-rail-w", isMobile ? "0px" : railOpen ? RAIL_OPEN_W : RAIL_CLOSED_W);
-    root.style.setProperty("--app-rail-r", isMobile ? "0px" : toolsOpen ? TOOLS_RAIL_OPEN_W : TOOLS_RAIL_W);
+    root.style.setProperty("--app-rail-w", isMobile ? "0px" : `calc(${railOpen ? RAIL_OPEN_W : RAIL_CLOSED_W} + ${docsOpen ? DOCS_PANEL_W : "0px"})`);
+    root.style.setProperty("--app-rail-r", "0px");
     return () => { root.style.removeProperty("--app-rail-w"); root.style.removeProperty("--app-rail-r"); };
-  }, [railOpen, toolsOpen, isMobile]);
+  }, [railOpen, docsOpen, isMobile]);
   const toggleRail = () => setRailOpen((v) => {
     try { localStorage.setItem(RAIL_KEY, v ? "0" : "1"); } catch { /* sem armazenamento: segue só na sessão */ }
     return !v;
@@ -222,6 +237,8 @@ export function AppTopNav() {
   };
 
   const runItem = (item: NavItem, group: NavGroup) => {
+    // No computador, "Documentos" abre o painel ao lado do menu em vez de trocar de página.
+    if (item.link === "/documents" && !isMobile) { setDocsOpen((v) => !v); return; }
     if (item.link) {
       if (group.requiresPassword && !isGestorMaster && !adminUnlocked) {
         setPendingNavigation(item.link);
@@ -506,75 +523,25 @@ export function AppTopNav() {
           </div>
 
           <div className={cn("flex-1 overflow-y-auto overflow-x-hidden pb-2", !railOpen && "flex flex-col items-center gap-1.5 pt-2")}>
-            {groups.filter((g) => g.key !== "recursos").map((g) => (railOpen ? renderGroupSection(g) : renderGroupButton(g)))}
-          </div>
-
-          <div className={cn("shrink-0 border-t border-sidebar-border/60 py-2", railOpen ? "px-2 space-y-1" : "flex flex-col items-center gap-1.5")}>
-            {renderAccountButton(true)}
-          </div>
-        </aside>
-      )}
-
-
-      {/* Coluna direita: ferramentas do plantão (abrem por cima, sem sair do mapa). */}
-      {!isMobile && (
-        <aside
-          aria-label="Ferramentas do plantão"
-          data-open={toolsOpen}
-          className="app-rail app-rail-right fixed inset-y-0 right-0 z-[60] flex flex-col print:hidden"
-          style={{ width: toolsOpen ? TOOLS_RAIL_OPEN_W : TOOLS_RAIL_W }}
-        >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button onClick={toggleTools} aria-label={toolsOpen ? "Recolher ferramentas" : "Expandir ferramentas"} aria-expanded={toolsOpen} className={cn(RAIL_HANDLE, "-left-3")}>
-                {toolsOpen ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="left"><p className="text-xs">{toolsOpen ? "Recolher ferramentas" : "Expandir ferramentas"}</p></TooltipContent>
-          </Tooltip>
-          <div className={cn("flex h-[60px] shrink-0 items-center", toolsOpen ? "px-4" : "justify-center")}>
-            {toolsOpen && <p className="truncate text-[10px] font-semibold tracking-[0.14em] text-sidebar-foreground/45">FERRAMENTAS DO PLANTÃO</p>}
-          </div>
-          <div className={cn("flex flex-1 flex-col pt-2", toolsOpen ? "gap-0.5 px-2" : "items-center gap-1.5")}>
-            {(groups.find((g) => g.key === "recursos")?.items ?? []).map((item) => {
-              const Icon = item.icon;
-              const badge = !!item.badge && (
-                <span className={cn("min-w-4 h-4 rounded-full bg-destructive px-1 text-[9px] font-bold leading-4 text-destructive-foreground", !toolsOpen && "absolute -top-0.5 -right-0.5")}>
-                  {item.badge}
-                </span>
-              );
-              if (toolsOpen) {
-                return (
-                  <button
-                    key={item.name}
-                    onClick={() => runItem(item, groups[0])}
-                    title={item.description}
-                    className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[11px] font-semibold tracking-wide text-sidebar-foreground/70 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                  >
-                    <Icon className="h-4 w-4 shrink-0 opacity-80" />
-                    <span className="flex-1 truncate">{item.name}</span>
-                    {badge}
-                  </button>
-                );
-              }
+            {groups.map((g) => {
+              if (railOpen) return renderGroupSection(g);
+              if (g.key !== "documentos") return renderGroupButton(g);
+              const Icon = g.icon;
               return (
-                <Tooltip key={item.name}>
+                <Tooltip key={g.key}>
                   <TooltipTrigger asChild>
-                    <button aria-label={item.name} onClick={() => runItem(item, groups[0])} className={RAIL_BUTTON}>
+                    <button aria-label="Documentos" aria-expanded={docsOpen} onClick={() => setDocsOpen((v) => !v)} className={cn(RAIL_BUTTON, (docsOpen || g.items.some(isItemActive)) && "bg-sidebar-accent text-sidebar-foreground")}>
                       <Icon className="h-[18px] w-[18px]" />
-                      {badge}
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="left" className="text-left">
-                    <p className="text-xs font-semibold">{item.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{item.description}</p>
-                  </TooltipContent>
+                  <TooltipContent side="right"><p className="text-xs font-semibold">DOCUMENTOS</p><p className="text-[11px] text-muted-foreground">Abre ao lado, sem sair do mapa</p></TooltipContent>
                 </Tooltip>
               );
             })}
           </div>
-          <div className={cn("shrink-0 border-t border-sidebar-border/60 py-2", toolsOpen ? "px-2" : "flex justify-center")}>
-            {toolsOpen ? (
+
+          <div className={cn("shrink-0 border-t border-sidebar-border/60 py-2", railOpen ? "px-2 space-y-1" : "flex flex-col items-center gap-1.5")}>
+            {railOpen ? (
               <button
                 onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                 className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-[11px] font-semibold tracking-wide text-sidebar-foreground/70 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -589,11 +556,56 @@ export function AppTopNav() {
                     {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
                   </button>
                 </TooltipTrigger>
-                <TooltipContent side="left"><p className="text-xs font-semibold">{theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</p></TooltipContent>
+                <TooltipContent side="right"><p className="text-xs font-semibold">{theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</p></TooltipContent>
               </Tooltip>
             )}
+            {renderAccountButton(true)}
           </div>
         </aside>
+      )}
+
+
+      {/* Painel de documentos: abre ao lado do menu, sem tirar o mapa da tela. */}
+      {!isMobile && docsOpen && (
+        <aside
+          aria-label="Documentos"
+          className="app-rail fixed inset-y-0 z-[59] flex flex-col print:hidden"
+          style={{ left: railOpen ? RAIL_OPEN_W : RAIL_CLOSED_W, width: DOCS_PANEL_W }}
+        >
+          <div className="flex h-[60px] shrink-0 items-center justify-between px-4">
+            <div>
+              <p className="text-[13px] font-bold tracking-tight text-sidebar-foreground">Documentos</p>
+              <p className="text-[10px] text-sidebar-foreground/50">Solicitações e modelos</p>
+            </div>
+            <button onClick={() => setDocsOpen(false)} aria-label="Fechar documentos" className={cn(RAIL_BUTTON, "h-8 w-8")}>
+              <XIcon className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-2 pb-3">
+            <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold tracking-[0.14em] text-sidebar-foreground/45">SOLICITAÇÃO AVULSA</p>
+            <button onClick={() => setLooseDietOpen(true)} className={DOCS_ROW}>
+              <Utensils className="h-4 w-4 shrink-0 opacity-80" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">Solicitação de dieta</span>
+                <span className="block truncate text-[10px] font-normal text-sidebar-foreground/50">Sem vincular a um paciente</span>
+              </span>
+            </button>
+            <p className="px-2.5 pb-1 pt-4 text-[10px] font-semibold tracking-[0.14em] text-sidebar-foreground/45">CATEGORIAS</p>
+            {DOC_CATEGORIES.map(([label, route]) => (
+              <button key={route} onClick={() => navigate(route)} className={cn(DOCS_ROW, pathname === route && "bg-sidebar-accent text-sidebar-foreground")}>
+                <FolderOpen className="h-4 w-4 shrink-0 opacity-70" />
+                <span className="flex-1 truncate">{label}</span>
+                <ChevronRight className="h-3.5 w-3.5 opacity-40" />
+              </button>
+            ))}
+          </div>
+          <div className="shrink-0 border-t border-sidebar-border/60 p-2">
+            <button onClick={() => navigate("/documents")} className={cn(DOCS_ROW, "justify-center text-sidebar-foreground/60")}>Abrir central de documentos</button>
+          </div>
+        </aside>
+      )}
+      {looseDietOpen && (
+        <DietReleaseDialog isOpen={looseDietOpen} onClose={() => setLooseDietOpen(false)} patient={LOOSE_PATIENT} />
       )}
 
       <QuickChecklistDialog open={showChecklist} onOpenChange={setShowChecklist} />

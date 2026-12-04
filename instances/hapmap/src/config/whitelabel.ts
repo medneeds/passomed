@@ -10,9 +10,9 @@
 
 // ─── LOGOS ────────────────────────────────────────────────────────────────────
 // Importe os assets de logo aqui. Para white-label, substitua os imports.
-import networkLogoAsset from "@/assets/hapvida-logo-2026.png.asset.json";
-
-const networkLogo = networkLogoAsset.url;
+// A logo de 2026 ficou hospedada só no armazenamento da Lovable (arquivo .asset.json) e não abre fora de lá.
+// Aqui usamos o arquivo que está no repositório.
+import networkLogo from "@/assets/hapvida-notredame-full-logo.png";
 import hospitalLogo from "@/assets/hospital-guaras-logo.png";
 import hapmapLogo from "@/assets/hapmap-logo.png";
 

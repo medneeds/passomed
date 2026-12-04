@@ -81,43 +81,91 @@ export async function generateTcPdf(keys: string[], values: Record<string, strin
 
 // ---------- Documentos montados (alto custo e OPME) ----------
 
+// Mesmo padrão visual do "Relatório Médico" (PatientReportDialog): faixa azul com a logo da rede,
+// barra de título, faixa do paciente, seções e rodapé com o endereço.
 const PRINT_CSS = `
-  @page { size: A4; margin: 16mm 16mm 18mm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #000; margin: 0; }
-  .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
-  .head img { max-height: 46px; max-width: 200px; }
-  .head .addr { text-align: right; font-size: 9pt; line-height: 1.35; }
-  h1 { font-size: 13pt; text-align: center; margin: 12px 0 14px; letter-spacing: .3px; }
-  h2 { font-size: 11pt; text-align: center; margin: 14px 0 6px; }
+  @page { size: A4 portrait; margin: 14mm 13mm 14mm 13mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; color: #1a1a2e; background: #fff; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .page { width: 100%; margin: 0 auto; position: relative; }
+  .header { background: linear-gradient(135deg, #002b80 0%, #013ba6 40%, #0152d4 100%); padding: 18px 36px 15px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #fbbf24, #f59e0b, #fbbf24); }
+  .header img { height: 46px; filter: brightness(0) invert(1); }
+  .title-bar { background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-bar h1 { font-size: 10pt; font-weight: 700; color: #013ba6; text-transform: uppercase; letter-spacing: 2px; }
+  .title-bar .hospital-name { font-size: 7.5pt; color: #64748b; font-weight: 500; white-space: nowrap; }
+  .patient-strip { background: #eef2ff; border-bottom: 1px solid #ddd6fe; padding: 10px 36px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .patient-strip .field { display: flex; flex-direction: column; }
+  .patient-strip .field-label { font-size: 5.5pt; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+  .patient-strip .field-value { font-size: 8.5pt; color: #111827; font-weight: 600; margin-top: 1px; min-height: 11pt; }
+  .patient-strip .divider { width: 1px; height: 24px; background: #c7d2fe; }
+  .body-content { padding: 20px 36px 16px; font-size: 9.5pt; line-height: 1.65; color: #334155; position: relative; z-index: 1; }
+  .section-title { font-size: 7pt; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 800; color: #013ba6; margin: 16px 0 9px; padding-bottom: 5px; border-bottom: 1.5px solid #dbeafe; display: flex; align-items: center; gap: 6px; }
+  .section-title:first-child { margin-top: 0; }
+  .section-title::before { content: ''; width: 3px; height: 12px; background: #013ba6; border-radius: 2px; }
+  .subject { font-size: 12pt; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
   table { width: 100%; border-collapse: collapse; }
-  .f td { padding: 3px 4px; vertical-align: top; }
-  .f td.l { font-weight: bold; white-space: nowrap; width: 1%; }
-  .box td, .box th { border: 1px solid #000; padding: 4px 6px; font-size: 10pt; vertical-align: top; }
-  .box th { background: #eee; }
-  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px 8px; font-size: 10pt; margin: 4px 0 10px; }
-  .just { border: 1px solid #000; min-height: 70px; padding: 6px; white-space: pre-wrap; font-size: 10.5pt; }
-  .city { text-align: center; margin-top: 22px; }
-  .sign { margin: 48px auto 0; width: 62%; border-top: 1px solid #000; text-align: center; padding-top: 4px; font-size: 10.5pt; }
-  ul.opme { margin: 6px 0 0 18px; padding: 0; line-height: 1.7; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 14px; }
+  .grid .field-label { display: block; font-size: 5.5pt; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+  .grid .field-value { display: block; font-size: 9pt; color: #111827; font-weight: 600; min-height: 12pt; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; }
+  .grid .wide { grid-column: span 2; } .grid .full { grid-column: 1 / -1; }
+  .box td, .box th { border: 1px solid #cbd5e1; padding: 5px 7px; font-size: 8.5pt; vertical-align: top; color: #111827; }
+  .box th { background: #eef2ff; color: #013ba6; font-size: 6.5pt; text-transform: uppercase; letter-spacing: .8px; text-align: left; }
+  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; font-size: 8.5pt; color: #111827; }
+  .kinds .on { font-weight: 700; color: #013ba6; }
+  .just { border: 1px solid #cbd5e1; border-radius: 4px; min-height: 64px; padding: 8px; white-space: pre-wrap; color: #111827; }
+  ol.opme { margin: 2px 0 0 0; padding: 0; list-style: none; counter-reset: i; columns: 1; }
+  ol.opme li { counter-increment: i; display: flex; gap: 10px; padding: 5px 2px; border-bottom: 1px solid #e2e8f0; color: #111827; font-weight: 500; }
+  ol.opme li::before { content: counter(i, decimal-leading-zero); color: #013ba6; font-weight: 700; font-size: 8pt; min-width: 18px; }
+  .signature { margin: 44px auto 0; width: 60%; text-align: center; }
+  .signature .line { border-top: 1px solid #334155; padding-top: 5px; font-size: 9pt; font-weight: 700; color: #111827; }
+  .signature .crm { font-size: 8pt; color: #475569; }
+  .signature .date { font-size: 8pt; color: #64748b; margin-bottom: 40px; }
+  .watermark { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); opacity: 0.06; z-index: 0; pointer-events: none; }
+  .watermark img { width: 320px; }
+  .footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; }
+  .footer-accent { height: 2px; background: linear-gradient(90deg, #013ba6, #0152d4, #38bdf8, #0152d4, #013ba6); }
+  .footer-content { padding: 8px 36px; display: flex; align-items: center; justify-content: space-between; }
+  .footer-content .address { font-size: 6pt; color: #94a3b8; line-height: 1.4; max-width: 60%; }
+  .footer-content .meta { font-size: 6pt; color: #94a3b8; text-align: right; line-height: 1.4; }
   .bar { display: flex; gap: 8px; justify-content: center; padding: 10px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; }
-  .bar button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
-  @media print { .bar { display: none; } }
+  .bar button { font: inherit; font-size: 10pt; padding: 6px 14px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
+  @media print { .bar { display: none; } html, body { margin: 0 !important; padding: 0 !important; } .page { margin: 0; width: 100%; } }
+  @media screen { .page { box-shadow: 0 8px 32px rgba(0,0,0,0.10); margin: 20px auto; border-radius: 3px; max-width: 210mm; min-height: 297mm; } }
 `;
 
-function pageShell(title: string, body: string): string {
+function strip(fields: [string, string][]): string {
+  return `<div class="patient-strip">${fields
+    .filter(([, v]) => v)
+    .map(([l, v]) => `<div class="field"><span class="field-label">${escapeHtml(l)}</span><span class="field-value">${escapeHtml(v)}</span></div>`)
+    .join('<div class="divider"></div>')}</div>`;
+}
+
+function pageShell(title: string, heading: string, stripFields: [string, string][], body: string): string {
   const logo = new URL(whitelabel.logos.networkFull, window.location.origin).href;
-  const inst = whitelabel.institution;
+  const now = new Date();
+  const stamp = `${now.toLocaleDateString("pt-BR")} às ${now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${PRINT_CSS}</style></head><body>
 <div class="bar"><button onclick="window.print()">Imprimir</button><button onclick="window.close()">Fechar</button></div>
-<div style="padding:0 2mm">
-<div class="head"><img src="${escapeHtml(logo)}" alt=""><div class="addr"><strong>${escapeHtml(inst.hospitalName)}</strong><br>${escapeHtml(HOSPITAL.address)}</div></div>
-${body}
+<div class="page">
+  <div class="watermark"><img src="${escapeHtml(logo)}" alt="" /></div>
+  <div class="header"><img src="${escapeHtml(logo)}" alt="" /></div>
+  <div class="title-bar"><h1>${escapeHtml(heading)}</h1><span class="hospital-name">${escapeHtml(whitelabel.institution.hospitalName)}</span></div>
+  ${strip([...stripFields, ["Emissão", stamp]])}
+  <div class="body-content">${body}</div>
+  <div class="footer"><div class="footer-accent"></div><div class="footer-content">
+    <div class="address">${escapeHtml(whitelabel.institution.hospitalName)}<br/>${escapeHtml(HOSPITAL.address)}</div>
+    <div class="meta">${escapeHtml(whitelabel.credits.footerText)}<br/>${escapeHtml(stamp)}</div>
+  </div></div>
 </div></body></html>`;
 }
 
-const cityLine = () => `<p class="city">${escapeHtml(HOSPITAL.city)}<br>${escapeHtml(todayBr())}</p>`;
-const signature = (r: Requester) => `<div class="sign">${escapeHtml(r.name.toUpperCase())}<br>CRM ${escapeHtml(r.crm)}</div>`;
+const patientStrip = (b: ReturnType<typeof patientBasics>): [string, string][] => [
+  ["Paciente", b.nome], ["Idade", b.idade], ["Leito", b.leito], ["Atendimento", b.atendimento], ["Prontuário", b.prontuario],
+];
+
+const signature = (r: Requester) => `<div class="signature"><p class="date">${escapeHtml(HOSPITAL.city)}, ${escapeHtml(todayBr())}</p><div class="line">${escapeHtml(r.name.toUpperCase())}</div><p class="crm">Médico solicitante · CRM ${escapeHtml(r.crm)}</p></div>`;
+const cell = (label: string, value: string, cls = "") => `<div class="${cls}"><span class="field-label">${escapeHtml(label)}</span><span class="field-value">${escapeHtml(value)}</span></div>`;
 
 export interface HighCostRow { drug: string; presentation: string; fraction: string; total: string; duration: string; schedule: string }
 export interface HighCostForm {
@@ -130,30 +178,24 @@ export interface HighCostForm {
 
 export function buildHighCostHtml(patient: Patient, requester: Requester, form: HighCostForm): string {
   const b = patientBasics(patient);
-  const mark = (on: boolean) => (on ? "( X )" : "(&nbsp;&nbsp;)");
   const rows = form.rows.filter((r) => r.drug.trim());
+  const urgency = { urgencia: "Urgência", eletivo: "Eletivo", intercorrencia: "Intercorrência" }[form.urgency];
   const body = `
-<h1>PROTOCOLO DE SOLICITAÇÃO DE TRATAMENTO</h1>
-<table class="f">
-<tr><td class="l">NOME:</td><td>${escapeHtml(b.nome)}</td><td class="l">ATENDIMENTO:</td><td>${escapeHtml(b.atendimento)}</td></tr>
-<tr><td class="l">EMPRESA:</td><td>${escapeHtml(patient.insuranceCompany || "")}</td><td class="l">PRONTUÁRIO:</td><td>${escapeHtml(b.prontuario)}</td></tr>
-<tr><td class="l">PLANO:</td><td>${escapeHtml(patient.insurancePlan || "")}</td><td class="l">LEITO:</td><td>${escapeHtml(b.leito)}</td></tr>
-<tr><td class="l">TIPO DE TRATAMENTO:</td><td colspan="3">URGÊNCIA ${mark(form.urgency === "urgencia")} &nbsp; ELETIVO ${mark(form.urgency === "eletivo")} &nbsp; INTERCORRÊNCIA ${mark(form.urgency === "intercorrencia")}</td></tr>
-<tr><td class="l">SENHA INTERNAÇÃO:</td><td colspan="3">${escapeHtml(form.password)}</td></tr>
-<tr><td class="l">HOSPITAL:</td><td colspan="3">${escapeHtml(whitelabel.institution.hospitalName.toUpperCase())}</td></tr>
-<tr><td class="l">MÉDICO SOLICITANTE:</td><td>${escapeHtml(requester.name.toUpperCase())}</td><td class="l">CRM:</td><td>${escapeHtml(requester.crm)}</td></tr>
-<tr><td class="l">DIAGNÓSTICO:</td><td>${escapeHtml(form.diagnosis.toUpperCase())}</td><td class="l">CID:</td><td>${escapeHtml(form.cid.toUpperCase())}</td></tr>
-<tr><td class="l">EXAMES:</td><td colspan="3">${escapeHtml(form.exams)}</td></tr>
-</table>
-<h2>TRATAMENTO SOLICITADO</h2>
-<div class="kinds">${TREATMENT_KINDS.map((k) => `<span>${mark(form.kind === k.key)} ${escapeHtml(k.label)}</span>`).join("")}</div>
-<table class="box"><thead><tr><th>MEDICAMENTOS</th><th>DOSE</th><th>FRAÇÃO</th><th>DOSE TOTAL</th><th>TEMPO DE TRATAMENTO</th><th>POSOLOGIA</th></tr></thead><tbody>
-${(rows.length ? rows : [{ drug: "", presentation: "", fraction: "", total: "", duration: "", schedule: "" }]).map((r) => `<tr><td>${escapeHtml(r.drug.toUpperCase())}&nbsp;</td><td>${escapeHtml(r.presentation)}</td><td>${escapeHtml(r.fraction)}</td><td>${escapeHtml(r.total)}</td><td>${escapeHtml(r.duration)}</td><td>${escapeHtml(r.schedule)}</td></tr>`).join("")}
+<div class="section-title">Identificação</div>
+<div class="grid">
+  ${cell("Empresa", patient.insuranceCompany || "", "wide")}${cell("Plano", patient.insurancePlan || "", "wide")}
+  ${cell("Tipo de tratamento", urgency)}${cell("Senha internação", form.password)}${cell("Médico solicitante", requester.name.toUpperCase())}${cell("CRM", requester.crm)}
+  ${cell("Diagnóstico", form.diagnosis.toUpperCase(), "wide")}${cell("CID", form.cid.toUpperCase())}${cell("Exames", form.exams)}
+</div>
+<div class="section-title">Tratamento solicitado</div>
+<div class="kinds">${TREATMENT_KINDS.map((k) => `<span class="${form.kind === k.key ? "on" : ""}">${form.kind === k.key ? "( X )" : "(&nbsp;&nbsp;&nbsp;)"} ${escapeHtml(k.label)}</span>`).join("")}</div>
+<table class="box" style="margin-top:10px"><thead><tr><th>Medicamento</th><th>Dose</th><th>Fração</th><th>Dose total</th><th>Tempo de tratamento</th><th>Posologia</th></tr></thead><tbody>
+${(rows.length ? rows : [{ drug: "", presentation: "", fraction: "", total: "", duration: "", schedule: "" }]).map((r) => `<tr><td><strong>${escapeHtml(r.drug.toUpperCase())}</strong>&nbsp;</td><td>${escapeHtml(r.presentation)}</td><td>${escapeHtml(r.fraction)}</td><td>${escapeHtml(r.total)}</td><td>${escapeHtml(r.duration)}</td><td>${escapeHtml(r.schedule)}</td></tr>`).join("")}
 </tbody></table>
-<p style="margin:12px 0 4px"><strong>Justificativa:</strong></p>
+<div class="section-title">Justificativa</div>
 <div class="just">${escapeHtml(form.justification)}</div>
-${cityLine()}${signature(requester)}`;
-  return pageShell(`Alto custo · ${b.nome}`, body);
+${signature(requester)}`;
+  return pageShell(`Alto custo · ${b.nome}`, "Protocolo de Solicitação de Tratamento", patientStrip(b), body);
 }
 
 export interface OpmeForm { procedure: string; items: string[]; note: string }
@@ -162,17 +204,13 @@ export function buildOpmeHtml(patient: Patient, requester: Requester, form: Opme
   const b = patientBasics(patient);
   const items = form.items.map((i) => i.trim()).filter(Boolean);
   const body = `
-<h1>RELATÓRIO MÉDICO</h1>
-<h2>PEDIDO DE ${escapeHtml(form.procedure.toUpperCase())}</h2>
-<table class="f" style="margin-top:14px">
-<tr><td class="l">NOME:</td><td>${escapeHtml(b.nome)}${b.idade ? `, ${escapeHtml(b.idade)}` : ""}</td></tr>
-<tr><td class="l">ATENDIMENTO:</td><td>${escapeHtml(b.atendimento)}${b.prontuario ? ` &nbsp;·&nbsp; <strong>PRONTUÁRIO:</strong> ${escapeHtml(b.prontuario)}` : ""}${b.leito ? ` &nbsp;·&nbsp; <strong>LEITO:</strong> ${escapeHtml(b.leito)}` : ""}</td></tr>
-</table>
-<p style="margin:16px 0 0"><strong>LISTA DE OPME:</strong></p>
-<ul class="opme">${items.map((i) => `<li>${escapeHtml(i.toUpperCase())}</li>`).join("")}</ul>
-${form.note.trim() ? `<p style="margin-top:14px"><strong>OBSERVAÇÃO:</strong> ${escapeHtml(form.note)}</p>` : ""}
-${cityLine()}${signature(requester)}`;
-  return pageShell(`OPME · ${b.nome}`, body);
+<div class="section-title">Procedimento solicitado</div>
+<p class="subject">${escapeHtml(form.procedure.toUpperCase())}</p>
+<div class="section-title">Lista de OPME · ${items.length} ${items.length === 1 ? "item" : "itens"}</div>
+<ol class="opme">${items.map((i) => `<li>${escapeHtml(i.toUpperCase())}</li>`).join("")}</ol>
+${form.note.trim() ? `<div class="section-title">Observação</div><p>${escapeHtml(form.note)}</p>` : ""}
+${signature(requester)}`;
+  return pageShell(`OPME · ${b.nome}`, "Relatório Médico · Pedido de OPME", patientStrip(b), body);
 }
 
 /** Abre a janela já no clique (para o navegador não bloquear) e escreve o documento nela. */

@@ -635,7 +635,7 @@
     left: 1cm;
     width: 120px;
     height: 40px;
-    background-image: url('/__l5e/assets-v1/38e34d52-567a-4ed4-9216-43c6a8fd4128/hapvida-logo-2026.png');
+    background-image: url('./assets/hapvida-notredame-full-logo.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: left center;
@@ -652,7 +652,7 @@
     right: 1cm;
     width: 180px;
     height: 40px;
-    background-image: url('/__l5e/assets-v1/38e34d52-567a-4ed4-9216-43c6a8fd4128/hapvida-logo-2026.png');
+    background-image: url('./assets/hapvida-notredame-full-logo.png');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: right center;
