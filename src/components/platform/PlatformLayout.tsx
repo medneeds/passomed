@@ -24,7 +24,7 @@ export const INSTITUTION_SECTIONS = [
   { slug: "", label: "Resumo", icon: LayoutGrid, text: "Situação da implantação desta instituição." },
   { slug: "marca", label: "Identidade visual", icon: Palette, text: "Nome, endereço de acesso, cores e logo." },
   { slug: "leitos", label: "Setores e leitos", icon: BedDouble, text: "Setores ativos, nome de cada um e leitos por área." },
-  { slug: "campos", label: "Campos do leito", icon: ListChecks, text: "O que cada setor registra no cartão do paciente." },
+  { slug: "campos", label: "Campos e funções", icon: ListChecks, text: "Colunas, cabeçalho, registros e ações de cada setor." },
   { slug: "coordenador", label: "Coordenador", icon: UserCog, text: "Quem responde pela unidade e libera a equipe." },
   { slug: "equipe", label: "Equipe", icon: Users, text: "Importação pela planilha padrão e primeiro acesso." },
   { slug: "documentos", label: "Documentos", icon: FileText, text: "Protocolos e formulários atribuídos à instituição." },

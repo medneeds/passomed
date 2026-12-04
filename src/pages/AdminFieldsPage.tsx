@@ -37,11 +37,11 @@ export default function AdminFieldsPage() {
         <div className="flex items-center gap-3">
           <SlidersHorizontal className="h-7 w-7 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold">Campos do leito</h1>
+            <h1 className="text-2xl font-bold">Campos e funções</h1>
             <p className="text-sm text-muted-foreground">
-              {currentHospital?.name ?? "Unidade atual"} — escolha o que cada setor registra. Um campo
-              desligado some do mapa para toda a equipe; o que já foi escrito continua guardado e
-              volta se você religar.
+              {currentHospital?.name ?? "Unidade atual"} — a decisão do gestor, setor por setor: quais colunas, dados do
+              cabeçalho, registros e ações existem no cartão do paciente. O que for desligado some para toda a equipe;
+              o que já foi escrito continua guardado e volta se você religar.
             </p>
           </div>
         </div>
@@ -57,14 +57,17 @@ export default function AdminFieldsPage() {
                   <div className="flex items-center justify-between gap-3">
                     <CardTitle className="text-lg">{sectorName(department)}</CardTitle>
                     <Badge variant="secondary" className="whitespace-nowrap">
-                      {visibleCount} de {options.length} campos
+                      {visibleCount} de {options.length} ligados
                     </Badge>
                   </div>
                   <CardDescription>Formato: {SECTOR_FORMATS.find((format) => format.key === department)?.label ?? department}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-1">
                   <CardPreview columns={options.filter((o) => o.area === "coluna" && (o.locked || !hidden.includes(o.key))).map((o) => o.label)} header={options.filter((o) => o.area === "cabeçalho" && !hidden.includes(o.key)).map((o) => o.label)} />
-                  {options.map((option) => {
+                  {Array.from(new Set(options.map((o) => o.group ?? "Campos"))).map((group) => (
+                    <section key={group} aria-label={group} className="pt-2">
+                      <h3 className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{group}</h3>
+                    {options.filter((o) => (o.group ?? "Campos") === group).map((option) => {
                     const id = `field-${department}-${option.key}`;
                     const visible = option.locked || !hidden.includes(option.key);
                     const busy = saving === `${department}|${option.key}`;
@@ -96,7 +99,9 @@ export default function AdminFieldsPage() {
                         </span>
                       </label>
                     );
-                  })}
+                    })}
+                    </section>
+                  ))}
                 </CardContent>
               </Card>
             );

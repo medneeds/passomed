@@ -148,7 +148,7 @@ export default function AdminBedsPage() {
             Plano, valor e situação do contrato ficam em{" "}
             <Link to={`/admin/institutions/${scoped.id}/contrato`} className="font-medium text-foreground underline underline-offset-4">Contrato</Link>.
             O que cada setor registra fica em{" "}
-            <Link to={`/admin/institutions/${scoped.id}/campos`} className="font-medium text-foreground underline underline-offset-4">Campos do leito</Link>.
+            <Link to={`/admin/institutions/${scoped.id}/campos`} className="font-medium text-foreground underline underline-offset-4">Campos e funções</Link>.
           </p>
         )}
 

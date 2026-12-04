@@ -415,7 +415,7 @@ export function UtiPatientCard({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="sector-menu bg-popover border shadow-lg z-50 w-60" style={{ ["--clinical-glass-tone" as string]: ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[patient.sector] || "var(--primary)" }}>
-                  {onPrintPatient && (
+                  {onPrintPatient && show("printCase") && (
                     <DropdownMenuItem onClick={() => onPrintPatient(patient.id)}>
                       <Printer className="h-4 w-4 mr-2 text-muted-foreground" />
                       Imprimir caso
@@ -424,32 +424,32 @@ export function UtiPatientCard({
                   {patient.name && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setIsReallocationDialogOpen(true)}>
+                      {show("reallocation") && <DropdownMenuItem onClick={() => setIsReallocationDialogOpen(true)}>
                         <BedDouble className="h-4 w-4 mr-2 text-blue-500" />
                         {isWard ? "Realocar Leito/Enfermaria" : "Realocar Leito/UTI"}
-                      </DropdownMenuItem>
-                      {canMove && (
+                      </DropdownMenuItem>}
+                      {canMove && show("movement") && (
                         <DropdownMenuItem onClick={() => setMovementSheetOpen(true)}>
                           <ArrowLeftRight className="h-4 w-4 mr-2 text-muted-foreground" />
                           Movimentação
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setDocsOpen(true)}>
+                      {show("documents") && <DropdownMenuItem onClick={() => setDocsOpen(true)}>
                         <FolderOpen className="h-4 w-4 mr-2 text-muted-foreground" />
                         Documentos e solicitações
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setSepsisOpen(true)}>
+                      </DropdownMenuItem>}
+                      {show("sepsis") && <DropdownMenuItem onClick={() => setSepsisOpen(true)}>
                         <Activity className="h-4 w-4 mr-2 text-muted-foreground" />
                         Protocolo Sepse
-                      </DropdownMenuItem>
+                      </DropdownMenuItem>}
                     </>
                   )}
-                  <DropdownMenuSeparator />
+                  {show("emptyBed") && <><DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => handleToggleVacancy(true)}>
                     <DoorOpen className="h-4 w-4 mr-2 text-muted-foreground" />
                     Esvaziar leito
-                  </DropdownMenuItem>
+                  </DropdownMenuItem></>}
                 </DropdownMenuContent>
               </DropdownMenu>
               <CollapsibleTrigger asChild>
@@ -614,6 +614,7 @@ export function UtiPatientCard({
 
                   {/* Days in UTI - Fixed width for consistent alignment */}
                   <div className={cn(
+                    !show("stayTime") && "hidden",
                     "shrink-0 flex items-center justify-center gap-1 w-[70px] md:w-[80px] px-2 py-0.5 rounded-md border",
                     daysInUti > 4
                       ? "bg-red-50 dark:bg-red-950/30 border-red-300/60 dark:border-red-700/50"
@@ -651,7 +652,7 @@ export function UtiPatientCard({
                   </div>
 
                   {/* UTI Admission Date */}
-                  <div className={cn("flex shrink-0 items-center gap-1 text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-transparent transition-colors", patientDataHover)}>
+                  <div className={cn(!show("admissionDate") && "hidden", "flex shrink-0 items-center gap-1 text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-transparent transition-colors", patientDataHover)}>
                     <span className="text-[9px]">{isWard ? "Admissão:" : "Admissão UTI:"}</span>
                     <InlineEditableField
                       value={patient.utiAdmissionDate?.[0] || ""}
@@ -868,11 +869,11 @@ export function UtiPatientCard({
               </div>
 
               {/* Notas clínicas (substituem o campo único de história admissional) */}
-              <ClinicalNotesPanel
+              {show("clinicalNotes") && <ClinicalNotesPanel
                 patientId={patient.id}
                 isVacant={!!patient.isVacant || !String(patient.name ?? "").trim()}
                 legacyAdmission={patient.admissionHistory}
-              />
+              />}
 
               {/* 📁 ADMINISTRATIVO */}
               <div className="space-y-2">

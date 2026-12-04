@@ -1,3 +1,5 @@
+import { useFieldSettings } from "@/hooks/useFieldSettings";
+import { useDepartment } from "@/contexts/DepartmentContext";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Check, CircleDashed, Clock, Copy, History, Loader2, Star, Zap } from "lucide-react";
@@ -33,7 +35,7 @@ const HEADER_BTN =
 export interface ItemHighlight { active: boolean; toggle: () => void }
 
 /** Um ponto só por item: abre destacar, pendente e concluído. Os horários ficam na linha do tempo. */
-export function ItemStatusButton({
+function ItemStatusButtonInner({
   item, onChange, disabled, pendingLabel = "Pendente", doneLabel = "Concluído", highlight,
 }: { item: string; onChange: (next: string) => void; disabled?: boolean; pendingLabel?: string; doneLabel?: string; highlight?: ItemHighlight }) {
   const [open, setOpen] = useState(false);
@@ -114,7 +116,7 @@ export const QUICK_PLAN: QuickGroup[] = [
 ];
 
 /** Atalhos de preenchimento: um clique acrescenta (ou retira) o item da lista da coluna. */
-export function QuickTemplates({ title, groups, items, onChange, wide }: {
+function QuickTemplatesInner({ title, groups, items, onChange, wide }: {
   title: string; groups: QuickGroup[]; items: string[]; onChange: (next: string[]) => void; wide?: boolean;
 }) {
   const tone = useSectorTone();
@@ -162,7 +164,7 @@ export function QuickTemplates({ title, groups, items, onChange, wide }: {
 }
 
 /** Comorbidades mais comuns (atalho da coluna de antecedentes). */
-export function ComorbidityTemplates({ items, onChange }: { items: string[]; onChange: (next: string[]) => void }) {
+function ComorbidityTemplatesInner({ items, onChange }: { items: string[]; onChange: (next: string[]) => void }) {
   return <QuickTemplates title="Comorbidades frequentes" groups={[{ items: COMMON_COMORBIDITIES }]} items={items} onChange={onChange} />;
 }
 
@@ -217,7 +219,7 @@ function TrackedItems({ groups }: { groups: TrackedGroup[] }) {
   );
 }
 
-export function PatientTimelineButton({ patientId, patientName, tracked = [] }: { patientId: string; patientName?: string; tracked?: TrackedGroup[] }) {
+function PatientTimelineButtonInner({ patientId, patientName, tracked = [] }: { patientId: string; patientName?: string; tracked?: TrackedGroup[] }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
@@ -312,4 +314,27 @@ export function CopyMini({ text, label, onCopy }: { text: string; label: string;
       <Copy className="h-3 w-3" />
     </button>
   );
+}
+
+export function ItemStatusButton(props: Parameters<typeof ItemStatusButtonInner>[0]) {
+  return useCardFeature("itemStatus") ? <ItemStatusButtonInner {...props} /> : null;
+}
+
+export function QuickTemplates(props: Parameters<typeof QuickTemplatesInner>[0]) {
+  return useCardFeature("quickTemplates") ? <QuickTemplatesInner {...props} /> : null;
+}
+
+export function ComorbidityTemplates(props: Parameters<typeof ComorbidityTemplatesInner>[0]) {
+  return useCardFeature("quickTemplates") ? <ComorbidityTemplatesInner {...props} /> : null;
+}
+
+export function PatientTimelineButton(props: Parameters<typeof PatientTimelineButtonInner>[0]) {
+  return useCardFeature("timeline") ? <PatientTimelineButtonInner {...props} /> : null;
+}
+
+/** A função está ligada para o setor aberto? (Gestão › Instituição › Campos e funções) */
+export function useCardFeature(key: string): boolean {
+  const { showField } = useFieldSettings();
+  const { currentDepartment } = useDepartment();
+  return showField(currentDepartment, key);
 }

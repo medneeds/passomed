@@ -17,35 +17,68 @@ export interface FieldOption {
   locked?: boolean;
   /** Ainda não pode ser atribuído (fica oculto para todas as instituições). */
   unavailable?: string;
+  /** Bloco em que a opção aparece na tela de configuração. */
+  group?: string;
   /** Onde o campo aparece no cartão do paciente. */
   area?: "coluna" | "cabeçalho" | "expandido";
 }
 
-// Urgência e emergência: as cinco colunas do cartão, o selo do PSM e as notas clínicas.
+/** Funções comuns a todos os setores: registro e ações do cartão. */
+const RECORD_FEATURES: FieldOption[] = [
+  { key: "clinicalNotes", label: "Notas clínicas", hint: "Admissão, avaliação, evolução, intercorrência e complementar", group: "Registro clínico" },
+  { key: "timeline", label: "Linha do tempo", hint: "Histórico do paciente e tempos de cada pendência", group: "Registro clínico" },
+  { key: "itemStatus", label: "Pendente e concluído por item", hint: "Sinalização em pendências, plano e exames", group: "Registro clínico" },
+  { key: "quickTemplates", label: "Atalhos de preenchimento", hint: "Hipóteses, comorbidades, exames e condutas frequentes", group: "Registro clínico" },
+];
+const ADMIN_FEATURES: FieldOption[] = [
+  { key: "medicalRecord", label: "Número de prontuário", group: "Dados administrativos" },
+  { key: "attendance", label: "Número de atendimento", group: "Dados administrativos" },
+  { key: "insurance", label: "Convênio e plano", group: "Dados administrativos" },
+];
+const ACTION_FEATURES: FieldOption[] = [
+  { key: "printCase", label: "Imprimir caso", group: "Ações do paciente" },
+  { key: "reallocation", label: "Realocação e permuta de leito", group: "Ações do paciente" },
+  { key: "movement", label: "Movimentação", hint: "Transferência interna, alta, transferência externa, evasão e óbito", group: "Ações do paciente" },
+  { key: "documents", label: "Documentos e solicitações", hint: "Relatório, dieta, hemocomponentes, tomografias", group: "Ações do paciente" },
+  { key: "sepsis", label: "Protocolo Sepse", group: "Ações do paciente" },
+  { key: "emptyBed", label: "Esvaziar leito", group: "Ações do paciente" },
+];
+const COLUMNS = "Colunas do cartão";
+const HEADER = "Cabeçalho do leito";
+
+// Urgência e emergência (adulto e pediátrica): cinco colunas, PSM e permanência na emergência.
 const EMERGENCY_FIELDS: FieldOption[] = [
-  { key: "diagnoses", label: "Hipóteses | Diagnósticos", locked: true, area: "coluna" },
-  { key: "medicalHistory", label: "Antecedentes | Comorbidades", hint: "Com atalhos das comorbidades mais comuns", area: "coluna" },
-  { key: "relevantExams", label: "Exames", hint: "Solicitado e realizado por item", area: "coluna" },
-  { key: "dailyConducts", label: "Plano Terapêutico", hint: "Pendente e feito por item", area: "coluna" },
-  { key: "pendencies", label: "Programações | Pendências", hint: "Pendente e concluído, com tempos na linha do tempo", area: "coluna" },
-  { key: "psm", label: "Status do PSM", hint: "Aguardando, favorável, desfavorável e ir para, com solicitação de leito", area: "cabeçalho" },
-  { key: "clinicalNotes", label: "Notas clínicas", hint: "Admissão, avaliação, evolução, intercorrência e complementar", area: "expandido" },
+  { key: "diagnoses", label: "Hipóteses | Diagnósticos", locked: true, area: "coluna", group: COLUMNS },
+  { key: "medicalHistory", label: "Antecedentes | Comorbidades", area: "coluna", group: COLUMNS },
+  { key: "relevantExams", label: "Exames", area: "coluna", group: COLUMNS },
+  { key: "dailyConducts", label: "Plano Terapêutico", area: "coluna", group: COLUMNS },
+  { key: "pendencies", label: "Programações | Pendências", area: "coluna", group: COLUMNS },
+  { key: "stayTime", label: "Tempo de permanência na emergência", hint: "Contador desde a entrada (TPS)", area: "cabeçalho", group: HEADER },
+  { key: "admissionDate", label: "Data de admissão na emergência", area: "cabeçalho", group: HEADER },
+  { key: "psm", label: "Status do PSM", hint: "Aguardando, favorável, desfavorável e ir para, com solicitação de leito", area: "cabeçalho", group: HEADER },
+  { key: "responsibility", label: "Responsabilidade médica", hint: "Quem responde pelo leito no plantão", area: "cabeçalho", group: HEADER },
+  ...RECORD_FEATURES, ...ADMIN_FEATURES, ...ACTION_FEATURES,
 ];
 
-const INPATIENT_FIELDS: FieldOption[] = [
-  { key: "diagnoses", label: "Hipóteses | Diagnósticos", locked: true, area: "coluna" },
-  { key: "medicalHistory", label: "Antecedentes | Comorbidades", area: "coluna" },
-  { key: "dailyConducts", label: "Plano Terapêutico", area: "coluna" },
-  { key: "pendencies", label: "Programações | Pendências", area: "coluna" },
-  { key: "relevantExams", label: "Exames", area: "coluna" },
-  { key: "dischargePrediction", label: "Previsão de alta", area: "cabeçalho" },
-  { key: "devices", label: "Dispositivos", hint: "Tubo, cateteres, sondas", area: "expandido" },
-  { key: "allergies", label: "Alergias", area: "expandido" },
-  { key: "cultures", label: "Culturas | ATB", area: "expandido" },
-  { key: "diet", label: "Dieta", area: "expandido" },
-  { key: "originSector", label: "Setor de origem", area: "expandido" },
-  { key: "specialties", label: "Especialidades envolvidas", area: "expandido" },
+const inpatientFields = (ward: boolean): FieldOption[] => [
+  { key: "diagnoses", label: "Hipóteses | Diagnósticos", locked: true, area: "coluna", group: COLUMNS },
+  { key: "medicalHistory", label: "Antecedentes | Comorbidades", area: "coluna", group: COLUMNS },
+  { key: "relevantExams", label: "Exames", area: "coluna", group: COLUMNS },
+  { key: "dailyConducts", label: "Plano Terapêutico", area: "coluna", group: COLUMNS },
+  { key: "pendencies", label: "Programações | Pendências", area: "coluna", group: COLUMNS },
+  { key: "stayTime", label: ward ? "Dias de internação" : "Dias de internação na UTI", hint: "Contador DIH", area: "cabeçalho", group: HEADER },
+  { key: "admissionDate", label: ward ? "Data de admissão na enfermaria" : "Data de admissão na UTI", area: "cabeçalho", group: HEADER },
+  { key: "dischargePrediction", label: "Previsão de alta", area: "cabeçalho", group: HEADER },
+  { key: "devices", label: "Dispositivos", hint: "Tubo, cateteres, sondas", area: "expandido", group: "Cuidados da internação" },
+  { key: "allergies", label: "Alergias", area: "expandido", group: "Cuidados da internação" },
+  { key: "cultures", label: "Culturas | ATB", area: "expandido", group: "Cuidados da internação" },
+  { key: "diet", label: "Dieta", area: "expandido", group: "Cuidados da internação" },
+  { key: "originSector", label: "Setor de origem", area: "expandido", group: "Cuidados da internação" },
+  { key: "specialties", label: "Especialidades envolvidas", area: "expandido", group: "Cuidados da internação" },
+  ...RECORD_FEATURES, ...ACTION_FEATURES,
 ];
+const UTI_FIELDS = inpatientFields(false);
+const WARD_FIELDS = inpatientFields(true);
 
 /** "Departamento" reservado: quais categorias de documentos a equipe da unidade enxerga. */
 export const DOCUMENTS_SCOPE = "DOCUMENTOS";
@@ -129,7 +162,8 @@ export function isSectorEnabled(settings: HiddenFieldsByDepartment, department: 
 export function fieldCatalog(department: string | null | undefined): FieldOption[] {
   if (department === DOCUMENTS_SCOPE) return DOCUMENT_CATALOG;
   if (department === SECTORS_SCOPE) return SECTOR_FORMATS;
-  return isInpatientDepartment(department) ? INPATIENT_FIELDS : EMERGENCY_FIELDS;
+  if (department === "ENFERMARIA") return WARD_FIELDS;
+  return isInpatientDepartment(department) ? UTI_FIELDS : EMERGENCY_FIELDS;
 }
 
 export type HiddenFieldsByDepartment = Record<string, string[]>;

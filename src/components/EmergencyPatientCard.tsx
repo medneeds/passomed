@@ -387,21 +387,21 @@ export function EmergencyPatientCard({
 
                   {role !== "porta" && (
                     <>
-                      {onPrintPatient && (
+                      {onPrintPatient && show("printCase") && (
                         <DropdownMenuItem onClick={() => onPrintPatient(patient.id)}>
                           <Printer className="h-4 w-4 mr-2 text-muted-foreground" />
                           Imprimir caso
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      {onTransfer && canEdit && (
+                      {onTransfer && canEdit && show("reallocation") && (
                         <DropdownMenuItem onClick={() => setReallocationOpen(true)}>
                           <Shuffle className="h-4 w-4 mr-2 text-muted-foreground" />
                           Realocação
                         </DropdownMenuItem>
                       )}
 
-                      {canMove && patient.name && (
+                      {canMove && patient.name && show("movement") && (
                         <DropdownMenuItem onClick={() => setMovementSheetOpen(true)}>
                           <ArrowLeftRight className="h-4 w-4 mr-2 text-muted-foreground" />
                           Movimentação
@@ -412,18 +412,18 @@ export function EmergencyPatientCard({
                       {patient.name && (
                         <>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => setDocsOpen(true)}>
+                          {show("documents") && <DropdownMenuItem onClick={() => setDocsOpen(true)}>
                             <FolderOpen className="h-4 w-4 mr-2 text-muted-foreground" />
                             Documentos e solicitações
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setSepsisWizardOpen(true)}>
+                          </DropdownMenuItem>}
+                          {show("sepsis") && <DropdownMenuItem onClick={() => setSepsisWizardOpen(true)}>
                             <Activity className={cn("h-4 w-4 mr-2 text-muted-foreground", hasSepsis && "animate-pulse")} />
                             {hasSepsis ? "Protocolo Sepse (ativo)" : "Protocolo Sepse"}
-                          </DropdownMenuItem>
+                          </DropdownMenuItem>}
                         </>
                       )}
 
-                      {isFixedSlot && canEdit && (
+                      {isFixedSlot && canEdit && show("emptyBed") && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -531,7 +531,7 @@ export function EmergencyPatientCard({
                   {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </Button>
 
-                <BedResponsibilityChip patient={patient} onOpenResponsibility={() => canEdit && setResponsibilityOpen(true)} />
+                {show("responsibility") && <BedResponsibilityChip patient={patient} onOpenResponsibility={() => canEdit && setResponsibilityOpen(true)} />}
 
                 {/* Nome + DN + idade */}
                 <div className="flex-1 max-md:basis-full max-md:order-1 flex items-center gap-x-2 gap-y-0.5 md:gap-3 min-w-0 flex-wrap">
@@ -618,6 +618,7 @@ export function EmergencyPatientCard({
                   <div
                     className={cn(
                       "shrink-0 flex items-center justify-center gap-1 min-w-[84px] px-2 py-0.5 rounded-md border",
+                      !show("stayTime") && "hidden",
                       stayTimer ? stayTimer.colorClasses : "text-muted-foreground bg-muted/50 border-transparent",
                       stayTimer?.level === "pulsing" && "animate-pulse"
                     )}
@@ -627,7 +628,7 @@ export function EmergencyPatientCard({
                     <span className="text-xs font-bold tabular-nums">{stayTimer ? formatTps(stayTimer.totalMinutes) : "—"}</span>
                   </div>
 
-                  <div className={cn("shrink-0 flex items-center gap-1 text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-transparent transition-colors", tone.chip)}>
+                  <div className={cn(!show("admissionDate") && "hidden", "shrink-0 flex items-center gap-1 text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-transparent transition-colors", tone.chip)}>
                     <span className="text-[9px]">ADM emergência:</span>
                     {editingAdmission && canEdit ? (
                       <input
@@ -848,7 +849,7 @@ export function EmergencyPatientCard({
                 legacyAdmission={patient.admissionHistory}
               />}
 
-              <div className="space-y-2">
+              <div className={cn("space-y-2", !show("medicalRecord") && !show("attendance") && !show("insurance") && "hidden")}>
                 <div className="flex items-center gap-2">
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Administrativo</span>
@@ -859,7 +860,7 @@ export function EmergencyPatientCard({
                     ["ATENDIMENTO", "attendanceNumber"],
                     ["CONVÊNIO", "insuranceCompany"],
                     ["PLANO", "insurancePlan"],
-                  ] as const).map(([label, key]) => (
+                  ] as const).filter(([, key]) => show(key === "medicalRecordNumber" ? "medicalRecord" : key === "attendanceNumber" ? "attendance" : "insurance")).map(([label, key]) => (
                     <div key={key} className="bg-muted/30 border border-border/30 rounded-md p-2">
                       <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide block mb-1">{label}</span>
                       <InlineEditableField
