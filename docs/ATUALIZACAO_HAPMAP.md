@@ -1,6 +1,6 @@
-# Atualização do PassoMed com a estrutura do HapMap — em andamento
+# Atualização do PassoMed com a estrutura do HapMap
 
-Branch `atualiza-hapmap`. **Não publicar**: há arquivos com marcas de conflito.
+Branch `atualiza-hapmap`. Conflitos resolvidos, compila e gera build; em validação no endereço de teste antes de unir em `whitelabel`.
 
 O HapMap (Hospital Guarás) faz parte do PassoMed e é a referência de experiência
 (layout, cartões, navegação, fluxos). O PassoMed mantém a camada de plataforma
@@ -25,52 +25,27 @@ Script: a lógica está descrita abaixo; refazer com `git merge-file -L PASSOMED
 | Os dois mudaram, unidos sem conflito | 11 |
 | **Os dois mudaram, com conflito a resolver** | **28** |
 
-## Conflitos a resolver (marcas `<<<<<<< PASSOMED` / `>>>>>>> HAPMAP`)
+## Situação em 04/12/2026
 
-- [ ] `src/App.tsx` — 1 trecho(s)
-- [ ] `src/components/AppSidebar.tsx` — 7 trecho(s)
-- [ ] `src/components/BedSelectionDialog.tsx` — 1 trecho(s)
-- [ ] `src/components/GlobalSearchDialog.tsx` — 1 trecho(s)
-- [ ] `src/components/IndividualSignUpForm.tsx` — 1 trecho(s)
-- [ ] `src/components/LoadingScreen.tsx` — 4 trecho(s)
-- [ ] `src/components/MainLayout.tsx` — 2 trecho(s)
-- [ ] `src/components/PatientCard.tsx` — 4 trecho(s)
-- [ ] `src/components/SectorSection.tsx` — 4 trecho(s)
-- [ ] `src/components/UtiPatientCard.tsx` — 13 trecho(s)
-- [ ] `src/components/UtiSectorSection.tsx` — 2 trecho(s)
-- [ ] `src/components/ViewPatientSnapshotDialog.tsx` — 1 trecho(s)
-- [ ] `src/config/whitelabel.ts` — 3 trecho(s)
-- [ ] `src/contexts/HospitalContext.tsx` — 1 trecho(s)
-- [ ] `src/hooks/usePatients.ts` — 8 trecho(s)
-- [ ] `src/hooks/useSectorBedCapacities.ts` — 8 trecho(s)
-- [ ] `src/index.css` — 4 trecho(s)
-- [ ] `src/integrations/supabase/types.ts` — 1 trecho(s)
-- [ ] `src/main.tsx` — 2 trecho(s)
-- [ ] `src/pages/AdminBedsPage.tsx` — 6 trecho(s)
-- [ ] `src/pages/AuthPage.tsx` — 9 trecho(s)
-- [ ] `src/pages/Index.tsx` — 10 trecho(s)
-- [ ] `src/utils/bedCapacityStore.ts` — 4 trecho(s)
-- [ ] `src/utils/bedVacancy.ts` — 1 trecho(s)
-- [ ] `src/utils/chestPainProtocolPdf.ts` — 3 trecho(s)
-- [ ] `src/utils/releaseBed.ts` — 1 trecho(s)
-- [ ] `src/utils/strokeProtocolPdf.ts` — 3 trecho(s)
-- [ ] `tailwind.config.ts` — 1 trecho(s)
-- [ ] `src/utils/sepsisProtocolPdf.ts` — o HapMap apagou (trocou pela ficha sobre o PDF original, `sepsisFicha.ts`); o PassoMed alterou. Decidir.
+Feito:
 
-## Regra para resolver
+- [x] 28 arquivos com conflito resolvidos (experiência do HapMap, plataforma do PassoMed)
+- [x] `tsc` e `vite build` limpos; 99 testes passando
+- [x] Navegação nova (`AppTopNav`) com o menu de gestão do PassoMed e a hierarquia por papel, sem senha compartilhada
+- [x] Cartão da UTI do HapMap com campos por unidade e rótulos de enfermaria
+- [x] Um único cliente do Supabase (`app-client.ts` reexporta `client.ts`)
+- [x] Banco `jbyincgtjnmzrzuloyks`: aplicada `20261204000200_hapmap_features_multi_tenant.sql` (prioridades da UTI, checklist, anotações, códigos, trânsito para UTI, ficha de sepse), com acesso por unidade
+- [x] Migrações originais do HapMap guardadas em `supabase/referencia-hapmap/` só como referência (não aplicar: reescrevem o acesso em modo de instituição única)
 
-1. Experiência vem do HapMap: `AppTopNav` no lugar da barra lateral, cartões (`patient-card/`), `Index`, seções, fluxos novos.
-2. Plataforma vem do PassoMed: `BrandingContext`, cores por variável (`brand-*`, `brandHex`) em vez de `#013ba6` fixo, `AdminRoute`, `untyped.ts`, enfermaria (`isInpatientDepartment`), campos por unidade (`useFieldSettings`), carregamento sob demanda das páginas em `App.tsx`, login por unidade.
-3. O menu de gestão do PassoMed (importar equipe, leitos e plano, campos do leito, identidade visual, itens do operador) precisa entrar no `AppTopNav`.
-4. `escapeHtml` do HapMap nas impressões vale sempre (segurança), junto com a cor da marca do PassoMed.
-5. Nada do Hospital Guarás fica como padrão: logos, textos e formulários viram configuração da instituição.
-6. O mapa só mostra setores e leitos cadastrados pela instituição (`sector_bed_capacities`).
+Falta:
 
-## Depois dos conflitos
-
-- [ ] `npx tsc --noEmit -p tsconfig.app.json` e `npx vite build` limpos; testes (`npx vitest run`)
-- [ ] `src/main.tsx` do HapMap importa `@fontsource/comfortaa`, que o PassoMed não tem: manter as fontes do PassoMed
-- [ ] Componentes novos do HapMap com cor fixa `#013ba6`: trocar por variável de marca
-- [ ] Banco (`jbyincgtjnmzrzuloyks`): aplicar as migrações que só o HapMap tem (8 em `supabase/migrations`, 7 em `drizzle/migrations`), adaptadas para várias instituições (`hospital_unit_id` + RLS por unidade)
-- [ ] Funções de servidor novas: `extract-patient-admin-data`, `verify-admin-panel-password` (esta não se aplica: o PassoMed usa papel, não senha compartilhada)
-- [ ] Publicar em endereço de teste, validar, e só então unir em `whitelabel`
+- [ ] Validar no endereço de teste, com login real, mapa da emergência e da UTI, trânsito, checklist, notas, códigos, impressão
+- [ ] Leitos fixos do Hospital Guarás ainda não existem no mapa (0 linhas em `patients`); conferir se nascem ao abrir o mapa
+- [ ] Trânsito para UTI cria leito com setor `outside`: conferir contra os gatilhos de leito fixo e de leitos contratados
+- [ ] Cor fixa `#013ba6` e logos da Hapvida nas telas novas: trocar por marca da instituição
+- [ ] Colunas ocultas no cartão da UTI: a grade ainda reserva as 5 colunas
+- [ ] Campo Dieta e histórico de admissão (editor rico) do cartão antigo do PassoMed não foram reaplicados no cartão novo
+- [ ] `src/main.tsx`: sessão por aba do HapMap (evita rotação concorrente do token em computadores compartilhados) não foi trazida
+- [ ] Funções de servidor: `extract-patient-admin-data` (leitura por IA) precisa ser publicada no projeto; `verify-admin-panel-password` não se aplica
+- [ ] `handle_new_user`: revisar a regra antiga que dá papel de coordenador ao usuário `COORDENADOR`
+- [ ] Mapa mostrar só setores e leitos cadastrados pela instituição
