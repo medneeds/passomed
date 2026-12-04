@@ -1,3 +1,5 @@
+import { useHospital } from "@/contexts/HospitalContext";
+import { useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "next-themes";
 import {
@@ -66,13 +68,6 @@ type NavGroup = {
   requiresPassword?: boolean;
 };
 
-const REPOSITORY_USER_IDS = [
-  "a84c5c12-9c26-4075-b6c9-8172ab40cd7f", // Pedro Rebouças
-  "0a793d7d-7f5d-402b-8f69-ad33edf6d5d4", // Marcio Serra
-  "988e9a9a-a04e-406a-93ea-5dc579ed34f8", // Artur Batista
-  "a81bfb8e-0740-4dff-a4a7-eb47edc4b34b", // Leandro de Araujo Albuquerque
-  "7bd2b654-d680-4b85-a9b8-40597a7ee584", // Luciara Cunha Duarte
-];
 
 /**
  * Navegação principal no cabeçalho (substitui a sidebar).
@@ -89,6 +84,8 @@ export function AppTopNav() {
   const { items: checklistItems } = useUnitChecklist();
   const pendingChecklist = checklistItems.filter((i) => !i.completed).length;
   const { pendingCount: pendingResets } = usePendingPasswordResets();
+  const { isPlatformAdmin } = useHospital();
+  const { summary: leadsSummary } = useLeadsSummary({ notify: true });
 
   const [showChecklist, setShowChecklist] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
@@ -106,7 +103,7 @@ export function AppTopNav() {
   // Every user navigates the clinical areas (Mapa, Movimentações, Documentos);
   // only the admin panel stays restricted.
   const noAdminPanel = isDoorUser || isRecepcao || isEnfermagem;
-  const canAccessRepository = !!user && REPOSITORY_USER_IDS.includes(user.id);
+  const canAccessRepository = isGestorMaster;
 
   const groups: NavGroup[] = [];
 
@@ -146,25 +143,37 @@ export function AppTopNav() {
     ],
   });
 
-  if (!noAdminPanel) {
+  // Hierarquia do PassoMed: o painel é do coordenador da unidade (papel
+  // admin, conferido de novo no banco); os itens de implantação são só do
+  // operador da plataforma. Sem senha compartilhada.
+  if (isGestorMaster) {
     groups.push({
       key: "admin",
       title: "PAINEL ADMIN",
-      description: "Gestão, auditoria e cadastros",
+      description: "Gestão, equipe e cadastros",
       icon: BarChart3,
-      requiresPassword: true,
       items: [
         { name: "DASHBOARD DE GESTÃO", description: "Indicadores do setor", icon: BarChart3, link: "/dashboard" },
-        { name: "GESTÃO DE USUÁRIOS", description: "Contas e redefinições de senha", icon: User, link: "/user-management", badge: pendingResets || undefined },
+        { name: "GESTÃO DE USUÁRIOS", description: "Aprovações, contas e redefinições de senha", icon: User, link: "/user-management", badge: pendingResets || undefined },
+        { name: "IMPORTAR EQUIPE", description: "Planilha padrão e links de primeiro acesso", icon: User, link: "/admin/users/import" },
+        { name: "LEITOS E PLANO", description: "Leitos por setor e contrato", icon: BarChart3, link: "/admin/beds" },
+        { name: "CAMPOS DO LEITO", description: "O que cada setor registra", icon: BarChart3, link: "/admin/fields" },
+        { name: "IDENTIDADE VISUAL", description: "Nome, cores e logo da instituição", icon: BarChart3, link: "/admin/branding" },
         { name: "TRILHA DE AUDITORIA", description: "Registro de ações", icon: BarChart3, link: "/audit-logs" },
         { name: "PRIVACIDADE LGPD", description: "Anonimização e dados", icon: BarChart3, link: "/privacy" },
-        { name: "CADASTRAR ESTADOS", description: "Estados da rede", icon: BarChart3, link: "/admin/states" },
-        { name: "CADASTRAR UNIDADES", description: "Hospitais e unidades", icon: BarChart3, link: "/admin/units" },
-        { name: "QUANTITATIVO DE LEITOS", description: "Leitos por setor", icon: BarChart3, link: "/admin/beds" },
-        { name: "GERENCIAR COORDENADORES", description: "Coordenação por unidade", icon: BarChart3, link: "/admin/coordinators" },
         { name: "PROTOCOLOS SEPSE", description: "Registros de sepse", icon: BarChart3, link: "/admin/sepsis-protocols" },
         { name: "PROTOCOLOS AVC", description: "Registros de AVC", icon: BarChart3, link: "/admin/stroke-protocols" },
         { name: "PROTOCOLOS DOR TORÁCICA", description: "Registros de dor torácica", icon: BarChart3, link: "/admin/chest-pain-protocols" },
+        ...(isPlatformAdmin
+          ? [
+              { name: "GESTÃO DA PLATAFORMA", description: "Implantação e carteira de instituições", icon: BarChart3, link: "/admin" },
+              { name: "CADASTROS DA LANDING", description: "Interessados na plataforma", icon: BarChart3, link: "/admin/leads", badge: leadsSummary?.new || undefined },
+              { name: "INSTITUIÇÕES E RECEITA", description: "Contratos e leitos contratados", icon: BarChart3, link: "/admin/institutions" },
+              { name: "CADASTRAR ESTADOS", description: "Estados atendidos", icon: BarChart3, link: "/admin/states" },
+              { name: "CADASTRAR UNIDADES", description: "Hospitais e unidades", icon: BarChart3, link: "/admin/units" },
+              { name: "GERENCIAR COORDENADORES", description: "Coordenação por unidade", icon: BarChart3, link: "/admin/coordinators" },
+            ]
+          : []),
       ],
     });
   }
