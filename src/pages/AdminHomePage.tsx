@@ -69,7 +69,7 @@ function AdminLogin() {
         </p>
         <form onSubmit={submit} className={`mt-9 rounded-2xl p-5 sm:p-6 ${glass}`}>
           <label htmlFor="admin-user" className="block text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-white/55">Usuário</label>
-          <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/15 bg-[#081a36]/60 px-4 transition-colors focus-within:border-[#d9b84a]/70">
+          <div className="autofill-wrap mt-2 flex items-center gap-3 rounded-xl border border-white/15 bg-[#081a36]/60 px-4 transition-colors focus-within:border-[#d9b84a]/70">
             <User className="h-4 w-4 shrink-0 text-white/45" aria-hidden />
             <input
               id="admin-user"
@@ -84,7 +84,7 @@ function AdminLogin() {
             />
           </div>
           <label htmlFor="admin-pass" className="mt-4 block text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-white/55">Senha</label>
-          <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/15 bg-[#081a36]/60 px-4 transition-colors focus-within:border-[#d9b84a]/70">
+          <div className="autofill-wrap mt-2 flex items-center gap-3 rounded-xl border border-white/15 bg-[#081a36]/60 px-4 transition-colors focus-within:border-[#d9b84a]/70">
             <KeyRound className="h-4 w-4 shrink-0 text-white/45" aria-hidden />
             <input
               id="admin-pass"

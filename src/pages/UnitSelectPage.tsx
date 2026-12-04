@@ -144,7 +144,7 @@ export default function UnitSelectPage() {
               Busque pelo nome do hospital ou da plataforma da sua instituição.
             </p>
 
-            <div className={`mt-9 flex items-center gap-3 rounded-2xl px-4 transition-colors focus-within:border-[#d9b84a]/60 ${glass}`}>
+            <div className={`autofill-wrap mt-9 flex items-center gap-3 rounded-2xl px-4 transition-colors focus-within:border-[#d9b84a]/60 ${glass}`}>
               <Search className="h-5 w-5 shrink-0 text-white/50" aria-hidden />
               <input
                 ref={searchRef}
@@ -223,7 +223,7 @@ export default function UnitSelectPage() {
               <label htmlFor="unit-code" className="mt-6 block text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-white/55">
                 Código de acesso
               </label>
-              <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/15 bg-[#081a36]/60 px-4 transition-colors focus-within:border-[#d9b84a]/70">
+              <div className="autofill-wrap mt-2 flex items-center gap-3 rounded-xl border border-white/15 bg-[#081a36]/60 px-4 transition-colors focus-within:border-[#d9b84a]/70">
                 <KeyRound className="h-4 w-4 shrink-0 text-white/45" aria-hidden />
                 <input
                   id="unit-code"

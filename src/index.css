@@ -1124,19 +1124,25 @@ input:-webkit-autofill:active {
 }
 
 /* Campos sobre fundo azul-marinho: o preenchimento automático do navegador
-   pinta o campo de branco/amarelo; mantém o campo transparente e o texto claro. */
+   pinta o campo de branco. Uma sombra interna opaca cobre essa cor (é a única
+   forma que o Chrome respeita) e a moldura do campo assume o mesmo tom, para
+   não aparecer nenhum retângulo diferente. */
 .autofill-navy:-webkit-autofill,
 .autofill-navy:-webkit-autofill:hover,
 .autofill-navy:-webkit-autofill:focus,
-.autofill-navy:-webkit-autofill:active {
-  -webkit-text-fill-color: #ffffff;
-  caret-color: #ffffff;
-  -webkit-box-shadow: 0 0 0 1000px transparent inset;
-  box-shadow: 0 0 0 1000px transparent inset;
-  transition: background-color 99999s ease-in-out 0s;
-  background-clip: text;
-}
+.autofill-navy:-webkit-autofill:active,
 .autofill-navy:autofill {
-  background-color: transparent !important;
-  color: #ffffff;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #0b1f3f inset !important;
+  box-shadow: 0 0 0 1000px #0b1f3f inset !important;
+  background-color: #0b1f3f !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  transition: background-color 99999s ease-in-out 0s;
+}
+.autofill-wrap:has(input:-webkit-autofill),
+.autofill-wrap:has(input:autofill) {
+  background-color: #0b1f3f !important;
+  backdrop-filter: none;
 }
