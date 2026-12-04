@@ -81,7 +81,9 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
     });
     setSaving(false);
     if (error) {
-      toast.error(error.message?.includes("perfil") ? "Seu perfil não registra notas clínicas." : "Não foi possível registrar a nota. Tente de novo.");
+      // Mostra o motivo informado pelo servidor, para o problema poder ser identificado.
+      const reason = [error.message, error.code].filter(Boolean).join(" · ");
+      toast.error("Não foi possível registrar a nota.", { description: reason || "Tente de novo.", duration: 12000 });
       return;
     }
     toast.success(rectifying ? "Retificação registrada." : `${noteTypeMeta(type).label} registrada.`);
@@ -123,7 +125,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                   </>
                 )}
               </div>
-              <p className="mt-2 flex-1 overflow-auto whitespace-pre-wrap rounded bg-muted/30 p-2.5 text-xs leading-relaxed text-foreground">
+              <p className="notes-scroll mt-2 flex-1 overflow-auto whitespace-pre-wrap rounded bg-muted/30 p-2.5 text-xs leading-relaxed text-foreground">
                 {openId === LEGACY_ID ? legacy : opened?.content}
               </p>
               {opened && writable && (
@@ -174,7 +176,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
                 disabled={!writable || saving}
                 maxLength={20000}
                 placeholder={isVacant ? "Leito vago: as notas começam quando houver paciente." : !canEdit ? "Seu perfil só visualiza as notas." : `${noteTypeMeta(activeType).hint}…`}
-                className="mt-2 min-h-[9rem] w-full flex-1 resize-y rounded-md border border-border/50 bg-background p-2.5 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none disabled:opacity-60"
+                className="notes-scroll mt-2 h-40 min-h-[9rem] max-h-[70vh] w-full shrink-0 resize-y rounded-md border border-border/50 bg-background p-2.5 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:border-primary/50 focus:outline-none disabled:opacity-60"
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[10px] text-muted-foreground">Data, hora e autor são registrados automaticamente. A nota não pode ser editada depois, só retificada.</p>
@@ -212,7 +214,7 @@ export function ClinicalNotesPanel({ patientId, isVacant = false, canEdit = true
             </label>
           </div>
 
-          <div className="mt-2 flex-1 space-y-1 overflow-auto pr-0.5">
+          <div className="notes-scroll mt-2 flex-1 space-y-1 overflow-auto pr-1">
             {loading ? (
               <p className="flex items-center gap-1.5 px-1 py-2 text-[11px] text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Carregando</p>
             ) : loadError ? (

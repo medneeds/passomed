@@ -1,4 +1,5 @@
 import { Patient } from "@/types/patient";
+import { ComorbidityTemplates, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
 import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -726,6 +727,7 @@ export function UtiPatientCard({
                       items={antecedentes}
                       onUpdate={(items) => handleUpdateField("medicalHistory", items)}
                       label="Antecedentes / Comorbidades"
+                      headerActions={<ComorbidityTemplates items={antecedentes} onChange={(items) => handleUpdateField("medicalHistory", items)} />}
                       icon={<Activity className={cn("h-2.5 w-2.5", colors.col2Icon)} />}
                       iconColorClass={colors.col2Icon}
                       alwaysShowAll
@@ -745,6 +747,10 @@ export function UtiPatientCard({
                       items={exames}
                       onUpdate={(items) => handleUpdateField("relevantExams", items)}
                       label="Exames"
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} pendingLabel="Solicitado" doneLabel="Realizado"
+                          onChange={(next) => handleUpdateField("relevantExams", exames.map((it, i) => (i === index ? next : it)))} />
+                      )}
                       icon={<FlaskConical className={cn("h-2.5 w-2.5", colors.col2Icon)} />}
                       iconColorClass={colors.col2Icon}
                       alwaysShowAll
@@ -761,6 +767,10 @@ export function UtiPatientCard({
                       items={condutasDia}
                       onUpdate={(items) => handleUpdateField("utiDailyConducts", items)}
                       label="Plano Terapêutico"
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} doneLabel="Feito"
+                          onChange={(next) => handleUpdateField("utiDailyConducts", condutasDia.map((it, i) => (i === index ? next : it)))} />
+                      )}
                       icon={<FileText className={cn("h-2.5 w-2.5", colors.col3Icon)} />}
                       iconColorClass={colors.col3Icon}
                       alwaysShowAll
@@ -780,6 +790,11 @@ export function UtiPatientCard({
                       items={pendencias}
                       onUpdate={(items) => handleUpdateField("pendencies", items)}
                       label="Programações / Pendências"
+                      headerActions={<PatientTimelineButton patientId={patient.id} patientName={patient.name} />}
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item}
+                          onChange={(next) => handleUpdateField("pendencies", pendencias.map((it, i) => (i === index ? next : it)))} />
+                      )}
                       icon={<ClipboardList className={cn("h-2.5 w-2.5", colors.col4Icon)} />}
                       iconColorClass={colors.col4Icon}
                       alwaysShowAll

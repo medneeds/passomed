@@ -1629,3 +1629,20 @@ html[data-bed-filter="vacant"] :is(.bed-row-occupied, .bed-tile-occupied) { disp
   }
 }
 @media print { .card-col + .card-col::before { background: hsl(0 0% 0% / 0.25); } }
+
+/* Barras de rolagem das notas clínicas: finas, integradas e na cor do setor. */
+.notes-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.4) transparent;
+}
+.notes-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.notes-scroll::-webkit-scrollbar-track { background: transparent; }
+.notes-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.35);
+}
+.notes-scroll:hover::-webkit-scrollbar-thumb { background-color: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.6); }
+.notes-scroll::-webkit-resizer { background: transparent; }
+textarea.notes-scroll:focus { border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6); box-shadow: 0 0 0 3px hsl(var(--clinical-glass-tone, var(--primary)) / 0.12); outline: none; }

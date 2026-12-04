@@ -34,6 +34,7 @@ import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 import { TransferToUtiDialog } from "./TransferToUtiDialog";
+import { ComorbidityTemplates, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
 import { QuickTemplatesDialog } from "./QuickTemplatesDialog";
 import { ExamCurvesDialog } from "./ExamCurvesDialog";
 import { PatientInfoDialog } from "./PatientInfoDialog";
@@ -763,6 +764,9 @@ export function EmergencyPatientCard({
                       items={patient.medicalHistory || []}
                       onUpdate={(items) => update({ medicalHistory: items })}
                       label="Antecedentes / Comorbidades"
+                      headerActions={canEdit ? (
+                        <ComorbidityTemplates items={patient.medicalHistory || []} onChange={(items) => update({ medicalHistory: items })} />
+                      ) : undefined}
                       icon={<Activity className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
                       alwaysShowAll
@@ -782,6 +786,10 @@ export function EmergencyPatientCard({
                       items={patient.relevantExams || []}
                       onUpdate={(items) => update({ relevantExams: items })}
                       label="Exames"
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} disabled={!canEdit} pendingLabel="Solicitado" doneLabel="Realizado"
+                          onChange={(next) => update({ relevantExams: (patient.relevantExams || []).map((it, i) => (i === index ? next : it)) })} />
+                      )}
                       icon={<FlaskConical className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
                       headerActions={FEATURE_FLAGS.EXAMINUS_AI_ENABLED && canEdit ? (
@@ -809,6 +817,10 @@ export function EmergencyPatientCard({
                       items={patient.utiDailyConducts || []}
                       onUpdate={(items) => update({ utiDailyConducts: items })}
                       label="Plano Terapêutico"
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} disabled={!canEdit} doneLabel="Feito"
+                          onChange={(next) => update({ utiDailyConducts: (patient.utiDailyConducts || []).map((it, i) => (i === index ? next : it)) })} />
+                      )}
                       icon={<FileText className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
                       alwaysShowAll
@@ -830,20 +842,30 @@ export function EmergencyPatientCard({
                       label="Programações / Pendências"
                       icon={<ClipboardList className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
-                      headerActions={canEdit ? (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-4 w-4 text-muted-foreground hover:text-foreground"
-                          onClick={(e) => { e.stopPropagation(); setTemplatesOpen(true); }}
-                          title="Templates rápidos"
-                        >
-                          <Zap className="h-3 w-3" />
-                        </Button>
-                      ) : undefined}
+                      headerActions={
+                        <>
+                          <PatientTimelineButton patientId={patient.id} patientName={patient.name} />
+                          {canEdit && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-4 w-4 text-muted-foreground hover:text-foreground"
+                              onClick={(e) => { e.stopPropagation(); setTemplatesOpen(true); }}
+                              title="Templates rápidos"
+                            >
+                              <Zap className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </>
+                      }
                       renderItemActions={(item, index) => {
+                        const statusButton = (
+                          <ItemStatusButton item={item} disabled={!canEdit}
+                            onChange={(next) => update({ pendencies: (patient.pendencies || []).map((it, i) => (i === index ? next : it)) })} />
+                        );
                         const idx = getPsmCycleIndex(item);
-                        if (idx < 0) return null;
+                        // Itens de PSM seguem só o ciclo próprio do PSM, para não haver duas situações no mesmo item.
+                        if (idx < 0) return statusButton;
                         const cfg = PSM_ITEM_ICON[PSM_CYCLE[idx].status];
                         return (
                           <button
