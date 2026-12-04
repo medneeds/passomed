@@ -17,8 +17,27 @@ import UnitSelectPage from "./pages/UnitSelectPage";
 import AdminHomePage from "./pages/AdminHomePage";
 import { findUnit, isUnitUnlocked } from "@/lib/unitAccess";
 
+<<<<<<< PASSOMED
 import { AdminRoute } from "@/components/AdminRoute";
 import { DemoBanner } from "@/components/DemoBanner";
+=======
+import DashboardPage from "./pages/DashboardPage";
+import PriorizacaoCirurgicaPage from "./pages/PriorizacaoCirurgicaPage";
+import ControleGlicemicoPage from "./pages/ControleGlicemicoPage";
+import CuidadosPaliativosPage from "./pages/CuidadosPaliativosPage";
+import FluxoPaliativacaoPage from "./pages/FluxoPaliativacaoPage";
+import DhdDashboardPage from "./pages/DhdDashboardPage";
+import DhdRegistrationPage from "./pages/DhdRegistrationPage";
+import DhdHistoryPage from "./pages/DhdHistoryPage";
+import AuditLogsPage from "./pages/AuditLogsPage";
+import UserManagementPage from "./pages/UserManagementPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import AdminStatesPage from "./pages/AdminStatesPage";
+import AdminUnitsPage from "./pages/AdminUnitsPage";
+import AdminBedsPage from "./pages/AdminBedsPage";
+import AdminCoordinatorsPage from "./pages/AdminCoordinatorsPage";
+import RepositoryPage from "./pages/RepositoryPage";
+>>>>>>> HAPMAP
 
 
 import { GoProtectedRoute } from "./pages/go/GoProtectedRoute";
@@ -143,6 +162,16 @@ const App = () => {
             <ProtectedRoute>
               <MainLayout>
                 <DocumentsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/repositorio"
+          element={
+            <ProtectedRoute>
+              <MainLayout>
+                <RepositoryPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -364,6 +393,15 @@ const App = () => {
             </AdminRoute>
           }
         />
+        <Route
+          path="/admin/beds"
+          element={
+            <ProtectedRoute>
+              <AdminBedsPage />
+            </ProtectedRoute>
+          }
+        />
+
         <Route
           path="/admin/coordinators"
           element={

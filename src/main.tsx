@@ -4,7 +4,11 @@ import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DepartmentProvider } from "./contexts/DepartmentContext";
 import { HospitalProvider } from "./contexts/HospitalContext";
+<<<<<<< PASSOMED
 import { BrandingProvider, bootstrapBrandingFromCache } from "./contexts/BrandingContext";
+=======
+import { PatientsPrefetchProvider } from "./contexts/PatientsPrefetchContext";
+>>>>>>> HAPMAP
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App.tsx";
 import "./index.css";
@@ -29,6 +33,7 @@ import "@fontsource/fira-sans/700.css";
 bootstrapBrandingFromCache();
 
 createRoot(document.getElementById("root")!).render(
+<<<<<<< PASSOMED
   <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "") || undefined}>
       <AuthProvider>
@@ -44,4 +49,21 @@ createRoot(document.getElementById("root")!).render(
       </AuthProvider>
     </BrowserRouter>
   </ThemeProvider>
+=======
+  <ErrorBoundary>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+      <BrowserRouter>
+        <AuthProvider>
+          <HospitalProvider>
+            <DepartmentProvider>
+              <PatientsPrefetchProvider>
+                <App />
+              </PatientsPrefetchProvider>
+            </DepartmentProvider>
+          </HospitalProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
+  </ErrorBoundary>
+>>>>>>> HAPMAP
 );

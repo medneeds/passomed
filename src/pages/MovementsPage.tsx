@@ -18,6 +18,9 @@ import { useHospital } from "@/contexts/HospitalContext";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { AppPageHeader } from "@/components/AppPageHeader";
+import { escapeHtml } from "@/utils/escapeHtml";
+
 
 interface PatientMovement {
   id: string;
@@ -276,7 +279,7 @@ export default function MovementsPage() {
     const filterDescription = (() => {
       const parts: string[] = [];
       if (activeTab !== "all") parts.push(`Tipo: ${movementTypeLabel[activeTab] || activeTab}`);
-      if (searchTerm) parts.push(`Busca: "${searchTerm}"`);
+      if (searchTerm) parts.push(`Busca: "${escapeHtml(searchTerm)}"`);
       if (appliedStartDate) parts.push(`De: ${format(appliedStartDate, "dd/MM/yyyy")}`);
       if (appliedEndDate) parts.push(`Até: ${format(appliedEndDate, "dd/MM/yyyy")}`);
       return parts.length > 0 ? parts.join(" • ") : "Todos os registros";
@@ -296,15 +299,15 @@ export default function MovementsPage() {
 
       return `
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;font-weight:600;">${m.patient_name.toUpperCase()}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${sector}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${bed}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;font-weight:600;">${escapeHtml((m.patient_name || "").toUpperCase())}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${escapeHtml(sector)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${escapeHtml(bed)}</td>
           <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">
-            <span style="background:${color};color:#fff;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;">${label}</span>
+            <span style="background:${color};color:#fff;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;">${escapeHtml(label)}</span>
           </td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${dest}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${doctor}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;max-width:180px;overflow:hidden;text-overflow:ellipsis;">${diagnoses}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${escapeHtml(dest)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;">${escapeHtml(doctor)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;max-width:180px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(diagnoses)}</td>
           <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:10px;white-space:nowrap;">${date}</td>
         </tr>
       `;
@@ -348,7 +351,7 @@ export default function MovementsPage() {
             <img src="${platformLogoUrl}" alt="PassoMed" />
             <div>
               <div class="title">HISTÓRICO DE MOVIMENTAÇÕES</div>
-              <div class="subtitle">${currentDepartment} • ${whitelabel.institution.hospitalName}</div>
+              <div class="subtitle">${escapeHtml(currentDepartment)} • ${whitelabel.institution.hospitalName}</div>
             </div>
           </div>
           <div class="header-right">
@@ -416,12 +419,12 @@ export default function MovementsPage() {
 
   return (
     <>
+      <AppPageHeader title="Histórico de Movimentações" icon={ArrowLeftRight} />
       <div className="p-4 md:p-6 space-y-6">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-foreground uppercase">Histórico de Movimentações</h1>
-              <p className="text-sm text-muted-foreground mt-1 uppercase">
+              <p className="text-sm text-muted-foreground uppercase">
                 Registro de altas, óbitos e transferências de pacientes
               </p>
             </div>
@@ -434,6 +437,7 @@ export default function MovementsPage() {
               Gerar PDF
             </Button>
           </div>
+
 
           {/* Search Bar */}
           <div className="flex items-center gap-2">
@@ -589,10 +593,10 @@ export default function MovementsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-2 pt-2">
+              <div className="flex flex-col sm:flex-row gap-2 pt-2">
                 <Button
                   onClick={handleApplyFilters}
-                  className="flex-1 uppercase font-semibold"
+                  className="w-full sm:flex-1 uppercase font-semibold"
                   size="lg"
                 >
                   <Filter className="mr-2 h-4 w-4" />
@@ -601,7 +605,7 @@ export default function MovementsPage() {
                 <Button
                   variant="outline"
                   onClick={handleClearFilters}
-                  className="flex-1 uppercase"
+                  className="w-full sm:flex-1 uppercase"
                   size="lg"
                 >
                   Limpar Filtro
@@ -612,18 +616,18 @@ export default function MovementsPage() {
 
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="all">
-                Todas <Badge variant="secondary" className="ml-2">{counts.all}</Badge>
+            <TabsList className="flex w-full justify-start overflow-x-auto md:grid md:grid-cols-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <TabsTrigger value="all" className="shrink-0 px-2.5 md:px-3">
+                Todas <Badge variant="secondary" className="ml-1.5 md:ml-2">{counts.all}</Badge>
               </TabsTrigger>
-              <TabsTrigger value="ALTA">
-                Altas <Badge variant="secondary" className="ml-2">{counts.ALTA}</Badge>
+              <TabsTrigger value="ALTA" className="shrink-0 px-2.5 md:px-3">
+                Altas <Badge variant="secondary" className="ml-1.5 md:ml-2">{counts.ALTA}</Badge>
               </TabsTrigger>
-              <TabsTrigger value="ÓBITO">
-                Óbitos <Badge variant="secondary" className="ml-2">{counts.ÓBITO}</Badge>
+              <TabsTrigger value="ÓBITO" className="shrink-0 px-2.5 md:px-3">
+                Óbitos <Badge variant="secondary" className="ml-1.5 md:ml-2">{counts.ÓBITO}</Badge>
               </TabsTrigger>
-              <TabsTrigger value="TRANSFERÊNCIA">
-                Transferências <Badge variant="secondary" className="ml-2">{counts.TRANSFERÊNCIA}</Badge>
+              <TabsTrigger value="TRANSFERÊNCIA" className="shrink-0 px-2.5 md:px-3">
+                Transferências <Badge variant="secondary" className="ml-1.5 md:ml-2">{counts.TRANSFERÊNCIA}</Badge>
               </TabsTrigger>
             </TabsList>
 
@@ -650,13 +654,13 @@ export default function MovementsPage() {
                   return (
                     <Card key={movement.id} className={`border ${config.color}`}>
                       <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex items-center gap-3 flex-1">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-2 sm:gap-4">
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
                             <div className={`p-2 rounded-lg ${config.color} border`}>
                               <Icon className="h-5 w-5" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <CardTitle className="text-lg font-semibold">
+                              <CardTitle className="text-base md:text-lg font-semibold break-words">
                                 {movement.patient_name}
                               </CardTitle>
                               <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
@@ -672,7 +676,7 @@ export default function MovementsPage() {
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <Badge className={config.badgeColor}>
                               {config.label}
                             </Badge>
@@ -686,7 +690,7 @@ export default function MovementsPage() {
                                 }}
                                 className="h-7 gap-1.5"
                               >
-                                <FileText className="h-3.5 w-3.5" />
+                                <FileText className="h-4 w-4" />
                                 Ver Dados
                               </Button>
                             )}
@@ -697,7 +701,7 @@ export default function MovementsPage() {
                                 onClick={() => handleOpenReallocateDialog(movement)}
                                 className="h-7 gap-1.5"
                               >
-                                <RotateCcw className="h-3.5 w-3.5" />
+                                <RotateCcw className="h-4 w-4" />
                                 Realocar
                               </Button>
                             )}

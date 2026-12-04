@@ -5,8 +5,10 @@ import { SectorSection } from "@/components/SectorSection";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
 import { EmptySectorState } from "@/components/EmptySectorState";
 import { UtiSectorSection } from "@/components/UtiSectorSection";
+import { UtiTransitSection, ReceiveTransitButton } from "@/components/UtiTransitSection";
+import { useUtiTransitPatients } from "@/hooks/useUtiTransitPatients";
 import { UtiUnitSelector } from "@/components/UtiUnitSelector";
-import { PatientCard } from "@/components/PatientCard";
+import { EmergencyPatientCard } from "@/components/EmergencyPatientCard";
 import { PrintLayout } from "@/components/PrintLayout";
 import { PrintUtiLayout } from "@/components/PrintUtiLayout";
 import { PrintPatientLayout } from "@/components/PrintPatientLayout";
@@ -17,19 +19,28 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MainLayout } from "@/components/MainLayout";
 import { ShiftReminderDialog } from "@/components/ShiftReminderDialog";
 import { Patient, PatientCategory } from "@/types/patient";
-import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, Search, GraduationCap } from "lucide-react";
+import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, GraduationCap, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { GlobalSearchDialog } from "@/components/GlobalSearchDialog";
-import { BedAllocationNotifications } from "@/components/BedAllocationNotifications";
+// import { BedAllocationNotifications } from "@/components/BedAllocationNotifications"; // funcionalidade oculta (código preservado)
 import { BedSelectionDialog } from "@/components/BedSelectionDialog";
 import { DoorPatientNotifications } from "@/components/DoorPatientNotifications";
 import { RequestNewAllocationDialog } from "@/components/RequestNewAllocationDialog";
 import { RequestUtiAllocationDialog } from "@/components/RequestUtiAllocationDialog";
+import { UtiPrioritiesDialog } from "@/components/UtiPrioritiesDialog";
+import { useUtiPriorities } from "@/hooks/useUtiPriorities";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDepartment, DEPARTMENTS, Department, getDepartmentLabel } from "@/contexts/DepartmentContext";
+
+// Estado ativo do modo de seleção adaptado à cor de identidade de cada setor
+const SELECTION_ACTIVE_STYLES: Record<Department, string> = {
+  "URGÊNCIA E EMERGÊNCIA ADULTO": "bg-warning/10 text-warning border-warning/40 shadow-none hover:bg-warning/15",
+  "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA": "bg-stable/10 text-stable border-stable/40 shadow-none hover:bg-stable/15",
+  "UTI": "bg-stable/10 text-stable border-stable/40 shadow-none hover:bg-stable/15",
+};
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivacy } from "@/contexts/PrivacyContext";
 import { getNextBedNumber } from "@/utils/bedNaming";
@@ -43,7 +54,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +64,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
+import { HEADER_ICON_BUTTON, HEADER_ICON_BUTTON_ACTIVE, HEADER_ICON_BUTTON_DANGER, SECTION_ICON, SECTION_ICON_BUTTON } from "@/lib/headerButtonStyles";
 import {
   Select,
   SelectContent,
@@ -64,7 +76,7 @@ import {
 import { cn } from "@/lib/utils";
 import { usePatients } from "@/hooks/usePatients";
 
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile, isMobileViewport } from "@/hooks/use-mobile";
 import { useHospital } from "@/contexts/HospitalContext";
 import {
   DropdownMenu,
@@ -92,6 +104,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { DeathReviewBadge } from "@/components/DeathReviewBadge";
 import { buildPatientSlotPayloadFromPatient, vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
+import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 import type { Database } from "@/integrations/supabase/types";
 
 const STORAGE_KEY = "hospital_patients_data";
@@ -119,6 +132,7 @@ interface SortableOutsidePatientCardProps {
   onTransfer?: (patientId: string, newSector: Patient['sector'], targetBedNumber?: string, vacantPlaceholderId?: string) => void;
   onPrintPatient?: (patientId: string) => void;
   onRefetch?: () => void;
+  forceCollapsed?: boolean;
 }
 
 function SortableOutsidePatientCard(props: SortableOutsidePatientCardProps) {
@@ -147,7 +161,7 @@ function SortableOutsidePatientCard(props: SortableOutsidePatientCardProps) {
         <GripVertical className="h-4 w-4 text-muted-foreground" />
       </button>
       <div className="flex-1">
-        <PatientCard {...props} />
+        <EmergencyPatientCard {...props} />
       </div>
     </div>
   );
@@ -160,9 +174,13 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
   
   return (
     <header 
+<<<<<<< PASSOMED
       className="border-b border-white/10 bg-gradient-emerald backdrop-blur-xl fixed top-0 right-0 z-50 shadow-lg print:static print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
+=======
+      className="app-glass-header border-b border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-xl fixed top-0 right-0 z-50 shadow-sm print:static print:bg-white print:text-black print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
+>>>>>>> HAPMAP
       style={{
-        left: isMobile ? 0 : (state === 'collapsed' ? 'var(--sidebar-width-icon)' : 'var(--sidebar-width)')
+        left: 0
       }}
     >
       {children}
@@ -176,6 +194,11 @@ const Index = () => {
   
   // Use real database patients filtered by department
   const { patients: dbPatients, isLoading: patientsLoading, updatePatient: dbUpdatePatient, createPatient: dbCreatePatient, deletePatient: dbDeletePatient, reorderPatients: dbReorderPatients, refetch } = usePatients(currentDepartment);
+  const { transitPatients, allocate: allocateTransit, setDiscussing: setTransitDiscussing, cancelTransit, refetch: refetchTransit } = useUtiTransitPatients(currentDepartment === "UTI");
+  const handleTransitAllocated = () => { refetch(); refetchTransit(); };
+  const renderReceiveTransit = (bed: Patient) => (
+    <ReceiveTransitButton bed={bed} transitPatients={transitPatients} allocate={allocateTransit} onAllocated={handleTransitAllocated} />
+  );
   const [patients, setPatients] = useState<Patient[]>(dbPatients);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [history, setHistory] = useState<Patient[][]>(() => {
@@ -196,6 +219,7 @@ const Index = () => {
   });
   const [newChecklistItem, setNewChecklistItem] = useState("");
   const [isOutsideSectionOpen, setIsOutsideSectionOpen] = useState(false);
+  const [outsideCardsCollapsed, setOutsideCardsCollapsed] = useState(isMobileViewport);
   // UTI unit selector — persistent per session via sessionStorage
   const [selectedUtiUnit, setSelectedUtiUnit] = useState<'UTI 1' | 'UTI 2' | null>(() => {
     const saved = sessionStorage.getItem('selected_uti_unit');
@@ -228,6 +252,8 @@ const Index = () => {
   const [allocationDialogOpen, setAllocationDialogOpen] = useState(false);
   const [allocationTargetSector, setAllocationTargetSector] = useState<"Sala Vermelha" | "Observação Amarela" | "Observação Azul">("Sala Vermelha");
   const [utiAllocationDialogOpen, setUtiAllocationDialogOpen] = useState(false);
+  const [utiPrioritiesOpen, setUtiPrioritiesOpen] = useState(false);
+  const { priorities: utiPrioritiesList } = useUtiPriorities();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [bedSelectionOpen, setBedSelectionOpen] = useState(false);
@@ -412,17 +438,17 @@ const Index = () => {
 
   const handleUpdatePatient = async (updatedPatient: Patient) => {
     saveToHistory(patients);
-    
+
+    // Show the edit immediately so the next entry builds on it (no waiting for the server).
+    setPatients((prev) =>
+      prev.map((p) => (p.id === updatedPatient.id ? updatedPatient : p))
+    );
+
     try {
-      // Update in database
+      // Saves only the changed fields, queued in order per patient.
       await dbUpdatePatient(updatedPatient.id, updatedPatient);
-      
-      // Update local state (will be synced by realtime)
-      setPatients((prev) =>
-        prev.map((p) => (p.id === updatedPatient.id ? updatedPatient : p))
-      );
     } catch (error) {
-      // Error toast already shown in dbUpdatePatient
+      // Error toast + resync already handled in dbUpdatePatient
       console.error("Failed to update patient:", error);
     }
   };
@@ -444,16 +470,23 @@ const Index = () => {
         .from('patients')
         .select('bed_number')
         .eq('sector', sector)
-        .eq('department', currentDepartment);
+        .eq('department', currentDepartment)
+        .eq('hospital_unit_id', currentHospital?.id ?? '')
+        .eq('state_id', currentState?.id ?? '');
       const existingBedNumbers = (allSectorPatients || []).map(p => p.bed_number);
       newBedNumber = getNextBedNumber(sector, existingBedNumbers, currentDepartment);
+
     }
 
     // If user picked a fixed vacant placeholder, reuse it instead of deleting the slot.
     if (vacantPlaceholderId) {
       try {
         await dbUpdatePatient(vacantPlaceholderId, {
+<<<<<<< PASSOMED
           // Apaga qualquer resíduo do ocupante anterior (nascimento, datas da UTI, listas…)
+=======
+          // Wipe anything left by the previous occupant (birth date, UTI dates, lists...)
+>>>>>>> HAPMAP
           ...RELEASED_BED_FIELDS,
           id: vacantPlaceholderId,
           bedNumber: newBedNumber,
@@ -1077,6 +1110,7 @@ const Index = () => {
         <div className={printMode ? 'print-hide' : ''}>
           {/* Header */}
           <DynamicHeader>
+<<<<<<< PASSOMED
             <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent print:hidden"></div>
             <div className="container mx-auto px-2 sm:px-4 print:py-0.5 print:px-1 min-h-[76px] print:min-h-0 flex items-center">
               <div className="flex items-center justify-between gap-2 w-full">
@@ -1095,6 +1129,23 @@ const Index = () => {
                             </span>
                             <span className="hidden md:inline truncate max-w-none">{getDepartmentLabel(currentDepartment)}</span>
                             <ChevronDown className="h-4 md:h-4 w-4 md:w-4 flex-shrink-0 opacity-70" />
+=======
+            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-sidebar-border/40 to-transparent print:hidden"></div>
+            <div className="w-full px-2 sm:px-4 py-2 md:py-3 print:py-0.5 print:px-1">
+              <div className="flex items-center justify-between gap-2">
+                {/* Left side: Sidebar button + Title + Department selector */}
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pl-11 md:pl-[15.5rem]">
+                  {/* Trigger da sidebar unificado no FloatingSidebarTrigger (fora da sidebar) */}
+                  <div className="min-w-0 flex-1 flex items-center gap-2 sm:gap-3 flex-wrap">
+
+                    <div className="print:hidden min-w-0 max-w-full">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="inline-flex max-w-full min-w-0 items-center gap-1.5 md:gap-2 h-9 md:h-11 px-3 md:px-5 bg-sidebar-accent/70 backdrop-blur-sm border border-sidebar-border text-sidebar-foreground text-xs md:text-lg font-bold uppercase tracking-tight hover:bg-sidebar-accent hover:border-sidebar-foreground/30 transition-all duration-200 rounded-full cursor-pointer shadow-sm hover:shadow-md">
+                            <Building2 className="h-4 sm:h-5 w-4 sm:w-5 flex-shrink-0 opacity-90" />
+                            <span className="truncate md:hidden lg:inline">{getDepartmentLabel(currentDepartment)}</span>
+                            <ChevronDown className="h-4 sm:h-5 w-4 sm:w-5 flex-shrink-0 opacity-70" />
+>>>>>>> HAPMAP
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="bg-background border border-border shadow-lg z-[9999] min-w-[280px]">
@@ -1104,12 +1155,6 @@ const Index = () => {
                             </DropdownMenuItem>
                           ) : (
                             DEPARTMENTS
-                              .filter(dept => {
-                                // Admin (COORDENADOR) vê todos os departamentos
-                                if (role === 'admin') return true;
-                                // Outros usuários veem apenas seus departamentos permitidos
-                                return allowedDepartments.includes(dept);
-                              })
                               .map((dept) => (
                             <DropdownMenuItem 
                               key={dept} 
@@ -1119,22 +1164,11 @@ const Index = () => {
                               )}
                               onClick={() => {
                                 if (dept !== currentDepartment) {
-                                  // Admin pode trocar sem senha
-                                  if (role === 'admin') {
-                                    setCurrentDepartment(dept);
-                                    toast({
-                                      title: "Setor alterado",
-                                      description: `Alternado para: ${getDepartmentLabel(dept)}`,
-                                    });
-                                  } else {
-                                    // Usuários não-admin NÃO podem trocar de departamento
-                                    // (eles só veem seus departamentos permitidos no dropdown)
-                                    toast({
-                                      title: "Acesso negado",
-                                      description: "Você não tem permissão para alterar departamentos.",
-                                      variant: "destructive",
-                                    });
-                                  }
+                                  setCurrentDepartment(dept);
+                                  toast({
+                                    title: "Setor alterado",
+                                    description: `Alternado para: ${getDepartmentLabel(dept)}`,
+                                  });
                                 }
                               }}
                             >
@@ -1151,6 +1185,7 @@ const Index = () => {
                 </div>
 
                 {/* Right side: Action buttons + Theme toggle */}
+<<<<<<< PASSOMED
                 <div className="flex gap-1.5 sm:gap-3 print:gap-2 items-center flex-shrink-0">
                   {/* Search button - always visible */}
                   <Button
@@ -1162,6 +1197,12 @@ const Index = () => {
                   >
                     <Search className="h-4 w-4" />
                   </Button>
+=======
+                <div className="flex gap-1.5 md:gap-3 print:gap-2 items-center flex-shrink-0 pr-[44px] sm:pr-[94px]">
+                  {/* Busca de paciente por nome - funcionalidade oculta (código preservado) */}
+
+                  {/* Prioridades UTI - funcionalidade oculta (código preservado) */}
+>>>>>>> HAPMAP
 
                   {/* Mobile: Show only essential buttons + dropdown menu */}
                   {isMobile ? (
@@ -1170,10 +1211,14 @@ const Index = () => {
                         variant={selectionMode ? "default" : "outline"}
                         size="icon"
                         onClick={handleToggleSelectionMode}
+<<<<<<< PASSOMED
                         className={`print:hidden h-11 w-11 transition-all duration-200 ${selectionMode ? 'bg-white text-brand-deep shadow-md' : 'bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40'}`}
+=======
+                        className={`print:hidden h-9 w-9 transition-all duration-200 ${selectionMode ? SELECTION_ACTIVE_STYLES[currentDepartment] : 'bg-sidebar-accent/50 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:border-sidebar-foreground/30'}`}
+>>>>>>> HAPMAP
                         title="Modo de seleção"
                       >
-                        <CheckSquare className="h-5 w-5" />
+                        <CheckSquare className="h-4 w-4" />
                       </Button>
                       {selectionMode && selectedPatients.size > 0 && (
                         <>
@@ -1181,19 +1226,23 @@ const Index = () => {
                             variant="outline"
                             size="icon"
                             onClick={handlePrintSelected}
+<<<<<<< PASSOMED
                             className="print:hidden h-11 w-11 bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 transition-all"
+=======
+                            className="print:hidden h-9 w-9 bg-sidebar-accent/50 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:border-sidebar-foreground/30 transition-all duration-200"
+>>>>>>> HAPMAP
                             title={`Imprimir ${selectedPatients.size}`}
                           >
-                            <Printer className="h-5 w-5" />
+                            <Printer className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="destructive"
                             size="icon"
                             onClick={handleDeleteSelected}
-                            className="print:hidden h-11 w-11 bg-red-600 text-white hover:bg-red-700 border-0"
+                            className="print:hidden h-9 w-9 bg-red-600 text-white hover:bg-red-700 border-0"
                             title={`Deletar ${selectedPatients.size}`}
                           >
-                            <Trash2 className="h-5 w-5" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </>
                       )}
@@ -1202,9 +1251,9 @@ const Index = () => {
                           <Button
                             variant="outline"
                             size="icon"
-                            className="print:hidden h-11 w-11 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 transition-all duration-200"
+                            className="print:hidden h-9 w-9 bg-sidebar-accent/50 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:border-sidebar-foreground/30 transition-all duration-200"
                           >
-                            <MoreVertical className="h-5 w-5" />
+                            <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 bg-background z-50">
@@ -1249,20 +1298,17 @@ const Index = () => {
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                      <div className="print:hidden">
-                        <ThemeToggle />
-                      </div>
                     </>
                   ) : (
                     /* Desktop: Show all buttons */
                     <>
                       <TooltipProvider delayDuration={300}>
                       {/* Action buttons group */}
-                      <div className="flex items-center gap-1 print:hidden">
+                      <div className="flex items-center gap-1.5 print:hidden">
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="outline" size="icon" onClick={handleUndo} disabled={history.length === 0}
-                              className="h-8 w-8 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 disabled:opacity-40 transition-all duration-200">
+                              className={`${HEADER_ICON_BUTTON} disabled:opacity-40`}>
                               <Undo className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
@@ -1271,44 +1317,32 @@ const Index = () => {
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="outline" size="icon" onClick={handleRedo} disabled={redoHistory.length === 0}
-                              className="h-8 w-8 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 disabled:opacity-40 transition-all duration-200">
+                              className={`${HEADER_ICON_BUTTON} disabled:opacity-40`}>
                               <Redo className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent><p>Refazer ação</p></TooltipContent>
                         </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" onClick={handleSaveVersion}
-                              className="h-8 w-8 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 transition-all duration-200">
-                              <Save className="h-4 w-4" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent><p>Salvar versão atual</p></TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" onClick={handleRefreshMap} disabled={isRefreshing}
-                              className="h-8 w-8 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 transition-all duration-200">
-                              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent><p>Atualizar mapa</p></TooltipContent>
-                        </Tooltip>
+                        {/* Botões Salvar e Atualizar ocultos do cabeçalho a pedido do usuário (permanecem no menu ⋮) */}
+
                       </div>
 
                       {/* Separator */}
-                      <div className="h-6 w-px bg-white/20 print:hidden hidden sm:block" />
+                      <div className="h-6 w-px bg-sidebar-border print:hidden hidden sm:block" />
 
                       {/* Selection & Print group */}
-                      <div className="flex items-center gap-1 print:hidden">
+                      <div className="flex items-center gap-1.5 print:hidden">
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               variant={selectionMode ? "default" : "outline"}
                               size="icon"
                               onClick={handleToggleSelectionMode}
+<<<<<<< PASSOMED
                               className={`h-8 w-8 transition-all duration-200 ${selectionMode ? 'bg-white text-brand-deep shadow-md' : 'bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40'}`}>
+=======
+                              className={selectionMode ? `${HEADER_ICON_BUTTON} ${SELECTION_ACTIVE_STYLES[currentDepartment]}` : HEADER_ICON_BUTTON}>
+>>>>>>> HAPMAP
                               <CheckSquare className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
@@ -1319,7 +1353,11 @@ const Index = () => {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button variant="outline" size="icon" onClick={handlePrintSelected}
+<<<<<<< PASSOMED
                                   className="h-8 w-8 bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 hover:scale-105 transition-all">
+=======
+                                  className={HEADER_ICON_BUTTON}>
+>>>>>>> HAPMAP
                                   <Printer className="h-4 w-4" />
                                 </Button>
                               </TooltipTrigger>
@@ -1328,7 +1366,7 @@ const Index = () => {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button variant="destructive" size="icon" onClick={handleDeleteSelected}
-                                  className="h-8 w-8 bg-red-600 text-white hover:bg-red-700 border-0">
+                                  className={HEADER_ICON_BUTTON_DANGER}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </TooltipTrigger>
@@ -1339,25 +1377,26 @@ const Index = () => {
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="outline" size="icon" onClick={handlePrintCompact}
+<<<<<<< PASSOMED
                               className="hidden sm:flex h-8 w-8 bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 hover:scale-105 transition-all">
+=======
+                              className={`hidden sm:flex ${HEADER_ICON_BUTTON}`}>
+>>>>>>> HAPMAP
                               <Printer className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent><p>Imprimir mapa</p></TooltipContent>
                         </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" onClick={toggleFullscreen}
-                              className="hidden sm:flex h-8 w-8 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40 transition-all duration-200">
-                              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent><p>{isFullscreen ? "Sair da tela cheia" : "Tela cheia"}</p></TooltipContent>
-                        </Tooltip>
+                        {/* Botão Tela Cheia ocultado do cabeçalho a pedido do usuário (permanece no menu ⋮) */}
+
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button variant="outline" size="icon" onClick={toggleNamesHidden}
+<<<<<<< PASSOMED
                               className={`hidden sm:flex h-8 w-8 transition-all duration-200 ${namesHidden ? 'bg-white text-brand-deep shadow-md' : 'bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white hover:border-white/40'}`}>
+=======
+                              className={`hidden sm:flex ${namesHidden ? HEADER_ICON_BUTTON_ACTIVE : HEADER_ICON_BUTTON}`}>
+>>>>>>> HAPMAP
                               {namesHidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </Button>
                           </TooltipTrigger>
@@ -1366,53 +1405,31 @@ const Index = () => {
                       </div>
 
                       {/* Separator */}
-                      <div className="h-6 w-px bg-white/20 print:hidden hidden sm:block" />
+                      <div className="h-6 w-px bg-sidebar-border print:hidden hidden sm:block" />
 
                       {/* Notifications & Info group */}
-                      <div className="flex items-center gap-1 print:hidden">
+                      <div className="flex items-center gap-1.5 print:hidden">
                         <NotificationCenter />
-                        <BedAllocationNotifications />
+                        {/* Solicitações de Alocação — funcionalidade oculta (código preservado) */}
+                        {/* <BedAllocationNotifications /> */}
                         <DoorPatientNotifications />
                       </div>
 
                       {/* Separator */}
-                      <div className="h-6 w-px bg-white/20 print:hidden hidden md:block" />
+                      <div className="h-6 w-px bg-sidebar-border print:hidden hidden lg:block" />
 
                       {/* Patient count + User info */}
-                      <div className="hidden md:flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-white/20">
-                        <div className="flex items-center justify-center w-7 h-7 rounded-md bg-white/10 border border-white/20">
-                          <Users className="h-3.5 w-3.5 text-white" />
+                      <div className="hidden lg:flex items-center gap-2 bg-sidebar-accent/60 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-sidebar-border">
+                        <div className="flex items-center justify-center w-7 h-7 rounded-md bg-sidebar-accent border border-sidebar-border">
+                          <Users className="h-4 w-4 text-sidebar-foreground" />
                         </div>
                         <div className="flex flex-col justify-center">
-                          <p className="text-[8px] text-white/70 uppercase leading-none tracking-wide font-medium">Total</p>
-                          <p className="text-base font-bold text-white leading-tight">{totalPatients}</p>
+                          <p className="text-[8px] text-muted-foreground uppercase leading-none tracking-wide font-medium">Total</p>
+                          <p className="text-base font-bold text-sidebar-foreground leading-tight">{totalPatients}</p>
                         </div>
-                      </div>
-
-                      <div className="hidden lg:flex items-center gap-2 print:hidden">
-                        <div className="text-right">
-                          <p className="text-[10px] font-semibold text-white uppercase tracking-tight">
-                            {user?.user_metadata?.username || user?.email?.split('@')[0]}
-                          </p>
-                          <p className="text-[9px] text-white/70 uppercase">
-                            {role === 'admin' ? 'Administrador' : 'Médico'}
-                          </p>
-                        </div>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" onClick={signOut}
-                              className="h-8 w-8 bg-white/10 border-white/20 text-white hover:bg-red-500/80 hover:text-white hover:border-red-400/50 transition-all duration-200">
-                              <LogOut className="h-4 w-4" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent><p>Sair do sistema</p></TooltipContent>
-                        </Tooltip>
                       </div>
 
                       </TooltipProvider>
-                      <div className="print:hidden">
-                        <ThemeToggle />
-                      </div>
                     </>
                   )}
                 </div>
@@ -1421,7 +1438,7 @@ const Index = () => {
           </DynamicHeader>
 
           {/* Main Content */}
-          <main className="container mx-auto px-2 sm:px-4 py-3 sm:py-6 print:py-0 print:px-1 pt-[120px] sm:pt-[110px] print:pt-3">
+          <main className="container mx-auto px-2 sm:px-4 pt-2 sm:pt-4 pb-3 sm:pb-4 print:py-0 print:px-1 print:pt-3">
             <div className="space-y-3 sm:space-y-4 print:space-y-1">
               {isInpatientDepartment(currentDepartment) ? (
                 selectedUtiUnit === null ? (
@@ -1465,6 +1482,16 @@ const Index = () => {
                       </button>
                     </div>
 
+                    <UtiTransitSection
+                      unit={selectedUtiUnit}
+                      transitPatients={transitPatients}
+                      utiBeds={patients}
+                      allocate={allocateTransit}
+                      setDiscussing={setTransitDiscussing}
+                      cancelTransit={cancelTransit}
+                      onAllocated={handleTransitAllocated}
+                    />
+
                     {selectedUtiUnit === 'UTI 1' && (
                       <UtiSectorSection
                         sector="blue"
@@ -1485,6 +1512,7 @@ const Index = () => {
                         colorVariant="blue"
                         allPatients={patients}
                         currentUtiUnit="UTI 1"
+                        renderVacantAction={renderReceiveTransit}
                       />
                     )}
                     {selectedUtiUnit === 'UTI 2' && (
@@ -1507,80 +1535,12 @@ const Index = () => {
                         colorVariant="yellow"
                         allPatients={patients}
                         currentUtiUnit="UTI 2"
+                        renderVacantAction={renderReceiveTransit}
                       />
                     )}
 
-                    {/* UTI Outside Patients Section - Bed Allocation Requests */}
-                    {(() => {
-                      const utiOutsidePatients = patients.filter(p => p.sector === 'outside');
-                      const isUtiOutsideSectionOpen = utiOutsidePatients.length > 0;
-                      return (
-                        <Collapsible open={isUtiOutsideSectionOpen} className="space-y-3 mb-4 print:hidden">
-                          <div className="bg-gradient-card rounded-xl p-2 border border-border/50 shadow-md transition-all duration-200 min-h-[48px] flex items-center">
-                            <div className="flex items-center justify-between w-full">
-                              <CollapsibleTrigger asChild>
-                                <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                                  <ChevronDown className={`h-5 w-5 transition-transform ${isUtiOutsideSectionOpen ? '' : '-rotate-90'}`} />
-                                  <div className="flex items-center gap-2">
-                                    <SectorBedIcon sectorIcon="📋" size="md" />
-                                    <h2 className="text-lg font-bold text-foreground uppercase">Solicitações de Leito UTI</h2>
-                                  </div>
-                                </button>
-                              </CollapsibleTrigger>
-                              <div className="flex items-center gap-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setUtiAllocationDialogOpen(true)}
-                                  className="h-8 gap-1"
-                                >
-                                  <Plus className="h-3.5 w-3.5" />
-                                  Nova Solicitação
-                                </Button>
-                                <div className="flex items-center justify-center h-8 w-8 bg-card/80 backdrop-blur-sm rounded-lg border border-border/50">
-                                  <p className="text-base font-bold text-foreground">{utiOutsidePatients.length}</p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <CollapsibleContent>
-                            <div className="space-y-2 mt-3">
-                              {utiOutsidePatients.length === 0 ? (
-                                <p className="text-sm text-muted-foreground text-center py-4">
-                                  Nenhuma solicitação de leito pendente
-                                </p>
-                              ) : (
-                                utiOutsidePatients.map((patient) => (
-                                  <div key={patient.id} className="relative">
-                                    {patient.allocationStatus === 'pending' && (
-                                      <div className="mb-1 px-3 py-1 rounded-t-lg bg-slate-100 dark:bg-slate-800/50 border border-slate-300/60 dark:border-slate-600/50 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-                                        <span>⏳</span>
-                                        <span>AGUARDANDO APROVAÇÃO</span>
-                                        <span className="ml-auto text-[10px] text-muted-foreground">
-                                          Origem: {patient.utiOriginSector?.[0] || 'Não informado'}
-                                        </span>
-                                      </div>
-                                    )}
-                                    <PatientCard
-                                      patient={patient}
-                                      onUpdate={handleUpdatePatient}
-                                      onDelete={handleDeletePatient}
-                                      onUndelete={handleUndeletePatient}
-                                      selectionMode={selectionMode}
-                                      isSelected={selectedPatients.has(patient.id)}
-                                      onToggleSelection={handleToggleSelection}
-                                      onTransfer={handleTransferPatient}
-                                      onPrintPatient={handlePrintPatient}
-                                      onRefetch={refetch}
-                                    />
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          </CollapsibleContent>
-                        </Collapsible>
-                      );
-                    })()}
+                    {/* Seção 'Solicitações de Leito UTI' removida a pedido do usuário */}
+
                   </div>
                 )
               ) : (
@@ -1645,32 +1605,40 @@ const Index = () => {
                           <CollapsibleTrigger asChild>
                             <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                               <ChevronDown className={`h-5 w-5 transition-transform ${isOutsideSectionOpen ? '' : '-rotate-90'}`} />
-                              <div className="flex items-center gap-2">
-                                <SectorBedIcon sectorIcon="📍" size="md" />
-                                <h2 className="text-lg font-bold text-foreground uppercase">Fora das Alas</h2>
-                              </div>
+                              <h2 className="text-sm md:text-lg font-bold text-foreground uppercase">Fora das Alas</h2>
                             </button>
                           </CollapsibleTrigger>
                           <div className="flex items-center gap-2">
+                            {outsidePatients.some((p) => !p.isVacant) && (
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => setOutsideCardsCollapsed(!outsideCardsCollapsed)}
+                                className={SECTION_ICON_BUTTON}
+                                title={outsideCardsCollapsed ? "Expandir todos os pacientes" : "Retrair todos os pacientes"}
+                              >
+                                {outsideCardsCollapsed ? <ChevronsUpDown className={SECTION_ICON} /> : <ChevronsDownUp className={SECTION_ICON} />}
+                              </Button>
+                            )}
                             <Button
                               variant="outline"
                               size="icon"
                               onClick={() => handleAddExtraBed("outside")}
-                              className="h-8 w-8"
+                              className={SECTION_ICON_BUTTON}
                               title="Adicionar paciente"
                             >
-                              <Plus className="h-3.5 w-3.5" />
+                              <Plus className={SECTION_ICON} />
                             </Button>
                             <Button
                               variant="outline"
                               size="icon"
                               onClick={() => handlePrintSector("outside")}
-                              className="h-8 w-8"
+                              className={SECTION_ICON_BUTTON}
                               title="Imprimir seção"
                             >
-                              <Printer className="h-3.5 w-3.5" />
+                              <Printer className={SECTION_ICON} />
                             </Button>
-                            <div className="flex items-center justify-center h-8 w-8 bg-card/80 backdrop-blur-sm rounded-lg border border-border/50">
+                            <div className="flex items-center justify-center h-9 w-9 bg-card/80 backdrop-blur-sm rounded-lg border border-border/50">
                               <p className="text-base font-bold text-foreground">{outsidePatients.length}</p>
                             </div>
                           </div>
@@ -1707,6 +1675,7 @@ const Index = () => {
                                     onTransfer={handleTransferPatient}
                                     onPrintPatient={handlePrintPatient}
                                     onRefetch={refetch}
+                                    forceCollapsed={outsideCardsCollapsed}
                                   />
                                 ))}
                               </SortableContext>
@@ -1754,29 +1723,29 @@ const Index = () => {
         onOpenChange={setUtiAllocationDialogOpen}
       />
 
+      {/* UTI Priorities Dialog */}
+      <UtiPrioritiesDialog
+        open={utiPrioritiesOpen}
+        onClose={() => setUtiPrioritiesOpen(false)}
+        allPatients={patients}
+      />
+
       {/* Department Change Password Dialog - Removido, apenas admin pode trocar */}
 
-      {/* Delete Multiple Patients Confirmation Dialog */}
-      <AlertDialog open={isDeleteSelectedDialogOpen} onOpenChange={setIsDeleteSelectedDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar Exclusão Múltipla</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tem certeza que deseja excluir <strong>{selectedPatients.size} leito(s)</strong> selecionado(s)?
-              Esta ação não poderá ser desfeita.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDeleteSelected}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Excluir Todos
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Delete Multiple Patients Confirmation Dialog (com senha) */}
+      <PasswordConfirmDialog
+        open={isDeleteSelectedDialogOpen}
+        onOpenChange={setIsDeleteSelectedDialogOpen}
+        title="Exclusão múltipla de pacientes"
+        confirmLabel="Excluir todos definitivamente"
+        description={
+          <>
+            Você está prestes a excluir{" "}
+            <strong>{selectedPatients.size} leito(s)</strong> selecionado(s).
+          </>
+        }
+        onConfirmed={confirmDeleteSelected}
+      />
 
       <GlobalSearchDialog externalOpen={searchOpen} onExternalOpenChange={setSearchOpen} />
 

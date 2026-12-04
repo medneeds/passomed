@@ -1,7 +1,11 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from "react";
+<<<<<<< PASSOMED
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
 import { useAuth } from "@/contexts/AuthContext";
+=======
+import { supabase } from "@/integrations/supabase/app-client";
+>>>>>>> HAPMAP
 
 export interface State {
   id: string;

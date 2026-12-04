@@ -25,22 +25,22 @@ const sectorTokens: Record<
   { container: string; bedBg: string; bedText: string; ring: string; accent: string }
 > = {
   red: {
-    container: "bg-critical/5 hover:bg-critical/10 border-critical/30",
-    bedBg: "bg-critical/15 border-critical/40",
+    container: "bg-critical/[0.03] hover:bg-critical/[0.06] border-critical/20",
+    bedBg: "bg-critical/[0.07] border-critical/25",
     bedText: "text-critical",
     ring: "focus-visible:ring-critical/40",
     accent: "text-critical",
   },
   yellow: {
-    container: "bg-warning/5 hover:bg-warning/10 border-warning/30",
-    bedBg: "bg-warning/15 border-warning/40",
+    container: "bg-warning/[0.03] hover:bg-warning/[0.06] border-warning/20",
+    bedBg: "bg-warning/[0.07] border-warning/25",
     bedText: "text-warning",
     ring: "focus-visible:ring-warning/40",
     accent: "text-warning",
   },
   blue: {
-    container: "bg-stable/5 hover:bg-stable/10 border-stable/30",
-    bedBg: "bg-stable/15 border-stable/40",
+    container: "bg-stable/[0.03] hover:bg-stable/[0.06] border-stable/20",
+    bedBg: "bg-stable/[0.07] border-stable/25",
     bedText: "text-stable",
     ring: "focus-visible:ring-stable/40",
     accent: "text-stable",
@@ -89,9 +89,9 @@ export function EmptyBedSlot({
           </span>
         </div>
         {isMaintenance ? (
-          <Wrench className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <Wrench className="h-4 w-4 shrink-0 text-muted-foreground" />
         ) : (
-          <DoorOpen className={cn("h-3.5 w-3.5 shrink-0 opacity-70", tokens.accent)} />
+          <DoorOpen className={cn("h-4 w-4 shrink-0 opacity-70", tokens.accent)} />
         )}
         <span className="text-xs font-medium italic text-muted-foreground truncate" title={maintenanceReason || undefined}>
           {isMaintenance ? `Interditado${maintenanceReason ? ` · ${maintenanceReason}` : ""}` : "Leito disponível"}
@@ -104,14 +104,14 @@ export function EmptyBedSlot({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-6 px-2 text-xs gap-1 opacity-70 hover:opacity-100",
+              "h-7 px-2 text-xs gap-1.5 opacity-80 hover:opacity-100",
               tokens.accent,
               tokens.ring,
             )}
           >
-            {isMaintenance ? <Wrench className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
+            {isMaintenance ? <Wrench className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             {isMaintenance ? "Manutenção" : "Alocar"}
-            <ChevronDown className="h-3 w-3 opacity-60" />
+            <ChevronDown className="h-4 w-4 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52 bg-popover z-50">

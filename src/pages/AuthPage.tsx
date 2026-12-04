@@ -38,7 +38,7 @@ const loginSchema = z.object({
   password: z.string()
     .min(6, { message: "SENHA DEVE TER 6 CARACTERES" })
     .max(6, { message: "SENHA DEVE TER 6 CARACTERES" })
-    .regex(/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}$/, { message: "SENHA: 6 CARACTERES COM LETRAS E NÚMEROS" }),
+    .regex(/^[A-Z0-9]{6}$/, { message: "SENHA: 6 CARACTERES (LETRAS MAIÚSCULAS E/OU NÚMEROS)" }),
 });
 
 type AuthMode = "login" | "individual-signup" | "forgot-password";
@@ -61,6 +61,7 @@ export default function AuthPage() {
   const [selectedState, setSelectedState] = useState<string>("");
   const [selectedHospitalId, setSelectedHospitalId] = useState<string>("");
   const [selectedDepartment, setSelectedDepartment] = useState<Department>("URGÊNCIA E EMERGÊNCIA ADULTO");
+<<<<<<< PASSOMED
 
   // ------------------------------------------------------------------
   // Demo deep-link: /auth?demo=uti  ou  /auth?demo=urg
@@ -127,6 +128,8 @@ export default function AuthPage() {
       if (firstHospital) setSelectedHospitalId(firstHospital.id);
     }
   }, [demoConfig, selectedState, selectedHospitalId, hospitals]);
+=======
+>>>>>>> HAPMAP
 
   // Filter hospitals by selected state
   const filteredHospitals = selectedState 
@@ -134,10 +137,24 @@ export default function AuthPage() {
     : [];
 
   useEffect(() => {
-    if (user) {
+    // Durante um login iniciado nesta tela, a animação conclui antes da
+    // navegação. Este efeito permanece apenas para quem abre /auth já logado.
+    if (user && !loading && !showLoadingScreen) {
       navigate("/");
     }
-  }, [user, navigate]);
+  }, [user, loading, showLoadingScreen, navigate]);
+
+  // Fixar Estado (Maranhão) e Unidade (Hospital Guarás) automaticamente
+  useEffect(() => {
+    if (hospitalLoading || states.length === 0 || hospitals.length === 0) return;
+    const ma = states.find(s => s.abbreviation === 'MA');
+    if (ma && !selectedState) setSelectedState(ma.id);
+    const guaras = hospitals.find(h =>
+      h.name.toUpperCase().includes('GUARÁS') || h.name.toUpperCase().includes('GUARAS')
+    );
+    if (guaras && !selectedHospitalId) setSelectedHospitalId(guaras.id);
+  }, [hospitalLoading, states, hospitals, selectedState, selectedHospitalId]);
+
 
   const switchUnit = () => {
     window.location.assign(`${import.meta.env.BASE_URL}entrar`);
@@ -146,16 +163,36 @@ export default function AuthPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
+<<<<<<< PASSOMED
     // Validate selections
     if (!selectedState) {
       toast.error("SELECIONE UM ESTADO");
       return;
+=======
+    // Resolve Estado/Unidade automaticamente (Maranhão / Hospital Guarás)
+    let stateId = selectedState;
+    let hospitalId = selectedHospitalId;
+    if (!stateId) {
+      const ma = states.find(s => s.abbreviation === 'MA');
+      if (ma) { stateId = ma.id; setSelectedState(ma.id); }
     }
-    if (!selectedHospitalId) {
-      toast.error("SELECIONE UMA UNIDADE HOSPITALAR");
+    if (!hospitalId) {
+      const guaras = hospitals.find(h =>
+        h.name.toUpperCase().includes('GUARÁS') || h.name.toUpperCase().includes('GUARAS')
+      );
+      if (guaras) { hospitalId = guaras.id; setSelectedHospitalId(guaras.id); }
+>>>>>>> HAPMAP
+    }
+
+    if (!stateId || !hospitalId) {
+      if (hospitalLoading) {
+        toast.error("AGUARDE, CARREGANDO UNIDADE HOSPITALAR...");
+      } else {
+        toast.error("UNIDADE HOSPITALAR INDISPONÍVEL. RECARREGUE A PÁGINA.");
+      }
       return;
     }
-    
+
     setLoading(true);
 
     try {
@@ -171,7 +208,7 @@ export default function AuthPage() {
         setLoading(false);
       } else {
         // Set hospital and department after successful login
-        const selectedHospital = hospitals.find(h => h.id === selectedHospitalId);
+        const selectedHospital = hospitals.find(h => h.id === hospitalId);
         if (selectedHospital) {
           setCurrentHospital(selectedHospital);
         }
@@ -400,6 +437,7 @@ export default function AuthPage() {
             <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-brand-deep/5 to-transparent" />
             
             <div className="w-full max-w-[320px] relative z-10 animate-in fade-in-0 slide-in-from-right-8 duration-1000 delay-300">
+<<<<<<< PASSOMED
               {/* Form header - minimal */}
               <div className="mb-3 text-center">
                 <div className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-gradient-to-br from-brand-deep to-brand-bright shadow-md shadow-brand-deep/25 mb-1.5">
@@ -422,13 +460,31 @@ export default function AuthPage() {
                   </p>
                 </div>
               )}
+=======
+              {/* Faixa: hospital ativo + acesso */}
+              <div className="mb-3 -mx-2 rounded-md bg-gradient-to-r from-[#013ba6] to-[#0152d4] px-3 py-2 flex items-center justify-center gap-2 shadow-sm shadow-[#013ba6]/20">
+                <LogIn className="h-3.5 w-3.5 text-white" />
+                <span className="h-3 w-px bg-white/30" />
+                <Building2 className="h-3 w-3 text-white/90" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+                  Hospital Guarás · Maranhão
+                </span>
+              </div>
+
+
+>>>>>>> HAPMAP
 
               {/* Form content - minimal spacing */}
               <form onSubmit={handleLogin} className="space-y-2">
                 {/* Hierarchical Selection Section */}
                 <div className="space-y-1.5 pb-2 border-b border-gray-100">
                   {/* State Selection */}
+<<<<<<< PASSOMED
                   <div className={cn("group", unitLocked && "hidden")}>
+=======
+                  <div className="group hidden">
+
+>>>>>>> HAPMAP
                     <Label htmlFor="state-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
                       Estado
                     </Label>
@@ -457,7 +513,12 @@ export default function AuthPage() {
                   </div>
 
                   {/* Hospital Unit Selection */}
+<<<<<<< PASSOMED
                   <div className={cn("group", unitLocked && "hidden")}>
+=======
+                  <div className="group hidden">
+
+>>>>>>> HAPMAP
                     <Label htmlFor="hospital-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
                       Unidade
                     </Label>
@@ -672,10 +733,21 @@ export default function AuthPage() {
           </div>
 
           {/* Login Card */}
-          <div className="bg-white backdrop-blur-2xl rounded-2xl shadow-2xl shadow-black/30 p-5 border border-white/40 relative overflow-hidden animate-in fade-in-0 zoom-in-95 duration-1000 delay-500">
+          <div className="bg-white backdrop-blur-2xl rounded-2xl shadow-2xl shadow-black/30 border border-white/40 relative overflow-hidden animate-in fade-in-0 zoom-in-95 duration-1000 delay-500">
+            {/* Faixa: hospital ativo + acesso */}
+            <div className="bg-gradient-to-r from-[#013ba6] to-[#0152d4] px-4 py-2.5 flex items-center justify-center gap-2.5 relative z-10">
+              <LogIn className="h-4 w-4 text-white" />
+              <span className="h-3.5 w-px bg-white/30" />
+              <Building2 className="h-3.5 w-3.5 text-white/90" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-white">
+                Hospital Guarás · Maranhão
+              </span>
+            </div>
+            <div className="p-5 relative">
             <div className="absolute inset-0 opacity-20 pointer-events-none">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-deep/10 to-transparent -translate-x-full animate-[shimmer_3s_ease-in-out_infinite]" />
             </div>
+<<<<<<< PASSOMED
             
             {/* Header inside card */}
             <div className="flex items-center gap-3 mb-4 relative z-10">
@@ -687,6 +759,9 @@ export default function AuthPage() {
                 <p className="text-[10px] text-gray-500 italic">{institution?.display_name || whitelabel.platform.slogan.split('.')[0]}</p>
               </div>
             </div>
+=======
+
+>>>>>>> HAPMAP
 
             {demoConfig && (
               <div className="mb-3 rounded-lg border border-brand-bright/30 bg-gradient-to-br from-brand-deep/5 to-brand-bright/10 p-3 text-center relative z-10 animate-in fade-in-0 zoom-in-95 duration-500">
@@ -706,10 +781,18 @@ export default function AuthPage() {
             <form onSubmit={handleLogin} className="space-y-2.5 relative z-10">
               {/* Hierarchical Selection Section */}
               <div className="space-y-2.5 pb-2.5 border-b border-gray-200">
+<<<<<<< PASSOMED
                 <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">{unitLocked ? "SETOR" : "LOCALIZAÇÃO"}</p>
                 
                 {/* State Selection */}
                 <div className={cn("space-y-0.5", unitLocked && "hidden")}>
+=======
+                <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">SETOR</p>
+                
+                {/* State Selection */}
+                <div className="space-y-0.5 hidden">
+
+>>>>>>> HAPMAP
                   <Label 
                     htmlFor="state-select-mobile" 
                     className="text-[10px] font-semibold text-gray-600 flex items-center gap-1 uppercase"
@@ -742,7 +825,12 @@ export default function AuthPage() {
                 </div>
 
                 {/* Hospital Unit Selection */}
+<<<<<<< PASSOMED
                 <div className={cn("space-y-0.5", unitLocked && "hidden")}>
+=======
+                <div className="space-y-0.5 hidden">
+
+>>>>>>> HAPMAP
                   <Label 
                     htmlFor="hospital-select-mobile" 
                     className="text-[10px] font-semibold text-gray-600 flex items-center gap-1 uppercase"
@@ -915,14 +1003,29 @@ export default function AuthPage() {
                 Esqueci minha senha
               </button>
             </div>
+            </div>
           </div>
           
+<<<<<<< PASSOMED
           {/* LGPD Compliance Badge - Mobile */}
           <div className="flex items-center justify-center gap-2 mt-3 px-3 py-2 bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg mx-auto">
             <FileCheck className="h-3.5 w-3.5 text-green-400" />
             <div className="text-center">
               <p className="text-[9px] font-medium text-white/80">{whitelabel.compliance.complianceBadgeTitle}</p>
               <p className="text-[8px] text-white/40">{whitelabel.compliance.legalReferences}</p>
+=======
+
+          
+          {/* Unified footer: LGPD + credits in one compact line */}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-3 px-3">
+            <div className="flex items-center gap-1.5">
+              <FileCheck className="h-3 w-3 text-green-400 shrink-0" />
+              <p className="text-[9px] text-white/60">
+                <span className="font-semibold text-white/80">{whitelabel.compliance.complianceBadgeTitle}</span>
+                <span className="mx-1 text-white/25">·</span>
+                <span className="text-white/50">{whitelabel.compliance.legalReferences}</span>
+              </p>
+>>>>>>> HAPMAP
             </div>
           </div>
 

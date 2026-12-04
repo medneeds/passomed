@@ -16,6 +16,7 @@ import { useHospital } from "@/contexts/HospitalContext";
 import { useDepartment } from "@/contexts/DepartmentContext";
 import { getFixedBedNumbers, getFixedBedCount } from "@/utils/bedCapacityStore";
 import { SECTOR_BED_CONFIG, getNextBedNumber, isExtraBed, formatBedDisplay } from "@/utils/bedNaming";
+import { getFixedBedNumbers } from "@/utils/bedCapacityStore";
 
 export type BedSlot = {
   bed_number: string;
@@ -102,6 +103,10 @@ export function BedSelectionDialog({
       getFixedBedNumbers(currentDepartment, sector).forEach((bn) => {
         map.set(bn, { bed_number: bn, status: "vacant" });
       });
+<<<<<<< PASSOMED
+=======
+
+>>>>>>> HAPMAP
       // 2) Overlay actual data (occupied / vacant placeholder)
       existingBeds.forEach((b) => {
         map.set(b.bed_number, {

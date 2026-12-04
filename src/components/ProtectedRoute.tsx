@@ -5,7 +5,8 @@ import { LoadingScreen } from "./LoadingScreen";
 import { SessionTimeoutProvider } from "./SessionTimeoutProvider";
 import { PendingApprovalScreen } from "./PendingApprovalScreen";
 import { ConsentTermsDialog, CURRENT_TERMS_VERSION } from "./ConsentTermsDialog";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/app-client";
+import { usePatientsPrefetch } from "@/contexts/PatientsPrefetchContext";
 
 // Logins genéricos que não precisam de aprovação (período de transição)
 const LEGACY_GENERIC_USERS = [
@@ -17,14 +18,17 @@ const LEGACY_GENERIC_USERS = [
   "coordenador@sistema.local",
 ];
 
+// Roles autorizadas a acessar a plataforma (médicos com CRM, incluindo Porta, + admin de gestão)
+const ALLOWED_ROLES = new Set(["medico", "porta", "admin"]);
+
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading, status } = useAuth();
+  const { user, loading, status, role, signOut } = useAuth();
+  const { isReady: prefetchReady } = usePatientsPrefetch();
   const navigate = useNavigate();
-  const [showLoadingScreen, setShowLoadingScreen] = useState(false);
-  const [hasShownLoading, setHasShownLoading] = useState(false);
   const [showTermsDialog, setShowTermsDialog] = useState(false);
   const [checkingTerms, setCheckingTerms] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [roleBlocked, setRoleBlocked] = useState(false);
 
   // Verificar se é um usuário genérico legado (não precisa de aprovação nem termos)
   const isLegacyGenericUser = user?.email && LEGACY_GENERIC_USERS.includes(user.email.toLowerCase());
@@ -66,22 +70,28 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading && !user) {
       navigate("/auth");
-    } else if (!loading && user && !hasShownLoading) {
-      setShowLoadingScreen(true);
-      setHasShownLoading(true);
     }
-  }, [user, loading, navigate, hasShownLoading]);
+  }, [user, loading, navigate]);
 
+  // Bloqueia acesso de qualquer role que não seja médico/admin
+  useEffect(() => {
+    if (!loading && user && role && !ALLOWED_ROLES.has(role) && !roleBlocked) {
+      setRoleBlocked(true);
+      (async () => {
+        const { toast } = await import("sonner");
+        toast.error("ACESSO RESTRITO A MÉDICOS COM CRM.");
+        await signOut();
+      })();
+    }
+  }, [loading, user, role, roleBlocked, signOut]);
+
+  // Enquanto autentica ou verifica termos: mostrar LoadingScreen (evita flash branco)
   if (loading || checkingTerms) {
-    return null;
+    return <LoadingScreen duration={1200} />;
   }
 
   if (!user) {
-    return null;
-  }
-
-  if (showLoadingScreen) {
-    return <LoadingScreen onComplete={() => setShowLoadingScreen(false)} />;
+    return <LoadingScreen duration={1200} />;
   }
 
   // Mostrar diálogo de termos se ainda não aceitou
@@ -107,6 +117,13 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // Usuários individuais pendentes veem a tela de espera
   if (status === "pending" && !isLegacyGenericUser) {
     return <PendingApprovalScreen status="pending" />;
+  }
+
+  // Aguarda o prefetch dos pacientes concluir antes de revelar o app
+  // (evita "flash" de mapa vazio ao abrir/atualizar). Roles não-médicas
+  // já terão sido deslogadas antes de chegar aqui.
+  if (!prefetchReady) {
+    return <LoadingScreen duration={1200} />;
   }
 
   // Envolver com SessionTimeoutProvider para ativar timeout LGPD/CFM

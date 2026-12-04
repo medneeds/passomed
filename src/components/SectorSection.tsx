@@ -1,10 +1,19 @@
+<<<<<<< PASSOMED
 import { releaseBedForFilling } from "@/utils/releaseBed";
+=======
+import { isMobileViewport } from "@/hooks/use-mobile";
+>>>>>>> HAPMAP
 import { Patient, SectorType } from "@/types/patient";
 import { SECTOR_BED_CONFIG } from "@/utils/bedNaming";
 import { getFixedBedCount } from "@/utils/bedCapacityStore";
 import { useDepartment } from "@/contexts/DepartmentContext";
+<<<<<<< PASSOMED
 import { PatientCard } from "./PatientCard";
 import { Activity, Printer, Plus, ChevronDown, GripVertical } from "lucide-react";
+=======
+import { EmergencyPatientCard } from "./EmergencyPatientCard";
+import { Activity, Printer, Plus, ChevronDown, GripVertical, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+>>>>>>> HAPMAP
 import { SectorBedIcon } from "@/components/SectorBedIcon";
 import { Button } from "@/components/ui/button";
 import { EmptySectorState } from "@/components/EmptySectorState";
@@ -15,6 +24,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { SECTION_ICON, SECTION_ICON_BUTTON } from "@/lib/headerButtonStyles";
 import {
   DndContext,
   closestCenter,
@@ -32,6 +42,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { releaseBedForFilling } from "@/utils/releaseBed";
 
 interface SectorSectionProps {
   sector: SectorType;
@@ -57,32 +68,37 @@ interface SectorSectionProps {
 
 const sectorInfo = {
   red: {
+<<<<<<< PASSOMED
     title: "Sala Vermelha",
     subtitle: "Leitos V01-V07",
+=======
+    title: "Cuidados Especiais",
+    subtitle: "Leitos V01-V02",
+>>>>>>> HAPMAP
     icon: "🔴",
-    gradientClass: "bg-critical/15 dark:bg-critical/25 border-l-4 border-l-critical"
+    gradientClass: "clinical-glass-critical bg-critical/[0.06] dark:bg-critical/10 border-l-2 border-l-critical/60"
   },
   yellow: {
     title: "Observação Amarela",
     subtitle: "Leitos A01-A06",
     icon: "🟡",
-    gradientClass: "bg-warning/15 dark:bg-warning/25 border-l-4 border-l-warning"
+    gradientClass: "clinical-glass-warning bg-warning/[0.06] dark:bg-warning/10 border-l-2 border-l-warning/60"
   },
   blue: {
     title: "Observação Azul",
     subtitle: "Leitos Z01-Z06",
     icon: "🔵",
-    gradientClass: "bg-stable/15 dark:bg-stable/25 border-l-4 border-l-stable"
+    gradientClass: "clinical-glass-stable bg-stable/[0.06] dark:bg-stable/10 border-l-2 border-l-stable/60"
   },
   outside: {
     title: "Fora das Alas",
     subtitle: "Pacientes externos",
     icon: "⚪",
-    gradientClass: "bg-muted/30 dark:bg-muted/40 border-l-4 border-l-muted-foreground/50"
+    gradientClass: "clinical-glass-neutral bg-muted/20 dark:bg-muted/30 border-l-2 border-l-muted-foreground/40"
   }
 };
 
-function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectionMode, isSelected, onToggleSelection, onTransfer, onPrintPatient, onRefetch, dragDisabled }: {
+function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectionMode, isSelected, onToggleSelection, onTransfer, onPrintPatient, onRefetch, dragDisabled, forceCollapsed }: {
   patient: Patient;
   onUpdate: (patient: Patient) => void;
   onDelete?: (patientId: string) => void;
@@ -94,6 +110,7 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
   onPrintPatient?: (patientId: string) => void;
   onRefetch?: () => void;
   dragDisabled?: boolean;
+  forceCollapsed?: boolean;
 }) {
   const {
     attributes,
@@ -116,7 +133,15 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
         <Checkbox
           checked={isSelected}
           onCheckedChange={() => onToggleSelection?.(patient.id)}
-          className="flex-shrink-0"
+          className={`flex-shrink-0 h-5 w-5 border-2 ${
+            patient.sector === 'red'
+              ? 'border-critical data-[state=checked]:bg-critical data-[state=checked]:border-critical'
+              : patient.sector === 'yellow'
+              ? 'border-warning data-[state=checked]:bg-warning data-[state=checked]:border-warning'
+              : patient.sector === 'blue'
+              ? 'border-stable data-[state=checked]:bg-stable data-[state=checked]:border-stable'
+              : 'border-muted-foreground data-[state=checked]:bg-muted-foreground data-[state=checked]:border-muted-foreground'
+          }`}
         />
       )}
       {!dragDisabled && (
@@ -125,7 +150,7 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <PatientCard
+        <EmergencyPatientCard
           patient={patient}
           onUpdate={onUpdate}
           onDelete={onDelete}
@@ -133,6 +158,7 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
           onTransfer={onTransfer}
           onPrintPatient={onPrintPatient}
           onRefetch={onRefetch}
+          forceCollapsed={forceCollapsed}
         />
       </div>
     </div>
@@ -170,6 +196,9 @@ export function SectorSection({
     ? [...patients].sort((a, b) => a.bedNumber.localeCompare(b.bedNumber, 'pt-BR', { numeric: true }))
     : patients;
   const [internalIsOpen, setInternalIsOpen] = useState(patients.length > 0);
+  // "Expandir/retrair todos" — mesma ação da barra de setor da UTI (colunas dos cartões)
+  const [allCardsCollapsed, setAllCardsCollapsed] = useState(isMobileViewport);
+  const hasOccupied = patients.some((p) => !p.isVacant);
 
   // Pending post-death reviews for THIS sector (beds no longer in the list)
   const department = (patients[0] as any)?.department as string | undefined;
@@ -245,14 +274,15 @@ export function SectorSection({
         onPrintPatient={onPrintPatient}
         onRefetch={onRefetch}
         dragDisabled={isFixedBedSector}
+        forceCollapsed={allCardsCollapsed}
       />
     ))
   );
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-3 mb-4 print:space-y-0.5 print:mb-1 print:break-inside-avoid">
-      <div className={`${info.gradientClass} rounded-xl p-2 border border-border/50 shadow-md print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[48px] print:h-auto flex flex-col`}>
-        <div className="flex items-center justify-between w-full gap-3">
+      <div className={`${info.gradientClass} clinical-glass-bar rounded-lg p-1.5 md:p-2 border border-border/40 shadow-sm print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[44px] md:min-h-[48px] print:h-auto flex flex-col`}>
+        <div className="flex items-center justify-between w-full gap-2 md:gap-3">
           {selectionMode && patients.length > 0 && (
             <div className="flex items-center print:hidden" onClick={(e) => e.stopPropagation()}>
               <Checkbox
@@ -270,24 +300,32 @@ export function SectorSection({
             </div>
           )}
           <CollapsibleTrigger asChild>
-            <button className="flex items-center gap-2 hover:opacity-80 transition-opacity print:pointer-events-none flex-1">
-              <ChevronDown className={`h-5 w-5 transition-transform print:hidden ${isOpen ? '' : '-rotate-90'}`} />
-              <div className="flex items-center gap-2 print:gap-1">
-                <SectorBedIcon sectorIcon={displayIcon} size="md" />
-                <h2 className="text-lg font-bold text-foreground print:text-[10px] uppercase">{displayTitle}</h2>
-              </div>
+            <button className="flex items-center gap-1.5 md:gap-2 hover:opacity-80 transition-opacity print:pointer-events-none flex-1 min-w-0">
+              <ChevronDown className={`h-4 w-4 md:h-5 md:w-5 shrink-0 transition-transform print:hidden ${isOpen ? '' : '-rotate-90'}`} />
+              <h2 className="text-sm md:text-lg font-bold text-foreground print:text-[10px] uppercase text-left leading-tight truncate md:whitespace-normal md:overflow-visible">{displayTitle}</h2>
             </button>
           </CollapsibleTrigger>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+            {hasOccupied && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setAllCardsCollapsed(!allCardsCollapsed)}
+                className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden")}
+                title={allCardsCollapsed ? "Expandir todos os pacientes" : "Retrair todos os pacientes"}
+              >
+                {allCardsCollapsed ? <ChevronsUpDown className={SECTION_ICON} /> : <ChevronsDownUp className={SECTION_ICON} />}
+              </Button>
+            )}
             {onAddExtraBed && (
               <Button
                 variant="outline"
                 size="icon"
                 onClick={() => onAddExtraBed()}
-                className="h-8 w-8 print:hidden"
+                className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden")}
                 title="Adicionar leito extra"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className={SECTION_ICON} />
               </Button>
             )}
             {onPrintSector && (
@@ -295,17 +333,23 @@ export function SectorSection({
                 variant="outline"
                 size="icon"
                 onClick={onPrintSector}
-                className="h-8 w-8 print:hidden"
+                className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden")}
+                title="Imprimir setor"
               >
-                <Printer className="h-3.5 w-3.5" />
+                <Printer className={SECTION_ICON} />
               </Button>
             )}
-            <div className="flex items-center justify-center h-8 min-w-[2rem] px-2 bg-card/80 backdrop-blur-sm rounded-lg border border-border/50 print:h-6 print:min-w-[1.5rem]">
+            <div className="flex items-center justify-center h-8 md:h-9 min-w-[2rem] md:min-w-[2.25rem] px-2 bg-card/80 backdrop-blur-sm rounded-lg border border-border/50 print:h-6 print:min-w-[1.5rem]">
               <p className="text-base font-bold text-foreground print:text-[10px]">
                 {isFixedBedSector ? sortedPatients.filter(p => !p.isVacant).length : patients.length}
+<<<<<<< PASSOMED
                 {SECTOR_BED_CONFIG[sector] && SECTOR_BED_CONFIG[sector].maxRegularBeds !== Infinity && (
+=======
+                {isFixedBedSector && (
+>>>>>>> HAPMAP
                   <span className="text-xs font-normal text-muted-foreground">/{getFixedBedCount(currentDepartment, sector)}</span>
                 )}
+
               </p>
             </div>
           </div>
@@ -379,6 +423,7 @@ export function SectorSection({
                             onPrintPatient={onPrintPatient}
                             onRefetch={onRefetch}
                             dragDisabled={isFixedBedSector}
+                            forceCollapsed={allCardsCollapsed}
                           />
                         );
                       })}

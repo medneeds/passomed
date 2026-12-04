@@ -9,7 +9,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { SECTION_ICON, SECTION_ICON_BUTTON } from "@/lib/headerButtonStyles";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
+import { releaseBedForFilling } from "@/utils/releaseBed";
 
 type ColorVariant = 'blue' | 'yellow';
 
@@ -35,6 +37,8 @@ interface UtiSectorSectionProps {
   colorVariant?: ColorVariant;
   allPatients?: Patient[]; // All UTI patients for reallocation across units
   currentUtiUnit?: string; // "UTI 1" or "UTI 2"
+  /** Extra action shown on vacant beds (e.g. receive a patient in transit). */
+  renderVacantAction?: (patient: Patient) => ReactNode;
 }
 
 const sectorInfo = {
@@ -71,13 +75,18 @@ interface UtiRowProps {
   forceCollapsed?: boolean;
   allPatients?: Patient[];
   currentUtiUnit?: string;
+  renderVacantAction?: (patient: Patient) => ReactNode;
 }
 
 function UtiRow(props: UtiRowProps) {
   // Toggle vacancy handler
   const handleToggleVacancy = () => {
     if (props.patient.isVacant) {
+<<<<<<< PASSOMED
       // Liberar para um novo paciente: nada do ocupante anterior pode voltar.
+=======
+      // Releasing for a new patient: never carry over the previous patient's data.
+>>>>>>> HAPMAP
       props.onUpdate(releaseBedForFilling(props.patient));
       return;
     }
@@ -109,7 +118,15 @@ function UtiRow(props: UtiRowProps) {
         <Checkbox
           checked={props.isSelected}
           onCheckedChange={() => props.onToggleSelection?.(props.patient.id)}
-          className="flex-shrink-0"
+          className={`flex-shrink-0 h-5 w-5 border-2 ${
+            props.patient.sector === 'red'
+              ? 'border-critical data-[state=checked]:bg-critical data-[state=checked]:border-critical'
+              : props.patient.sector === 'yellow'
+              ? 'border-warning data-[state=checked]:bg-warning data-[state=checked]:border-warning'
+              : props.patient.sector === 'blue'
+              ? 'border-stable data-[state=checked]:bg-stable data-[state=checked]:border-stable'
+              : 'border-muted-foreground data-[state=checked]:bg-muted-foreground data-[state=checked]:border-muted-foreground'
+          }`}
         />
       )}
       {/* Vacancy Toggle Button - replaces drag handle */}
@@ -118,7 +135,7 @@ function UtiRow(props: UtiRowProps) {
         size="icon"
         onClick={handleToggleVacancy}
         className={cn(
-          "h-8 w-8 flex-shrink-0 print:hidden hidden md:flex transition-all",
+          SECTION_ICON_BUTTON, "flex-shrink-0 print:hidden hidden md:flex",
           props.patient.isVacant ? variantStyles.vacant : variantStyles.occupied
         )}
         title={props.patient.isVacant ? "Liberar para preenchimento" : "Marcar como vago"}
@@ -140,6 +157,7 @@ function UtiRow(props: UtiRowProps) {
           forceCollapsed={props.forceCollapsed}
           allPatients={props.allPatients}
           currentUtiUnit={props.currentUtiUnit}
+          vacantAction={props.patient.isVacant ? props.renderVacantAction?.(props.patient) : undefined}
         />
       </div>
     </div>
@@ -167,7 +185,8 @@ export function UtiSectorSection({
   onRefetch,
   colorVariant = 'blue',
   allPatients = [],
-  currentUtiUnit
+  currentUtiUnit,
+  renderVacantAction
 }: UtiSectorSectionProps) {
   const info = sectorInfo[sector];
   const displayTitle = customTitle || info.title;
@@ -229,8 +248,8 @@ export function UtiSectorSection({
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-2 print:space-y-0.5 print:break-inside-avoid">
-      <div className={`${headerClass} rounded-xl p-2 border border-border/50 shadow-md print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[48px] print:h-auto flex items-center`}>
-        <div className="flex items-center justify-between w-full gap-3">
+      <div className={`${headerClass} rounded-xl p-1.5 md:p-2 border border-border/50 shadow-md print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[44px] md:min-h-[48px] print:h-auto flex items-center`}>
+        <div className="flex items-center justify-between w-full gap-2 md:gap-3">
           {selectionMode && patients.length > 0 && (
             <div className="flex items-center print:hidden" onClick={(e) => e.stopPropagation()}>
               <Checkbox
@@ -248,27 +267,27 @@ export function UtiSectorSection({
             </div>
           )}
           <CollapsibleTrigger asChild>
-            <button className="flex items-center gap-2 hover:opacity-80 transition-opacity print:pointer-events-none flex-1">
-              <ChevronDown className={`h-5 w-5 transition-transform print:hidden ${chevronClass} ${isOpen ? '' : '-rotate-90'}`} />
-              <div className="flex items-center gap-2 print:gap-1">
-                <SectorBedIcon sectorIcon={typeof displayIcon === 'string' ? displayIcon : info.icon} size="md" />
-                <h2 className={`text-lg font-bold print:text-[10px] uppercase ${titleClass}`}>{displayTitle}</h2>
-              </div>
+            <button className="flex items-center gap-1.5 md:gap-2 hover:opacity-80 transition-opacity print:pointer-events-none flex-1 min-w-0">
+              <ChevronDown className={`h-4 w-4 md:h-5 md:w-5 shrink-0 transition-transform print:hidden ${chevronClass} ${isOpen ? '' : '-rotate-90'}`} />
+              <h2 className={`text-sm md:text-lg font-bold print:text-[10px] uppercase text-left leading-tight truncate md:whitespace-normal md:overflow-visible ${titleClass}`}>
+                <span className="md:hidden print:hidden">{String(displayTitle).replace(/UNIDADE DE TERAPIA INTENSIVA/i, "UTI")}</span>
+                <span className="hidden md:inline print:inline">{displayTitle}</span>
+              </h2>
             </button>
           </CollapsibleTrigger>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
             {patients.length > 0 && (
               <Button
                 variant="outline"
                 size="icon"
                 onClick={() => setAllCardsCollapsed(!allCardsCollapsed)}
-                className={`h-8 w-8 print:hidden ${buttonClass}`}
+                className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden", buttonClass)}
                 title={allCardsCollapsed ? "Expandir todos os pacientes" : "Retrair todos os pacientes"}
               >
                 {allCardsCollapsed ? (
-                  <ChevronsUpDown className="h-3.5 w-3.5" />
+                  <ChevronsUpDown className={SECTION_ICON} />
                 ) : (
-                  <ChevronsDownUp className="h-3.5 w-3.5" />
+                  <ChevronsDownUp className={SECTION_ICON} />
                 )}
               </Button>
             )}
@@ -277,10 +296,10 @@ export function UtiSectorSection({
                 variant="outline"
                 size="icon"
                 onClick={onAddExtraBed}
-                className={`h-8 w-8 print:hidden ${buttonClass}`}
+                className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden", buttonClass)}
                 title="Adicionar leito extra"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className={SECTION_ICON} />
               </Button>
             )}
             {onPrintSector && (
@@ -288,13 +307,17 @@ export function UtiSectorSection({
                 variant="outline"
                 size="icon"
                 onClick={onPrintSector}
+<<<<<<< PASSOMED
                 className="h-8 w-8 print:hidden bg-gradient-gold text-gold-foreground border-0 shadow-gold hover:brightness-110 hover:scale-105 transition-all"
+=======
+                className={cn(SECTION_ICON_BUTTON, "max-md:h-8 max-md:w-8 print:hidden")}
+>>>>>>> HAPMAP
                 title="Imprimir setor"
               >
-                <Printer className="h-3.5 w-3.5" />
+                <Printer className={SECTION_ICON} />
               </Button>
             )}
-            <div className={`flex items-center justify-center h-8 w-8 backdrop-blur-sm rounded-lg border print:h-6 print:w-6 ${counterClass}`}>
+            <div className={`flex items-center justify-center h-9 w-9 backdrop-blur-sm rounded-lg border print:h-6 print:w-6 ${counterClass}`}>
               <p className={`text-base font-bold print:text-[10px] ${titleClass}`}>{patients.length}</p>
             </div>
           </div>
@@ -326,6 +349,7 @@ export function UtiSectorSection({
                 forceCollapsed={allCardsCollapsed}
                 allPatients={allPatients}
                 currentUtiUnit={currentUtiUnit}
+                renderVacantAction={renderVacantAction}
               />
             ))}
           </div>

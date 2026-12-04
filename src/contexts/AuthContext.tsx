@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/app-client";
 import { useNavigate } from "react-router-dom";
 
 type UserRole = "admin" | "medico" | "porta" | "visitante" | "prescritor" | "uti" | "recepcao" | "enfermagem" | "fisioterapia" | null;
@@ -28,44 +28,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<UserStatus>(null);
   const [allowedDepartments, setAllowedDepartments] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const loadedUserIdRef = useRef<string | null>(null);
+  const signInPromiseRef = useRef<ReturnType<typeof supabase.auth.signInWithPassword> | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        // Defer role and departments fetching with setTimeout to avoid deadlock
-        if (session?.user) {
-          setTimeout(() => {
-            fetchUserRoleAndDepartments(session.user.id);
-          }, 0);
-        } else {
-          setRole(null);
-          setStatus(null);
-          setAllowedDepartments([]);
-          setLoading(false);
-        }
-      }
-    );
+    let active = true;
+    let subscription: { unsubscribe: () => void } | null = null;
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        setTimeout(() => {
-          fetchUserRoleAndDepartments(session.user.id);
-        }, 0);
+    const applySession = (nextSession: Session | null) => {
+      if (!active) return;
+
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+
+      if (nextSession?.user) {
+        if (loadedUserIdRef.current !== nextSession.user.id) {
+          loadedUserIdRef.current = nextSession.user.id;
+          void fetchUserRoleAndDepartments(nextSession.user.id);
+        }
       } else {
+        loadedUserIdRef.current = null;
+        setRole(null);
+        setStatus(null);
+        setAllowedDepartments([]);
         setLoading(false);
       }
-    });
+    };
 
-    return () => subscription.unsubscribe();
+    const initializeAuth = async () => {
+      const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
+        (_event, nextSession) => applySession(nextSession)
+      );
+      subscription = authSubscription;
+
+      const { data: { session: existingSession }, error } = await supabase.auth.getSession();
+      if (!active) return;
+
+      if (error) {
+        await supabase.auth.signOut({ scope: "local" });
+        applySession(null);
+        return;
+      }
+
+      applySession(existingSession);
+    };
+
+    void initializeAuth();
+
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
   }, []);
 
   const fetchUserRoleAndDepartments = async (userId: string) => {
@@ -152,18 +166,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (username: string, password: string) => {
     // Converter username para formato de email interno para Supabase
     const internalEmail = `${username.toLowerCase()}@sistema.local`;
-    
-    const { error } = await supabase.auth.signInWithPassword({
-      email: internalEmail,
-      password,
-    });
-    
-    if (!error) {
-      navigate("/");
+
+    // Uma única tentativa evita ampliar o bloqueio por IP quando a rede do
+    // hospital já está próxima do limite de autenticação.
+    if (!signInPromiseRef.current) {
+      signInPromiseRef.current = supabase.auth.signInWithPassword({
+        email: internalEmail,
+        password,
+      });
     }
-    
-    return { error };
+
+    const { data: signInData, error: signInError } = await signInPromiseRef.current.finally(() => {
+      signInPromiseRef.current = null;
+    });
+
+    if (!signInError && signInData.session) {
+      // Aplicação imediata evita depender do tempo do evento assíncrono antes
+      // de a rota protegida ser montada.
+      setSession(signInData.session);
+      setUser(signInData.session.user);
+      loadedUserIdRef.current = signInData.session.user.id;
+      await fetchUserRoleAndDepartments(signInData.session.user.id);
+      return { error: null };
+    }
+
+    let lastError: any = signInError;
+
+    if (
+      (lastError as any)?.status === 429 ||
+      /rate limit/i.test(lastError?.message || "")
+    ) {
+      lastError = {
+        ...lastError,
+        message:
+          "MUITAS TENTATIVAS DE ACESSO NESTA REDE. AGUARDE ALGUNS SEGUNDOS E TENTE NOVAMENTE.",
+      };
+    }
+
+    // Diagnóstico: relógio do computador desajustado faz o navegador
+    // considerar o token sempre expirado e entrar em loop de renovação
+    // (o que gera o rate limit e impede o acesso).
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/health`, {
+        method: "GET",
+        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+      });
+      const serverDate = res.headers.get("date");
+      if (serverDate) {
+        const skewSec = Math.abs(Date.now() - new Date(serverDate).getTime()) / 1000;
+        if (skewSec > 120) {
+          lastError = {
+            ...lastError,
+            message:
+              "O RELÓGIO DESTE COMPUTADOR ESTÁ DESAJUSTADO. CORRIJA A DATA/HORA DO SISTEMA PARA CONSEGUIR ACESSAR.",
+          };
+        }
+      }
+    } catch {
+      /* diagnóstico opcional */
+    }
+
+    return { error: lastError };
   };
+
+
 
   const signUp = async (username: string, password: string, fullName: string, role: "admin" | "medico" | "porta" | "visitante" | "prescritor" | "uti" | "recepcao" | "enfermagem" = "medico") => {
     const redirectUrl = `${window.location.origin}/`;
@@ -190,7 +256,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // Logout local: um timeout ou saída em um computador não pode revogar as
+    // sessões dos demais postos do hospital.
+    await supabase.auth.signOut({ scope: "local" });
     setUser(null);
     setSession(null);
     setRole(null);

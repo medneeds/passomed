@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronDown, ChevronUp, Clock, Calendar, Edit, Trash2, Copy, ArrowRightLeft, Printer, Check, X, GripVertical, MoreVertical, Maximize2, TrendingUp, Heart, Skull, Sparkles, Star, FileText, Pencil, Plus, CheckCircle2, BedDouble, Settings, Zap, AlertCircle, CircleCheck, Activity, Shuffle, FileEdit, AlertTriangle, Utensils, MessageSquare, XCircle, Stethoscope, Scissors, Brain, LayoutList, Crown, UsersRound, Baby, Bone, ArrowUpCircle, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, Clock, Calendar, Edit, Trash2, Copy, ArrowRightLeft, Printer, Check, X, GripVertical, MoreVertical, Maximize2, TrendingUp, Heart, Skull, Sparkles, Star, FileText, Pencil, Plus, CheckCircle2, BedDouble, Settings, Zap, AlertCircle, CircleCheck, Activity, Shuffle, FileEdit, AlertTriangle, Utensils, MessageSquare, XCircle, Stethoscope, Brain, LayoutList, ArrowUpCircle, ShieldAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { EditPatientDialog } from "./EditPatientDialog";
@@ -33,7 +33,7 @@ import { useAgeCalculator } from "@/hooks/useAgeCalculator";
 import { useDepartment } from "@/contexts/DepartmentContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBedAllocationRequests } from "@/hooks/useBedAllocationRequests";
-import { formatAgeDisplay } from "@/utils/ageDisplay";
+import { formatAgeDisplay, getPatientAgeDisplay } from "@/utils/ageDisplay";
 import { differenceInDays, differenceInHours, differenceInMinutes, parseISO, isValid, parse } from "date-fns";
 import { useSectorStayTimer } from "@/hooks/useSectorStayTimer";
 import { usePrivacy, maskName } from "@/contexts/PrivacyContext";
@@ -108,6 +108,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
+import { escapeHtml } from "@/utils/escapeHtml";
 
 // Helper function to format date input as DD/MM/YYYY
 const formatDateInput = (value: string): string => {
@@ -135,6 +137,20 @@ const parseTextArray = (value: string | null): string[] => {
     }
   }
   return value.split('\n').filter(line => line.trim());
+};
+
+const updateClinicalGlassPointer = (event: React.PointerEvent<HTMLElement>) => {
+  if (event.pointerType === "touch") return;
+  const bounds = event.currentTarget.getBoundingClientRect();
+  const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+  const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+  event.currentTarget.style.setProperty("--clinical-glass-x", `${x}%`);
+  event.currentTarget.style.setProperty("--clinical-glass-y", `${y}%`);
+};
+
+const resetClinicalGlassPointer = (event: React.PointerEvent<HTMLElement>) => {
+  event.currentTarget.style.setProperty("--clinical-glass-x", "35%");
+  event.currentTarget.style.setProperty("--clinical-glass-y", "20%");
 };
 
 // Helper to extract index from drag-and-drop ID (format: "prefix-X" or "prefix-sub-X")
@@ -268,17 +284,17 @@ interface PatientCardProps {
 const sectorConfig = {
   red: {
     label: "Sala Vermelha",
-    color: "bg-critical/10 border-critical/30 text-critical-foreground",
+    color: "bg-critical/[0.04] border-critical/20 text-critical-foreground",
     badgeColor: "bg-critical text-critical-foreground hover:bg-critical/90"
   },
   yellow: {
     label: "Observação Amarela",
-    color: "bg-warning/10 border-warning/30 text-warning-foreground",
+    color: "bg-warning/[0.04] border-warning/20 text-warning-foreground",
     badgeColor: "bg-warning text-warning-foreground hover:bg-warning/90"
   },
   blue: {
     label: "Observação Azul",
-    color: "bg-stable/10 border-stable/30 text-stable-foreground",
+    color: "bg-stable/[0.04] border-stable/20 text-stable-foreground",
     badgeColor: "bg-stable text-stable-foreground hover:bg-stable/90"
   },
   outside: {
@@ -321,10 +337,24 @@ const SortablePendencyItem = memo(function SortablePendencyItem({ id, index, pen
   };
 
   const highlightColors = {
-    red: "bg-critical/20 border-critical/50",
-    yellow: "bg-warning/20 border-warning/50",
-    blue: "bg-stable/20 border-stable/50",
-    outside: "bg-muted-foreground/20 border-muted-foreground/50"
+    red: "bg-critical/[0.05] border border-critical/40 hover:bg-critical/10 hover:border-critical/60",
+    yellow: "bg-warning/[0.05] border border-warning/40 hover:bg-warning/10 hover:border-warning/60",
+    blue: "bg-stable/[0.05] border border-stable/40 hover:bg-stable/10 hover:border-stable/60",
+    outside: "bg-muted-foreground/[0.05] border border-muted-foreground/40 hover:bg-muted-foreground/10 hover:border-muted-foreground/60"
+  };
+
+  const sectorHoverColors = {
+    red: "hover:bg-critical/[0.07]",
+    yellow: "hover:bg-warning/[0.07]",
+    blue: "hover:bg-stable/[0.07]",
+    outside: "hover:bg-muted-foreground/[0.07]"
+  };
+
+  const highlightNumberColors = {
+    red: "text-critical",
+    yellow: "text-warning",
+    blue: "text-stable",
+    outside: "text-muted-foreground"
   };
 
   const starColors = {
@@ -340,8 +370,8 @@ const SortablePendencyItem = memo(function SortablePendencyItem({ id, index, pen
       style={style}
       className={cn(
         "text-xs text-foreground leading-tight print:text-[7.5px] print:leading-tight flex items-center gap-2 rounded px-2 -mx-1 py-1.5 group",
-        isDragging ? "bg-accent/50 z-50" : "hover:bg-accent/30",
-        isHighlighted && `${highlightColors[sector]} border shadow-sm`
+        isDragging ? "bg-accent/50 z-50" : sectorHoverColors[sector],
+        isHighlighted && `${highlightColors[sector]} shadow-sm`
       )}
     >
       <div
@@ -351,13 +381,16 @@ const SortablePendencyItem = memo(function SortablePendencyItem({ id, index, pen
       >
         <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
       </div>
-      <span className="font-semibold text-muted-foreground flex-shrink-0">{index + 1}.</span>
+      <span className={cn("font-semibold flex-shrink-0", isHighlighted ? highlightNumberColors[sector] : "text-muted-foreground")}>{index + 1}.</span>
       <span className={cn("flex-1", isHighlighted && "font-bold")}>{pendency}</span>
       <Button
         variant="ghost"
         size="sm"
         onClick={onToggleHighlight}
-        className="h-5 w-5 p-0 print:hidden opacity-0 group-hover:opacity-100 transition-opacity"
+        className={cn(
+          "h-5 w-5 p-0 print:hidden transition-opacity",
+          isHighlighted ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        )}
       >
         <Star className={cn("h-3 w-3", isHighlighted ? starColors[sector] : "text-muted-foreground")} />
       </Button>
@@ -372,6 +405,20 @@ const PSM_CYCLE = [
   { text: 'PSM DESFAVORÁVEL', status: 'desfavoravel' as const, icon: AlertTriangle, color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-950/30' },
   { text: 'IR PARA', status: 'ir_para' as const, icon: ArrowUpCircle, color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-950/30' },
 ];
+
+// Terminologias equivalentes a "AGUARDANDO PSM" (reagem com o mesmo status visual)
+const AGUARDANDO_ALIASES = [
+  'AGUARDANDO PSM',
+  'EM AUDITORIA',
+  'AGUARDANDO AUTORIZAÇÃO',
+  'AGUARDANDO AUTORIZACAO',
+  'EM AUTORIZAÇÃO',
+  'EM AUTORIZACAO',
+  'SOLICITADO PROCEDIMENTO',
+];
+
+const matchesAguardandoStatus = (upper: string) =>
+  AGUARDANDO_ALIASES.some(alias => upper.includes(alias));
 
 // Map internment context to "IR PARA" destination
 const INTERNMENT_TO_DESTINATION: { pattern: string; destination: string }[] = [
@@ -401,14 +448,14 @@ const extractBaseContext = (text: string): string => {
   const upper = text.toUpperCase();
   // Remove PSM status portions including parentheses
   let base = upper
-    .replace(/\s*\(?\s*(AGUARDANDO PSM|PSM FAVOR[AÁ]VEL|PSM DESFAVOR[AÁ]VEL)\s*\)?\s*/g, '')
+    .replace(/\s*\(?\s*(AGUARDANDO PSM|PSM FAVOR[AÁ]VEL|PSM DESFAVOR[AÁ]VEL|EM AUDITORIA|AGUARDANDO AUTORIZA[ÇC][ÃA]O|EM AUTORIZA[ÇC][ÃA]O|SOLICITADO PROCEDIMENTO)\s*\)?\s*/g, '')
     .trim();
   return base;
 };
 
 const isPsmText = (text: string) => {
   const upper = text.toUpperCase();
-  return upper.includes('AGUARDANDO PSM') || 
+  return matchesAguardandoStatus(upper) || 
          upper.includes('PSM FAVORÁVEL') || upper.includes('PSM FAVORAVEL') ||
          upper.includes('PSM DESFAVORÁVEL') || upper.includes('PSM DESFAVORAVEL') ||
          upper.includes('IR PARA');
@@ -419,7 +466,7 @@ const getPsmCycleIndex = (text: string) => {
   if (upper.includes('IR PARA')) return 3;
   if (upper.includes('PSM DESFAVORÁVEL') || upper.includes('PSM DESFAVORAVEL')) return 2;
   if (upper.includes('PSM FAVORÁVEL') || upper.includes('PSM FAVORAVEL')) return 1;
-  if (upper.includes('AGUARDANDO PSM')) return 0;
+  if (matchesAguardandoStatus(upper)) return 0;
   return -1;
 };
 
@@ -470,10 +517,24 @@ const SortablePendencyItemCollapsed = memo(function SortablePendencyItemCollapse
   };
 
   const highlightColors = {
-    red: "bg-critical/20 border-critical/50",
-    yellow: "bg-warning/20 border-warning/50",
-    blue: "bg-stable/20 border-stable/50",
-    outside: "bg-muted-foreground/20 border-muted-foreground/50"
+    red: "bg-critical/[0.05] border border-critical/40 hover:bg-critical/10 hover:border-critical/60",
+    yellow: "bg-warning/[0.05] border border-warning/40 hover:bg-warning/10 hover:border-warning/60",
+    blue: "bg-stable/[0.05] border border-stable/40 hover:bg-stable/10 hover:border-stable/60",
+    outside: "bg-muted-foreground/[0.05] border border-muted-foreground/40 hover:bg-muted-foreground/10 hover:border-muted-foreground/60"
+  };
+
+  const sectorHoverColors = {
+    red: "hover:bg-critical/[0.07]",
+    yellow: "hover:bg-warning/[0.07]",
+    blue: "hover:bg-stable/[0.07]",
+    outside: "hover:bg-muted-foreground/[0.07]"
+  };
+
+  const highlightNumberColors = {
+    red: "text-critical",
+    yellow: "text-warning",
+    blue: "text-stable",
+    outside: "text-muted-foreground"
   };
 
   const starColors = {
@@ -513,7 +574,9 @@ const SortablePendencyItemCollapsed = memo(function SortablePendencyItemCollapse
       newText = pendency;
       for (const psm of PSM_CYCLE) {
         if (psm.status === 'ir_para') continue; // skip IR PARA patterns for in-place replacement
-        const variants = [psm.text, psm.text.replace('Á', 'A').replace('É', 'E')];
+        const variants = psm.status === 'aguardando'
+          ? AGUARDANDO_ALIASES
+          : [psm.text, psm.text.replace('Á', 'A').replace('É', 'E')];
         for (const variant of variants) {
           const idx = upper.indexOf(variant);
           if (idx >= 0) {
@@ -534,8 +597,8 @@ const SortablePendencyItemCollapsed = memo(function SortablePendencyItemCollapse
       style={style}
       className={cn(
         "text-[10px] text-foreground leading-snug uppercase group/item rounded px-1 -mx-1 flex items-start justify-between gap-1 py-0.5",
-        isDragging ? "bg-accent/50 z-50" : "hover:bg-accent/50",
-        isHighlighted && `${highlightColors[sector]} border shadow-sm`
+        isDragging ? "bg-accent/50 z-50" : sectorHoverColors[sector],
+        isHighlighted && `${highlightColors[sector]} shadow-sm`
       )}
     >
       <div
@@ -549,7 +612,7 @@ const SortablePendencyItemCollapsed = memo(function SortablePendencyItemCollapse
         className="break-words flex items-start gap-1 flex-1 cursor-pointer"
         onClick={onEdit}
       >
-        <span className="font-semibold text-muted-foreground flex-shrink-0">{index + 1}.</span>
+        <span className={cn("font-semibold flex-shrink-0", isHighlighted ? highlightNumberColors[sector] : "text-muted-foreground")}>{index + 1}.</span>
         <span className={cn("break-words", isHighlighted && "font-bold")}>
           {pendency}
         </span>
@@ -560,9 +623,9 @@ const SortablePendencyItemCollapsed = memo(function SortablePendencyItemCollapse
             onClick={handleCyclePsm}
             className={cn(
               "inline-flex items-center justify-center size-6 min-w-6 min-h-6 rounded-full border cursor-pointer print:hidden transition-all duration-300",
-              sector === 'red' && "border-critical/40 bg-critical/10 hover:bg-critical/20",
-              sector === 'yellow' && "border-warning/40 bg-warning/10 hover:bg-warning/20",
-              sector === 'blue' && "border-stable/40 bg-stable/10 hover:bg-stable/20",
+              sector === 'red' && "border-critical/25 bg-critical/[0.05] hover:bg-critical/10",
+              sector === 'yellow' && "border-warning/25 bg-warning/[0.05] hover:bg-warning/10",
+              sector === 'blue' && "border-stable/25 bg-stable/[0.05] hover:bg-stable/10",
               sector === 'outside' && "border-muted-foreground/40 bg-muted/50 hover:bg-muted",
               isAnimating && "scale-125 rotate-12"
             )}
@@ -580,9 +643,12 @@ const SortablePendencyItemCollapsed = memo(function SortablePendencyItemCollapse
             e.stopPropagation();
             onToggleHighlight?.();
           }}
-          className="opacity-0 group-hover/item:opacity-100 hover:text-primary print:hidden"
+          className={cn(
+            "hover:text-primary print:hidden transition-opacity",
+            isHighlighted ? "opacity-100" : "opacity-0 group-hover/item:opacity-100"
+          )}
         >
-          <Star className={cn("h-2.5 w-2.5", isHighlighted ? starColors[sector] : "text-muted-foreground")} />
+          <Star className={cn("h-3 w-3", isHighlighted ? starColors[sector] : "text-muted-foreground")} />
         </button>
         <button
           onClick={(e) => {
@@ -630,6 +696,7 @@ interface SortableDiagnosisItemCollapsedProps {
   onGetCid?: (diagnosis: string, index: number) => void;
   loadingCid?: boolean;
   daysCalculation?: string | null;
+  sector: Patient['sector'];
 }
 
 const SortableDiagnosisItemCollapsed = memo(function SortableDiagnosisItemCollapsed({
@@ -649,7 +716,8 @@ const SortableDiagnosisItemCollapsed = memo(function SortableDiagnosisItemCollap
   inputRef,
   onGetCid,
   loadingCid,
-  daysCalculation
+  daysCalculation,
+  sector
 }: SortableDiagnosisItemCollapsedProps) {
   const {
     attributes,
@@ -664,6 +732,13 @@ const SortableDiagnosisItemCollapsed = memo(function SortableDiagnosisItemCollap
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+  };
+
+  const sectorHoverColors = {
+    red: "hover:bg-critical/[0.07]",
+    yellow: "hover:bg-warning/[0.07]",
+    blue: "hover:bg-stable/[0.07]",
+    outside: "hover:bg-muted-foreground/[0.07]"
   };
 
   if (isEditing) {
@@ -725,7 +800,7 @@ const SortableDiagnosisItemCollapsed = memo(function SortableDiagnosisItemCollap
       style={style}
       className={cn(
         "text-[10px] text-foreground leading-snug uppercase group/item rounded px-1 -mx-1 flex items-start justify-between gap-1 py-0.5",
-        isDragging ? "bg-accent/50 z-50" : "hover:bg-accent/50"
+        isDragging ? "bg-accent/50 z-50" : sectorHoverColors[sector]
       )}
     >
       <div
@@ -923,6 +998,34 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
         return sectorColorMap.blue;
     }
   }, [patient.sector, sectorColorMap]);
+
+  const patientDataHover = {
+    red: "hover:bg-critical/[0.07] hover:border-critical/25",
+    yellow: "hover:bg-warning/[0.07] hover:border-warning/25",
+    blue: "hover:bg-stable/[0.07] hover:border-stable/25",
+    outside: "hover:bg-muted-foreground/[0.07] hover:border-muted-foreground/25",
+  }[patient.sector];
+
+  const patientDataDivider = {
+    red: "border-l-critical/25",
+    yellow: "border-l-warning/25",
+    blue: "border-l-stable/25",
+    outside: "border-l-muted-foreground/25",
+  }[patient.sector];
+
+  const patientSectionHover = {
+    red: "clinical-glass-section clinical-glass-critical",
+    yellow: "clinical-glass-section clinical-glass-warning",
+    blue: "clinical-glass-section clinical-glass-stable",
+    outside: "clinical-glass-section clinical-glass-neutral",
+  }[patient.sector];
+
+  const patientCardGlass = {
+    red: "clinical-glass-card clinical-glass-critical",
+    yellow: "clinical-glass-card clinical-glass-warning",
+    blue: "clinical-glass-card clinical-glass-stable",
+    outside: "clinical-glass-card clinical-glass-neutral",
+  }[patient.sector];
 
   useEffect(() => {
     if (editingField && inputRef.current) {
@@ -1437,10 +1540,17 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
   };
 
   const checkboxColor = {
-    red: "border-critical data-[state=checked]:bg-critical data-[state=checked]:border-critical",
-    yellow: "border-warning data-[state=checked]:bg-warning data-[state=checked]:border-warning",
-    blue: "border-stable data-[state=checked]:bg-stable data-[state=checked]:border-stable",
-    outside: "border-muted-foreground data-[state=checked]:bg-muted-foreground data-[state=checked]:border-muted-foreground"
+    red: "!border-critical data-[state=checked]:!bg-critical data-[state=checked]:!border-critical",
+    yellow: "!border-warning data-[state=checked]:!bg-warning data-[state=checked]:!border-warning",
+    blue: "!border-stable data-[state=checked]:!bg-stable data-[state=checked]:!border-stable",
+    outside: "!border-muted-foreground data-[state=checked]:!bg-muted-foreground data-[state=checked]:!border-muted-foreground"
+  }[patient.sector];
+
+  const selectionRingColor = {
+    red: "ring-1 ring-critical/60",
+    yellow: "ring-1 ring-warning/60",
+    blue: "ring-1 ring-stable/60",
+    outside: "ring-1 ring-muted-foreground/60"
   }[patient.sector];
 
   // Allocation Status Bar configuration
@@ -1603,10 +1713,17 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
 
         <Card 
           data-patient-id={patient.id}
+          onPointerMove={updateClinicalGlassPointer}
+          onPointerLeave={resetClinicalGlassPointer}
           className={cn(
-            "overflow-hidden transition-all duration-200 hover:shadow-lg print:shadow-none print:break-inside-avoid print:mb-0 print:w-full", 
+            "overflow-hidden transition-all duration-200 hover:shadow-lg print:shadow-none print:break-inside-avoid print:mb-0 print:w-full [&_li]:transition-colors",
             config.color,
-            isSelected && "ring-2 ring-primary",
+            patientCardGlass,
+            patient.sector === "red" && "[&_li:hover]:bg-critical/[0.07]",
+            patient.sector === "yellow" && "[&_li:hover]:bg-warning/[0.07]",
+            patient.sector === "blue" && "[&_li:hover]:bg-stable/[0.07]",
+            patient.sector === "outside" && "[&_li:hover]:bg-muted-foreground/[0.07]",
+            isSelected && selectionRingColor,
             isDeleting && "animate-[slide-out-left_0.3s_ease-out_forwards]",
             (allocationStatusBarConfig
               || (hasSepsisActive && activeSepsisProtocol?.outcome == null)
@@ -1627,147 +1744,137 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             )}
             <div className="flex-1 flex flex-col gap-3 md:grid md:grid-cols-19 md:gap-1.5 md:items-start">
               {/* Mobile: Leito + Paciente na mesma linha */}
-              <div className="flex items-start gap-3 md:contents">
+              <div className={cn(
+                "flex items-start gap-3 pl-1.5 md:col-span-5 md:grid md:grid-cols-5 md:gap-1.5"
+              )}>
                 {/* Leito - chip alinhado ao slot compacto "Leito disponível" */}
                 <div className="flex flex-col shrink-0 md:col-span-1">
                   <span className="text-xs md:text-[9px] font-medium text-muted-foreground mb-0.5">Leito</span>
-                  {(() => {
-                    const bedChipTokens =
-                      patient.sector === 'red'
-                        ? 'bg-critical/15 border-critical/40 text-critical'
-                        : patient.sector === 'yellow'
-                        ? 'bg-warning/15 border-warning/40 text-warning'
-                        : patient.sector === 'blue'
-                        ? 'bg-stable/15 border-stable/40 text-stable'
-                        : 'bg-muted/60 border-border text-muted-foreground';
-                    return (
-                      <div
-                        className={cn(
-                          'w-fit shrink-0 rounded border px-1.5 py-0.5',
-                          bedChipTokens,
-                        )}
-                      >
-                        <span className="text-xs font-bold tabular-nums leading-none">
-                          {patient.bedNumber}
-                        </span>
-                      </div>
-                    );
-                  })()}
-                  {/* Medical Responsibility Badge - Prominent chip below bed number */}
-                  {(() => {
-                    const respType = localMedicalResponsibility?.type;
-                    const sColor = sectorColorMap[patient.sector] || sectorColorMap.blue;
-                    if (!respType) {
+                  {/* Bed chip + Medical responsibility badge compartilham a largura (w-fit no wrapper, w-full nos filhos) para as bordas ficarem alinhadas */}
+                  <div className="w-fit flex flex-col items-stretch">
+                    {(() => {
+                      const bedChipTokens =
+                        patient.sector === 'red'
+                          ? 'bg-critical/[0.07] border-critical/25 text-critical'
+                          : patient.sector === 'yellow'
+                          ? 'bg-warning/[0.07] border-warning/25 text-warning'
+                          : patient.sector === 'blue'
+                          ? 'bg-stable/[0.07] border-stable/25 text-stable'
+                          : 'bg-muted/60 border-border text-muted-foreground';
+                      return (
+                        <div
+                          className={cn(
+                            'w-full shrink-0 rounded border px-1.5 py-0.5 text-center',
+                            bedChipTokens,
+                          )}
+                        >
+                          <span className="text-xs font-bold tabular-nums leading-none">
+                            {patient.bedNumber}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                    {/* Medical Responsibility Badge - discreto, alinhado ao quadrado do leito */}
+                    {(() => {
+                      const respType = localMedicalResponsibility?.type;
+                      const sColor = sectorColorMap[patient.sector] || sectorColorMap.blue;
+                      if (!respType) {
+                        return (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setMedicalResponsibilityDialogOpen(true); }}
+                            className="inline-flex items-center justify-center rounded border border-dashed border-muted-foreground/25 px-1 py-0.5 text-[9px] font-medium leading-none text-muted-foreground/40 hover:border-muted-foreground/50 hover:text-muted-foreground/70 transition-colors cursor-pointer print:hidden mt-1 w-full"
+                            title="Definir responsabilidade médica"
+                          >
+                            <span>+</span>
+                          </button>
+                        );
+                      }
+
+                      const respConfig: Record<string, { label: string }> = {
+                        porta: { label: 'PRT' },
+                        lider: { label: 'LDR' },
+                        conjunto: { label: 'CONJUNTO' },
+                        obstetra: { label: 'OBS' },
+                        cirurgiao_geral: { label: 'CIR' },
+                        traumatologista: { label: 'ORTOP' },
+                      };
+
+                      const cfg = respConfig[respType] || { label: respType.toUpperCase() };
+
+                      // For "conjunto", render stacked pills separated by "+"
+                      if (respType === 'conjunto' && localMedicalResponsibility?.conjuntoWith?.length) {
+                        const specConfig: Record<string, { label: string }> = {
+                          porta: { label: 'PRT' },
+                          lider: { label: 'LDR' },
+                          obstetra: { label: 'OBS' },
+                          cirurgiao_geral: { label: 'CIR' },
+                          traumatologista: { label: 'ORTOP' },
+                        };
+                        const officeText = localMedicalResponsibility?.officeNumber ? `C${localMedicalResponsibility.officeNumber}` : '';
+
+                        return (
+                          <div
+                            className="flex flex-col items-center gap-0.5 mt-1 cursor-pointer print:hidden w-full"
+                            onClick={(e) => { e.stopPropagation(); setMedicalResponsibilityDialogOpen(true); }}
+                            title="Seguimento Conjunto — Clique para alterar"
+                          >
+                            {localMedicalResponsibility.conjuntoWith.map((specType, idx) => {
+                              const spec = specConfig[specType] || { label: specType.toUpperCase() };
+                              return (
+                                <div key={specType} className="flex flex-col items-center w-full">
+                                  {idx > 0 && (
+                                    <Plus className="h-2.5 w-2.5 my-0" style={{ color: sColor }} strokeWidth={3} />
+                                  )}
+                                  <div
+                                    className="inline-flex flex-col items-center gap-0 rounded border px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition-colors duration-200 w-full"
+                                    style={{
+                                      color: sColor,
+                                      backgroundColor: 'transparent',
+                                      borderColor: `${sColor}40`,
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.borderColor = `${sColor}80`;
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.borderColor = `${sColor}40`;
+                                    }}
+                                  >
+                                    <span className="leading-none">{spec.label}</span>
+                                    {idx === 0 && officeText && <span className="opacity-60 text-[8px] leading-none mt-0.5">{officeText}</span>}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      }
+
+                      const displayText = cfg.label;
+                      const officeText = localMedicalResponsibility?.officeNumber ? `C${localMedicalResponsibility.officeNumber}` : '';
+
                       return (
                         <button
                           onClick={(e) => { e.stopPropagation(); setMedicalResponsibilityDialogOpen(true); }}
-                          className="inline-flex items-center justify-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-medium border border-dashed border-muted-foreground/30 text-muted-foreground/50 hover:border-muted-foreground/60 hover:text-muted-foreground/80 transition-all cursor-pointer print:hidden mt-1 w-fit"
-                          title="Definir responsabilidade médica"
+                          className="inline-flex flex-col items-center gap-0 rounded border px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide leading-none cursor-pointer transition-colors duration-200 print:hidden mt-1 w-full"
+                          style={{
+                            color: sColor,
+                            backgroundColor: 'transparent',
+                            borderColor: `${sColor}40`,
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = `${sColor}80`;
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = `${sColor}40`;
+                          }}
+                          title={`Responsabilidade: ${displayText}${officeText ? ` • ${officeText}` : ''} — Clique para alterar`}
                         >
-                          <Stethoscope className="h-2.5 w-2.5" />
-                          <span>+</span>
+                          <span className="leading-none">{displayText}</span>
+                          {officeText && <span className="opacity-60 text-[8px] leading-none mt-0.5">{officeText}</span>}
                         </button>
                       );
-                    }
-                    
-                    const respConfig: Record<string, { label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }> = {
-                      porta: { label: 'PRT', icon: Stethoscope },
-                      lider: { label: 'LDR', icon: Crown },
-                      conjunto: { label: 'CONJUNTO', icon: UsersRound },
-                      obstetra: { label: 'OBS', icon: Baby },
-                      cirurgiao_geral: { label: 'CIR', icon: Scissors },
-                      traumatologista: { label: 'ORTOP', icon: Bone },
-                    };
-                    
-                    const cfg = respConfig[respType] || { label: respType.toUpperCase(), icon: Stethoscope };
-                    const RespIcon = cfg.icon;
-                    
-                    // For "conjunto", render stacked pills separated by "+"
-                    if (respType === 'conjunto' && localMedicalResponsibility?.conjuntoWith?.length) {
-                      const specConfig: Record<string, { label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }> = {
-                        porta: { label: 'PRT', icon: Stethoscope },
-                        lider: { label: 'LDR', icon: Crown },
-                        obstetra: { label: 'OBS', icon: Baby },
-                        cirurgiao_geral: { label: 'CIR', icon: Scissors },
-                        traumatologista: { label: 'ORTOP', icon: Bone },
-                      };
-                      const officeText = localMedicalResponsibility?.officeNumber ? `C${localMedicalResponsibility.officeNumber}` : '';
-                      
-                      return (
-                        <div 
-                          className="flex flex-col items-center gap-0.5 mt-1 cursor-pointer print:hidden"
-                          onClick={(e) => { e.stopPropagation(); setMedicalResponsibilityDialogOpen(true); }}
-                          title="Seguimento Conjunto — Clique para alterar"
-                        >
-                          {localMedicalResponsibility.conjuntoWith.map((specType, idx) => {
-                            const spec = specConfig[specType] || { label: specType.toUpperCase(), icon: Stethoscope };
-                            const SpecIcon = spec.icon;
-                            return (
-                              <div key={specType} className="flex flex-col items-center">
-                                {idx > 0 && (
-                                  <Plus className="h-2.5 w-2.5 my-0" style={{ color: sColor }} strokeWidth={3} />
-                                )}
-                                <div
-                                  className="inline-flex flex-col items-center gap-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border-2 transition-all duration-200 hover:shadow-md w-fit"
-                                  style={{
-                                    color: sColor,
-                                    backgroundColor: `${sColor}12`,
-                                    borderColor: `${sColor}50`,
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = `${sColor}25`;
-                                    e.currentTarget.style.borderColor = `${sColor}80`;
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = `${sColor}12`;
-                                    e.currentTarget.style.borderColor = `${sColor}50`;
-                                  }}
-                                >
-                                  <div className="flex items-center gap-0.5">
-                                    <SpecIcon className="h-3 w-3" style={{ color: sColor }} />
-                                    <span className="leading-none">{spec.label}</span>
-                                  </div>
-                                  {idx === 0 && officeText && <span className="opacity-70 text-[8px] leading-none">{officeText}</span>}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
-                    }
-                    
-                    let displayText = cfg.label;
-                    const officeText = localMedicalResponsibility?.officeNumber ? `C${localMedicalResponsibility.officeNumber}` : '';
-                    
-                    return (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setMedicalResponsibilityDialogOpen(true); }}
-                        className="inline-flex flex-col items-center gap-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border-2 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-105 print:hidden mt-1 w-fit"
-                        style={{
-                          color: sColor,
-                          backgroundColor: `${sColor}12`,
-                          borderColor: `${sColor}50`,
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = `${sColor}25`;
-                          e.currentTarget.style.borderColor = `${sColor}80`;
-                          e.currentTarget.style.boxShadow = `0 2px 8px ${sColor}30`;
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = `${sColor}12`;
-                          e.currentTarget.style.borderColor = `${sColor}50`;
-                          e.currentTarget.style.boxShadow = 'none';
-                        }}
-                        title={`Responsabilidade: ${displayText}${officeText ? ` • ${officeText}` : ''} — Clique para alterar`}
-                      >
-                        <div className="flex items-center gap-0.5">
-                          <RespIcon className="h-3 w-3" style={{ color: sColor }} />
-                          <span className="leading-none">{displayText}</span>
-                        </div>
-                        {officeText && <span className="opacity-70 text-[8px] leading-none">{officeText}</span>}
-                      </button>
-                    );
-                  })()}
+                    })()}
+                  </div>
                 </div>
 
                 {/* Nome e Idade - mais espaço para nome completo */}
@@ -1854,8 +1961,8 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                               );
                             }
                             
-                            // Check for AGUARDANDO PSM - show clock icon
-                            if (pendenciesText.includes('AGUARDANDO PSM')) {
+                            // Check for AGUARDANDO PSM (e terminologias equivalentes) - show clock icon
+                            if (matchesAguardandoStatus(pendenciesText)) {
                               return (
                                 <div title="Aguardando PSM">
                                   <Clock className="h-4 w-4 text-amber-500 flex-shrink-0" />
@@ -1899,7 +2006,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                            <p 
                             className={cn(
                               "font-semibold text-base md:text-sm text-foreground leading-tight break-words rounded px-1 -mx-1 inline",
-                              canEdit && "cursor-pointer hover:bg-accent/50"
+                              canEdit && cn("cursor-pointer", patientDataHover)
                             )}
                             onClick={() => canEdit && startEditing("name", patient.name)}
                             title={canEdit ? "Clique para editar" : undefined}
@@ -1952,7 +2059,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                         <p 
                           className={cn(
                             "text-sm md:text-[11px] text-muted-foreground mt-0.5 rounded px-1 -mx-1 italic",
-                            canEdit && "cursor-pointer hover:bg-accent/50"
+                            canEdit && cn("cursor-pointer", patientDataHover)
                           )}
                           onClick={() => canEdit && startEditing("age", "")}
                           title={canEdit ? "Clique para adicionar idade" : undefined}
@@ -1963,12 +2070,12 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                         <p
                           className={cn(
                             "text-sm md:text-[11px] text-muted-foreground mt-0.5 rounded px-1 -mx-1",
-                            canEdit && "cursor-pointer hover:bg-accent/50"
+                            canEdit && cn("cursor-pointer", patientDataHover)
                           )}
                           onClick={() => canEdit && startEditing("age", typeof patient.age === 'number' ? patient.age.toString() : patient.age)}
                           title={canEdit ? "Clique para editar idade" : undefined}
                         >
-                          {formatAgeDisplay(patient.age)}
+                          {getPatientAgeDisplay(patient)}
                         </p>
                       )}
 
@@ -2028,7 +2135,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             {isInpatientDepartment(currentDepartment) && (
               <>
                 {/* Bloco Administrativo - Linha 1 */}
-                <div className="w-full md:col-span-12 border-l-2 border-primary/20 pl-3 py-2 bg-muted/5 rounded-r">
+                <div className="w-full md:col-span-12 border-l border-primary/20 pl-3 py-2 bg-muted/5 rounded-r">
                   <div className="flex flex-col gap-3 md:grid md:grid-cols-12 md:gap-2">
                     {/* Setor de Origem */}
                     <div className="flex flex-col md:col-span-4">
@@ -2068,6 +2175,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiOriginSector || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2349,6 +2457,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiAllergies || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2397,7 +2506,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                 </div>
 
                 {/* Bloco Investigação - Linha 2 */}
-                <div className="w-full md:col-span-12 border-l-2 border-muted-foreground/20 pl-3 py-2 bg-muted/10 rounded-r">
+                <div className="w-full md:col-span-12 border-l border-muted-foreground/20 pl-3 py-2 bg-muted/10 rounded-r">
                   <div className="flex flex-col gap-3 md:grid md:grid-cols-12 md:gap-2">
                     {/* Motivo da Admissão */}
                     <div className="flex flex-col md:col-span-2">
@@ -2437,6 +2546,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiAdmissionReason || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2514,6 +2624,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === patient.diagnoses.length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2615,6 +2726,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiCurrentStatus || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2714,6 +2826,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiSpecialties || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2778,7 +2891,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                 </div>
 
                 {/* Bloco Clínico - Linha 3 */}
-                <div className="w-full md:col-span-12 border-l-2 border-accent/30 pl-3 py-2 bg-accent/5 rounded-r">
+                <div className="w-full md:col-span-12 border-l border-accent/30 pl-3 py-2 bg-accent/5 rounded-r">
                   <div className="flex flex-col gap-3 md:grid md:grid-cols-12 md:gap-2">
                     {/* Dispositivos */}
                     <div className="flex flex-col md:col-span-2">
@@ -2818,6 +2931,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiDevices || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -2928,6 +3042,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === patient.relevantExams.length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -3029,6 +3144,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                             onKeyDown={handleKeyDown}
                             inputRef={inputRef}
                             isLast={idx === (patient.utiCulturesAntibiotics || []).length - 1}
+                            sector={patient.sector}
                           />
                         ))}
                       </ol>
@@ -3129,7 +3245,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                     collisionDetection={closestCenter}
                     onDragEnd={handleDragEnd}
                   >
-                    <div className="space-y-0.5 max-h-[200px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
+                    <div className="space-y-0.5 max-h-[200px] overflow-y-auto px-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
                       <SortableContext
                         items={patient.pendencies.map((_, i) => `pendency-${i}`)}
                         strategy={verticalListSortingStrategy}
@@ -3282,8 +3398,13 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             )}
 
             {/* Hipóteses / Diagnósticos - apenas para outros departamentos */}
+<<<<<<< PASSOMED
             {!isInpatientDepartment(currentDepartment) && showField(currentDepartment, "diagnoses") && (
               <div className="flex flex-col md:col-span-3 relative">
+=======
+            {currentDepartment !== "UTI" && (
+              <div className={cn("flex flex-col md:col-span-3 relative border-t md:border-t-0 md:border-l rounded-none md:rounded-r pt-1.5 md:pt-0 px-1.5 -mx-1", patientSectionHover)}>
+>>>>>>> HAPMAP
                 <div className="flex items-center gap-1 mb-0.5">
                   <span className="text-[10px] font-medium text-muted-foreground">Hipóteses / Diagnósticos</span>
               </div>
@@ -3314,7 +3435,8 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                         onKeyDown={handleKeyDown}
                         inputRef={inputRef}
                         isLast={idx === patient.diagnoses.length - 1}
-                      />
+                        sector={patient.sector}
+                          />
                     ))}
                   </ol>
                 </SortableContext>
@@ -3378,8 +3500,13 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             )}
 
             {/* Antecedentes - apenas para outros departamentos */}
+<<<<<<< PASSOMED
             {!isInpatientDepartment(currentDepartment) && showField(currentDepartment, "medicalHistory") && (
               <div className="flex flex-col md:col-span-3 relative">
+=======
+            {currentDepartment !== "UTI" && (
+              <div className={cn("flex flex-col md:col-span-3 relative border-t md:border-t-0 md:border-l rounded-none md:rounded-r pt-1.5 md:pt-0 px-1.5 -mx-1", patientSectionHover)}>
+>>>>>>> HAPMAP
                 <div className="flex items-center gap-1 mb-0.5">
                   <span className="text-[10px] font-medium text-muted-foreground">Antecedentes</span>
               </div>
@@ -3418,7 +3545,8 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                         onKeyDown={handleKeyDown}
                         inputRef={inputRef}
                         isLast={idx === patient.medicalHistory.length - 1}
-                      />
+                        sector={patient.sector}
+                          />
                     ))}
                   </ol>
                 </SortableContext>
@@ -3482,8 +3610,13 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             )}
 
             {/* Exames - apenas para outros departamentos */}
+<<<<<<< PASSOMED
             {!isInpatientDepartment(currentDepartment) && showField(currentDepartment, "relevantExams") && (
               <div className="flex flex-col md:col-span-3 relative">
+=======
+            {currentDepartment !== "UTI" && (
+              <div className={cn("flex flex-col md:col-span-3 relative border-t md:border-t-0 md:border-l rounded-none md:rounded-r pt-1.5 md:pt-0 px-1.5 -mx-1", patientSectionHover)}>
+>>>>>>> HAPMAP
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="text-[10px] font-medium text-muted-foreground">Exames</span>
                 {FEATURE_FLAGS.EXAMINUS_AI_ENABLED && (
@@ -3545,7 +3678,8 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                         onKeyDown={handleKeyDown}
                         inputRef={inputRef}
                         isLast={idx === patient.relevantExams.length - 1}
-                      />
+                        sector={patient.sector}
+                          />
                     ))}
                   </ol>
                 </SortableContext>
@@ -3609,8 +3743,13 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
             )}
 
             {/* Programações / Pendências - apenas para outros departamentos */}
+<<<<<<< PASSOMED
             {!isInpatientDepartment(currentDepartment) && showField(currentDepartment, "pendencies") && (
               <div className="flex flex-col md:col-span-5 relative">
+=======
+            {currentDepartment !== "UTI" && (
+              <div className={cn("flex flex-col md:col-span-5 relative border-t md:border-t-0 md:border-l rounded-none md:rounded-r pt-1.5 md:pt-0 px-1.5 -mx-1", patientSectionHover)}>
+>>>>>>> HAPMAP
                 <div className="flex items-center gap-3 mb-0.5">
                   <span className="text-[10px] font-medium text-muted-foreground">Programações / Pendências</span>
                   
@@ -3630,7 +3769,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                 collisionDetection={closestCenter}
                 onDragEnd={handleDragEnd}
               >
-                <div className="space-y-0.5 max-h-[200px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
+                <div className="space-y-0.5 max-h-[200px] overflow-y-auto px-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
                   <SortableContext
                     items={patient.pendencies.map((_, i) => `pendency-${i}`)}
                     strategy={verticalListSortingStrategy}
@@ -3915,6 +4054,9 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                     )}
 
 
+                    {/* MOVIMENTAÇÕES - somente médicos com CRM (e admin de gestão) */}
+                    {(role === 'medico' || role === 'admin') && (
+                    <>
                     {/* MOVIMENTAÇÕES - Priority Category with Gradient Accent */}
                     <Collapsible className="group">
                       <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-sm font-semibold hover:bg-accent/60 transition-all duration-200 group-data-[state=open]:bg-accent/40">
@@ -3984,10 +4126,13 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                       </CollapsibleContent>
                     </Collapsible>
 
+                    </>
+                    )}
+
                     {/* Elegant Divider */}
                     <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent my-2" />
 
-                    {/* HISTÓRICO DE CONDUTAS */}
+                    {/* HISTÓRICO DE CONDUTAS — funcionalidade oculta (código preservado)
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.stopPropagation();
@@ -3998,6 +4143,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                       <Clock className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                       <span>Histórico de Condutas</span>
                     </DropdownMenuItem>
+                    */}
 
                     {/* IMPRIMIR CASO - Independent Action */}
                     {onPrintPatient && (
@@ -4038,7 +4184,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                       <span>Liberar Dieta</span>
                     </DropdownMenuItem>
 
-                    {/* PROTOCOLOS — menu unificado */}
+                    {/* PROTOCOLOS — menu unificado — funcionalidade oculta (código preservado)
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors cursor-pointer">
                         <ShieldAlert className={cn("h-4 w-4", hasAnyProtocolActive ? "text-orange-500 animate-pulse" : "text-red-600 dark:text-red-400")} />
@@ -4070,6 +4216,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                         </DropdownMenuSubContent>
                       </DropdownMenuPortal>
                     </DropdownMenuSub>
+                    */}
 
 
                     {/* PSM STATUS - Collapsible with three options */}
@@ -4458,51 +4605,43 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
         existingProtocolId={activeChestPainProtocol?.id || null}
       />
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="dark:bg-gray-900 dark:border-gray-700">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="dark:text-white text-lg font-semibold">Confirmar Exclusão</AlertDialogTitle>
-            <AlertDialogDescription className="dark:text-gray-300 text-base">
-              Tem certeza que deseja excluir o leito <strong className="dark:text-white font-bold">{patient.bedNumber}</strong> do paciente <strong className="dark:text-white font-bold">{patient.name}</strong>?
-              <br />
-              <span className="dark:text-red-400 text-destructive font-medium mt-2 inline-block">Esta ação não poderá ser desfeita.</span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700">Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (onDelete) {
-                  const deletedPatient = { ...patient };
-                  setIsDeleting(true);
-                  
-                  // Wait for animation to complete before actually deleting
-                  setTimeout(() => {
-                    onDelete(patient.id);
-                    toastHook({
-                      title: "Paciente excluído",
-                      description: `Leito ${patient.bedNumber} - ${patient.name} foi removido.`,
-                      action: onUndelete ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onUndelete(deletedPatient)}
-                          className="ml-auto"
-                        >
-                          Desfazer
-                        </Button>
-                      ) : undefined,
-                    });
-                  }, 300);
-                }
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 dark:bg-red-600 dark:text-white dark:hover:bg-red-700 font-semibold shadow-lg"
-            >
-              Excluir
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <PasswordConfirmDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        title="Excluir paciente permanentemente"
+        confirmLabel="Excluir definitivamente"
+        description={
+          <>
+            Você está prestes a excluir o leito{" "}
+            <strong className="dark:text-white font-bold">{patient.bedNumber}</strong> do paciente{" "}
+            <strong className="dark:text-white font-bold">{patient.name}</strong>.
+          </>
+        }
+        onConfirmed={async () => {
+          if (onDelete) {
+            const deletedPatient = { ...patient };
+            setIsDeleting(true);
+            setTimeout(() => {
+              onDelete(patient.id);
+              toastHook({
+                title: "Paciente excluído",
+                description: `Leito ${patient.bedNumber} - ${patient.name} foi removido.`,
+                action: onUndelete ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onUndelete(deletedPatient)}
+                    className="ml-auto"
+                  >
+                    Desfazer
+                  </Button>
+                ) : undefined,
+              });
+            }, 300);
+          }
+        }}
+      />
+
 
 
       {/* Dialog expandido para Hipóteses / Diagnósticos */}
@@ -4523,7 +4662,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                   </span>
                   <span className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                    {formatAgeDisplay(patient.age)}
+                    {getPatientAgeDisplay(patient)}
                   </span>
                   <span className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
@@ -4678,7 +4817,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                   </span>
                   <span className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                    {formatAgeDisplay(patient.age)}
+                    {getPatientAgeDisplay(patient)}
                   </span>
                   <span className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
@@ -4833,7 +4972,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                   </span>
                   <span className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                    {formatAgeDisplay(patient.age)}
+                    {getPatientAgeDisplay(patient)}
                   </span>
                   <span className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
@@ -4988,7 +5127,7 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                   </span>
                   <span className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                    {formatAgeDisplay(patient.age)}
+                    {getPatientAgeDisplay(patient)}
                   </span>
                   <span className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
@@ -5425,12 +5564,12 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
                   const now = new Date();
                   const dateStr = now.toLocaleDateString('pt-BR');
                   const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                  const escapedContent = reportText.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+                  const escapedContent = escapeHtml(reportText).replace(/\n/g, '<br/>');
 
                   const printWindow = window.open('', '_blank');
                   if (!printWindow) return;
                   printWindow.document.write(`<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Relatório - ${patient.name}</title>
+<html><head><meta charset="utf-8"><title>Relatório - ${escapeHtml(patient.name)}</title>
 <style>
   @page { size: A4 portrait; margin: 18mm 15mm 15mm 15mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -5496,10 +5635,10 @@ export function PatientCard({ patient, onUpdate, onDelete, onUndelete, selection
   <div class="header"><div class="logo-main"><img src="${networkLogoUrl}" alt="PassoMed" /></div></div>
   <div class="title-bar"><h1>Relatório Médico</h1><span class="hospital-name">${whitelabel.institution.hospitalName}</span></div>
   <div class="patient-strip">
-    <div class="field"><span class="field-label">Paciente</span><span class="field-value">${patient.name}</span></div>
+    <div class="field"><span class="field-label">Paciente</span><span class="field-value">${escapeHtml(patient.name)}</span></div>
     <div class="divider"></div>
-    ${patient.age ? `<div class="field"><span class="field-label">Idade</span><span class="field-value">${patient.age}</span></div><div class="divider"></div>` : ''}
-    <div class="field"><span class="field-label">Leito</span><span class="field-value">${patient.bedNumber}</span></div>
+    ${patient.age ? `<div class="field"><span class="field-label">Idade</span><span class="field-value">${escapeHtml(patient.age)}</span></div><div class="divider"></div>` : ''}
+    <div class="field"><span class="field-label">Leito</span><span class="field-value">${escapeHtml(patient.bedNumber)}</span></div>
     <div class="divider"></div>
     <div class="field"><span class="field-label">Setor</span><span class="field-value">${patient.sector === 'red' ? 'Vermelho' : patient.sector === 'yellow' ? 'Amarelo' : patient.sector === 'blue' ? 'Azul' : patient.sector}</span></div>
     <div class="divider"></div>
