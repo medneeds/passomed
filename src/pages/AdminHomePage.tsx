@@ -63,9 +63,9 @@ function AdminLogin() {
       </header>
       <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-16 sm:px-8">
         <p className="text-center text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-[#d9b84a]">Painel administrativo</p>
-        <h1 className="mt-4 text-center font-landing-display text-[2.1rem] leading-[1.1] tracking-tight sm:text-5xl">Acesso da coordenação</h1>
+        <h1 className="mt-4 text-center font-landing-display text-[2.1rem] leading-[1.1] tracking-tight sm:text-5xl">Acesso da gestão</h1>
         <p className="mx-auto mt-4 max-w-sm text-center text-sm leading-relaxed text-white/60">
-          Implantação de instituições, setores, leitos e equipes.
+          Gestão da empresa: instituições, setores, leitos e equipes.
         </p>
         <form onSubmit={submit} className={`mt-9 rounded-2xl p-5 sm:p-6 ${glass}`}>
           <label htmlFor="admin-user" className="block text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-white/55">Usuário</label>
@@ -80,7 +80,7 @@ function AdminLogin() {
               spellCheck={false}
               required
               placeholder="nome.sobrenome"
-              className="w-full bg-transparent py-3.5 text-base text-white placeholder:text-white/35 focus:outline-none"
+              className="w-full bg-transparent py-3.5 text-base text-white placeholder:text-white/35 focus:outline-none autofill-navy"
             />
           </div>
           <label htmlFor="admin-pass" className="mt-4 block text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-white/55">Senha</label>
@@ -94,7 +94,7 @@ function AdminLogin() {
               autoComplete="current-password"
               required
               placeholder="Sua senha"
-              className="w-full bg-transparent py-3.5 text-base text-white placeholder:text-white/35 focus:outline-none"
+              className="w-full bg-transparent py-3.5 text-base text-white placeholder:text-white/35 focus:outline-none autofill-navy"
             />
           </div>
           <p role="status" className="mt-2 min-h-[1.25rem] text-xs text-[#ffb4a8]">{error}</p>
@@ -112,7 +112,7 @@ function AdminLogin() {
       <footer className="relative z-10 pb-6 text-center text-[0.7rem] text-white/40">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-          Área restrita à operação da plataforma
+          Área restrita à gestão do PassoMed
         </span>
       </footer>
     </div>

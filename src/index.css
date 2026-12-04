@@ -1122,3 +1122,21 @@ input:-webkit-autofill:active {
 .duration-1500 {
   transition-duration: 1500ms;
 }
+
+/* Campos sobre fundo azul-marinho: o preenchimento automático do navegador
+   pinta o campo de branco/amarelo; mantém o campo transparente e o texto claro. */
+.autofill-navy:-webkit-autofill,
+.autofill-navy:-webkit-autofill:hover,
+.autofill-navy:-webkit-autofill:focus,
+.autofill-navy:-webkit-autofill:active {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset;
+  box-shadow: 0 0 0 1000px transparent inset;
+  transition: background-color 99999s ease-in-out 0s;
+  background-clip: text;
+}
+.autofill-navy:autofill {
+  background-color: transparent !important;
+  color: #ffffff;
+}

@@ -155,7 +155,7 @@ export default function UnitSelectPage() {
                 aria-label="Buscar unidade"
                 autoComplete="off"
                 spellCheck={false}
-                className="h-14 w-full bg-transparent text-base text-white placeholder:text-white/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="h-14 w-full bg-transparent text-base text-white placeholder:text-white/40 focus:outline-none [&::-webkit-search-cancel-button]:hidden autofill-navy"
               />
             </div>
 
@@ -240,7 +240,7 @@ export default function UnitSelectPage() {
                   disabled={lockedFor > 0}
                   aria-invalid={!!error}
                   aria-describedby="unit-code-help"
-                  className="w-full bg-transparent py-3.5 text-base tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-white/35 focus:outline-none disabled:opacity-50"
+                  className="w-full bg-transparent py-3.5 text-base tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-white/35 focus:outline-none disabled:opacity-50 autofill-navy"
                   placeholder="Digite o código"
                 />
               </div>
