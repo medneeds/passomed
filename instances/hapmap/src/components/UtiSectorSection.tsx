@@ -245,8 +245,8 @@ export function UtiSectorSection({
   // Drag-and-drop for beds removed - beds are fixed, vacancy toggle used instead
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-2 print:space-y-0.5 print:break-inside-avoid">
-      <div className={`${headerClass} rounded-xl p-1.5 md:p-2 border border-border/50 shadow-md print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[44px] md:min-h-[48px] print:h-auto flex items-center`}>
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className={`sector-tone ${sector === "yellow" ? "clinical-glass-warning" : sector === "red" ? "clinical-glass-critical" : "clinical-glass-stable"} space-y-2 print:space-y-0.5 print:break-inside-avoid`}>
+      <div className={`${headerClass} clinical-glass-bar rounded-xl p-1.5 md:p-2 border border-border/50 shadow-md print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[44px] md:min-h-[48px] print:h-auto flex items-center`}>
         <div className="flex items-center justify-between w-full gap-2 md:gap-3">
           {selectionMode && patients.length > 0 && (
             <div className="flex items-center print:hidden" onClick={(e) => e.stopPropagation()}>
@@ -327,7 +327,7 @@ export function UtiSectorSection({
             onAddBed={onAddExtraBed}
           />
         ) : mapView === "grid" ? (
-          <BedGrid patients={displayPatients} tone={sector === "yellow" ? "yellow" : "blue"} />
+          <BedGrid patients={displayPatients} />
         ) : (
           <div className="space-y-2">
             {displayPatients.map((patient) => (

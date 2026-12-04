@@ -104,7 +104,7 @@ export function EmptyBedSlot({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-7 px-2 text-xs gap-1.5 opacity-80 hover:opacity-100",
+              "sector-tone-action h-7 px-2 text-xs gap-1.5 opacity-80 hover:opacity-100",
               tokens.accent,
               tokens.ring,
             )}

@@ -153,6 +153,9 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
   );
 }
 
+/** Cor do setor para tudo que está dentro da seção (barra, leitos, botões, grade). */
+const SECTOR_TONE_CLASS: Record<string, string> = { red: "clinical-glass-critical", yellow: "clinical-glass-warning", blue: "clinical-glass-stable" };
+
 export function SectorSection({
   sector, 
   patients, 
@@ -269,7 +272,7 @@ export function SectorSection({
   );
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-3 mb-4 print:space-y-0.5 print:mb-1 print:break-inside-avoid">
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className={`sector-tone ${SECTOR_TONE_CLASS[sector] ?? "clinical-glass-neutral"} space-y-3 mb-4 print:space-y-0.5 print:mb-1 print:break-inside-avoid`}>
       <div className={`${info.gradientClass} clinical-glass-bar rounded-lg p-1.5 md:p-2 border border-border/40 shadow-sm print:p-1 print:mb-0.5 print:rounded-md transition-all duration-200 min-h-[44px] md:min-h-[48px] print:h-auto flex flex-col`}>
         <div className="flex items-center justify-between w-full gap-2 md:gap-3">
           {selectionMode && patients.length > 0 && (
@@ -349,7 +352,7 @@ export function SectorSection({
             onAddBed={onAddExtraBed}
           />
         ) : mapView === "grid" ? (
-          <BedGrid patients={sortedPatients} tone={sector === "red" || sector === "yellow" || sector === "blue" ? sector : "neutral"} />
+          <BedGrid patients={sortedPatients} />
         ) : (
           <>
             {isFixedBedSector ? (
