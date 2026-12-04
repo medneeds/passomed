@@ -18,7 +18,7 @@ import { MainLayout } from "@/components/MainLayout";
 import { ShiftReminderDialog } from "@/components/ShiftReminderDialog";
 import { Patient, PatientCategory } from "@/types/patient";
 import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, GraduationCap, ChevronsDownUp, ChevronsUpDown, LayoutGrid } from "lucide-react";
-import { setMapView, useMapView } from "@/lib/mapView";
+import { setBedFilter, setMapView, useBedFilter, useMapView } from "@/lib/mapView";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { GlobalSearchDialog } from "@/components/GlobalSearchDialog";
@@ -184,6 +184,7 @@ const Index = () => {
   // Use department context
   const { currentDepartment, setCurrentDepartment } = useDepartment();
   const mapView = useMapView();
+  const bedFilter = useBedFilter();
   
   // Use real database patients filtered by department
   const { patients: dbPatients, isLoading: patientsLoading, updatePatient: dbUpdatePatient, createPatient: dbCreatePatient, deletePatient: dbDeletePatient, reorderPatients: dbReorderPatients, refetch } = usePatients(currentDepartment);
@@ -389,6 +390,8 @@ const Index = () => {
   const outsidePatients = filterPatients(patients.filter((p) => p.sector === "outside"));
 
   const totalPatients = patients.length;
+  const occupiedBeds = patients.filter((p) => !p.isVacant).length;
+  const vacantBeds = totalPatients - occupiedBeds;
   const criticalPatients = redPatients.length;
 
   const buildPatientStateAfterMove = (patient: Patient, sector: Patient['sector'], bedNumber: string, displayOrder?: number): Patient => ({
@@ -1357,15 +1360,21 @@ const Index = () => {
                       {/* Separator */}
                       <div className="h-6 w-px bg-sidebar-border print:hidden hidden lg:block" />
 
-                      {/* Patient count + User info */}
-                      <div className="hidden lg:flex items-center gap-2 bg-sidebar-accent/60 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-sidebar-border">
-                        <div className="flex items-center justify-center w-7 h-7 rounded-md bg-sidebar-accent border border-sidebar-border">
-                          <Users className="h-4 w-4 text-sidebar-foreground" />
-                        </div>
-                        <div className="flex flex-col justify-center">
-                          <p className="text-[8px] text-muted-foreground uppercase leading-none tracking-wide font-medium">Total</p>
-                          <p className="text-base font-bold text-sidebar-foreground leading-tight">{totalPatients}</p>
-                        </div>
+                      {/* Filtro de leitos: todos, ocupados ou livres (com a contagem) */}
+                      <div className="hidden lg:flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-0.5 print:hidden" role="group" aria-label="Filtrar leitos">
+                        {([["all", "Total", totalPatients], ["occupied", "Ocupados", occupiedBeds], ["vacant", "Livres", vacantBeds]] as const).map(([mode, label, count]) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setBedFilter(mode)}
+                            aria-pressed={bedFilter === mode}
+                            title={mode === "all" ? "Mostrar todos os leitos" : `Mostrar só os leitos ${label.toLowerCase()}`}
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 transition-all duration-200 ${bedFilter === mode ? "bg-background text-foreground shadow-sm" : "text-sidebar-foreground/60 hover:text-sidebar-foreground"}`}
+                          >
+                            <span className="text-[10px] font-semibold uppercase tracking-wide">{label}</span>
+                            <span className="text-sm font-bold tabular-nums leading-none">{count}</span>
+                          </button>
+                        ))}
                       </div>
 
                       </TooltipProvider>

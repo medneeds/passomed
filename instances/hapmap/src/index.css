@@ -1603,3 +1603,29 @@ input:-webkit-autofill:active {
 .bed-tile-vacant { background: hsl(var(--tone) / 0.03); box-shadow: none; border-color: hsl(var(--tone) / 0.3); }
 .bed-tile-vacant:hover { background: hsl(var(--tone) / 0.08); }
 .bed-grid-focus { outline-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6); }
+
+/* Filtro do mapa (cabeçalho): só ocupados ou só livres. */
+html[data-bed-filter="occupied"] :is(.bed-row-vacant, .bed-tile-vacant) { display: none !important; }
+html[data-bed-filter="vacant"] :is(.bed-row-occupied, .bed-tile-occupied) { display: none !important; }
+@media print { html[data-bed-filter] :is(.bed-row-vacant, .bed-row-occupied) { display: revert !important; } }
+
+/* Divisória das colunas do cartão: fio vertical de ponta a ponta, na cor do setor, que some nas extremidades. */
+@media (min-width: 768px) {
+  .card-col + .card-col::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.38) 14%,
+      hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.38) 86%,
+      transparent 100%
+    );
+  }
+}
+@media print { .card-col + .card-col::before { background: hsl(0 0% 0% / 0.25); } }

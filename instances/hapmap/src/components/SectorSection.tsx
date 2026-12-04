@@ -116,7 +116,7 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} className="flex items-center gap-1 md:gap-2">
+    <div ref={setNodeRef} style={style} {...attributes} className={`${patient.isVacant ? "bed-row-vacant" : "bed-row-occupied"} flex items-center gap-1 md:gap-2`}>
       {selectionMode && (
         <Checkbox
           checked={isSelected}

@@ -35,7 +35,7 @@ function BedTile({ patient }: { patient: Patient }) {
       type="button"
       onClick={() => openPatientInList(patient.id)}
       title={`${patient.name || "Paciente"} — abrir cartão completo`}
-      className="bed-tile group relative flex aspect-[5/4] min-h-[7.5rem] flex-col overflow-hidden rounded-2xl border p-3 text-left transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-none"
+      className="bed-tile bed-tile-occupied group relative flex aspect-[5/4] min-h-[7.5rem] flex-col overflow-hidden rounded-2xl border p-3 text-left transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-none"
     >
       <span className="bed-tile-bar absolute inset-y-3 left-0 w-[3px] rounded-r-full" aria-hidden />
       <span className="relative flex items-start justify-between gap-2">

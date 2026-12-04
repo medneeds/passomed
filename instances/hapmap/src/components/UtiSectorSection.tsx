@@ -108,7 +108,7 @@ function UtiRow(props: UtiRowProps) {
 
   return (
     <div 
-      className="flex items-center gap-1 md:gap-2"
+      className={`${props.patient.isVacant ? "bed-row-vacant" : "bed-row-occupied"} flex items-center gap-1 md:gap-2`}
       data-patient-id={props.patient.id}
     >
       {props.selectionMode && (
