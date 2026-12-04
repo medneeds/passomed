@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { parseBirthDate } from "@/utils/calculateDetailedAge";
 import { Patient } from "@/types/patient";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { getPatientAgeDisplay } from "@/utils/ageDisplay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,6 +50,22 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
   const [doctorName, setDoctorName] = useState("");
   const [crm, setCrm] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+
+  // Médico responsável: o mesmo guardado em "Documentos e solicitações" ou, na falta, o do cadastro do usuário.
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!isOpen || !user) return;
+    let active = true;
+    (async () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`hapmap.requester.${user.id}`) || "null");
+        if (saved?.name) { setDoctorName(saved.name); setCrm(saved.crm || ""); return; }
+      } catch { /* segue para o cadastro */ }
+      const { data } = await supabase.from("profiles").select("full_name, crm").eq("id", user.id).maybeSingle();
+      if (active && data) { setDoctorName((d) => d || data.full_name || ""); setCrm((c) => c || data.crm || ""); }
+    })();
+    return () => { active = false; };
+  }, [isOpen, user]);
 
   // DN vem do cadastro do paciente ao abrir (e acompanha mudanças feitas no cartão).
   useEffect(() => {
@@ -136,30 +149,39 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="pb-4 border-b">
-          <DialogTitle className="flex items-center gap-3 text-xl">
-            <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
-              <Utensils className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div>
-              <span>Autorização de Dieta</span>
-              <p className="text-sm font-normal text-muted-foreground mt-0.5">
-                {patient.name ? `${patient.name} • Leito ${patient.bedNumber}` : "Solicitação avulsa · nome e leito preenchidos à mão"}
-              </p>
-            </div>
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Formulário para autorização de dieta do paciente
-          </DialogDescription>
-        </DialogHeader>
+    <Sheet open={isOpen} onOpenChange={(o) => { if (!o) handleClose(); }}>
+      <SheetContent
+        side="right"
+        className="side-flow flex w-[min(30rem,96vw)] flex-col gap-0 border-l border-[hsl(var(--mv-tone)/0.25)] p-0 shadow-2xl sm:max-w-none"
+        style={{ ["--mv-tone" as string]: ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[patient.sector] || "var(--primary)", ["--clinical-glass-tone" as string]: "var(--mv-tone)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <SheetHeader className="space-y-1 border-b border-border/50 px-5 py-4 text-left">
+          <SheetTitle className="flex items-center gap-2 text-base">
+            <Utensils className="h-4 w-4 text-[hsl(var(--mv-tone))]" />
+            Autorização de dieta
+          </SheetTitle>
+          <SheetDescription className="text-xs">
+            {patient.name ? (
+              <>
+                <span className="font-bold text-[hsl(var(--mv-tone))]">{patient.bedNumber}</span> · {patient.name}
+                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                  {getPatientAgeDisplay(patient) && <span>Idade: <strong className="font-semibold text-foreground">{getPatientAgeDisplay(patient)}</strong></span>}
+                  {patient.birthDate && <span>DN: <strong className="font-semibold text-foreground">{patient.birthDate}</strong></span>}
+                  {patient.attendanceNumber && <span>Atend.: <strong className="font-semibold text-foreground">{patient.attendanceNumber}</strong></span>}
+                  {patient.medicalRecordNumber && <span>Pront.: <strong className="font-semibold text-foreground">{patient.medicalRecordNumber}</strong></span>}
+                </span>
+              </>
+            ) : "Solicitação avulsa · nome e leito preenchidos à mão"}
+          </SheetDescription>
+        </SheetHeader>
 
+        <div className="notes-scroll flex-1 overflow-y-auto px-5">
         <div className="space-y-6 py-4">
           {/* Seção 1: Via da Dieta */}
-          <div className="space-y-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="space-y-3 pb-5 border-b border-border/50 last:border-b-0">
             <Label className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">1</span>
+              <span className="w-6 h-6 rounded-full bg-[hsl(var(--mv-tone)/0.08)]0 text-white flex items-center justify-center text-xs font-bold">1</span>
               Via da Dieta
             </Label>
             <RadioGroup
@@ -171,13 +193,13 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
                 className={cn(
                   "flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all flex-1",
                   dietRoute === "oral" 
-                    ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20" 
+                    ? "border-[hsl(var(--mv-tone))] bg-[hsl(var(--mv-tone)/0.08)] " 
                     : "border-slate-200 dark:border-slate-600 hover:border-slate-300"
                 )}
               >
                 <RadioGroupItem value="oral" id="oral" className="sr-only" />
-                <Apple className={cn("h-5 w-5", dietRoute === "oral" ? "text-emerald-600" : "text-slate-400")} />
-                <span className={cn("font-medium", dietRoute === "oral" ? "text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-300")}>
+                <Apple className={cn("h-5 w-5", dietRoute === "oral" ? "text-[hsl(var(--mv-tone))]" : "text-slate-400")} />
+                <span className={cn("font-medium", dietRoute === "oral" ? "text-[hsl(var(--mv-tone))] " : "text-slate-600 dark:text-slate-300")}>
                   Oral
                 </span>
               </label>
@@ -185,13 +207,13 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
                 className={cn(
                   "flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-all flex-1",
                   dietRoute === "enteral" 
-                    ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20" 
+                    ? "border-[hsl(var(--mv-tone))] bg-[hsl(var(--mv-tone)/0.08)] " 
                     : "border-slate-200 dark:border-slate-600 hover:border-slate-300"
                 )}
               >
                 <RadioGroupItem value="enteral" id="enteral" className="sr-only" />
                 <Heart className={cn("h-5 w-5", dietRoute === "enteral" ? "text-blue-600" : "text-slate-400")} />
-                <span className={cn("font-medium", dietRoute === "enteral" ? "text-blue-700 dark:text-blue-400" : "text-slate-600 dark:text-slate-300")}>
+                <span className={cn("font-medium", dietRoute === "enteral" ? "text-blue-700 " : "text-slate-600 dark:text-slate-300")}>
                   Enteral
                 </span>
               </label>
@@ -199,9 +221,9 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
           </div>
 
           {/* Seção 2: Tipo de Dieta */}
-          <div className="space-y-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="space-y-3 pb-5 border-b border-border/50 last:border-b-0">
             <Label className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">2</span>
+              <span className="w-6 h-6 rounded-full bg-[hsl(var(--mv-tone)/0.08)]0 text-white flex items-center justify-center text-xs font-bold">2</span>
               Tipo de Dieta
             </Label>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -214,8 +236,8 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
                   className={cn(
                     "h-10 px-4 text-sm font-medium transition-all",
                     selectedDietType === type 
-                      ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md" 
-                      : "hover:border-emerald-300 hover:text-emerald-700"
+                      ? "bg-[hsl(var(--mv-tone))] text-white hover:bg-[hsl(var(--mv-tone))] hover:brightness-110 text-white shadow-md" 
+                      : "hover:border-[hsl(var(--mv-tone)/0.5)] hover:text-[hsl(var(--mv-tone))]"
                   )}
                   onClick={() => setSelectedDietType(selectedDietType === type ? "" : type)}
                 >
@@ -232,9 +254,9 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
           </div>
 
           {/* Seção 3: Restrições/Comorbidades */}
-          <div className="space-y-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="space-y-3 pb-5 border-b border-border/50 last:border-b-0">
             <Label className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">3</span>
+              <span className="w-6 h-6 rounded-full bg-[hsl(var(--mv-tone)/0.08)]0 text-white flex items-center justify-center text-xs font-bold">3</span>
               Restrições / Comorbidades
             </Label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
@@ -244,7 +266,7 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
                   className={cn(
                     "flex items-center gap-2 p-3 rounded-lg border cursor-pointer transition-all",
                     selectedRestrictions.includes(restriction.id)
-                      ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20"
+                      ? "border-[hsl(var(--mv-tone))] bg-[hsl(var(--mv-tone)/0.08)] "
                       : "border-slate-200 dark:border-slate-600 hover:border-slate-300"
                   )}
                 >
@@ -257,7 +279,7 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
                   <div className={cn(
                     "w-4 h-4 rounded border-2 flex items-center justify-center",
                     selectedRestrictions.includes(restriction.id)
-                      ? "bg-amber-500 border-amber-500"
+                      ? "bg-[hsl(var(--mv-tone)/0.08)]0 border-[hsl(var(--mv-tone))]"
                       : "border-slate-300 dark:border-slate-500"
                   )}>
                     {selectedRestrictions.includes(restriction.id) && (
@@ -269,7 +291,7 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
                   <div className="flex flex-col">
                     <span className={cn(
                       "text-sm font-medium",
-                      selectedRestrictions.includes(restriction.id) ? "text-amber-700 dark:text-amber-400" : "text-slate-700 dark:text-slate-300"
+                      selectedRestrictions.includes(restriction.id) ? "text-[hsl(var(--mv-tone))] " : "text-slate-700 dark:text-slate-300"
                     )}>
                       {restriction.label}
                     </span>
@@ -289,9 +311,9 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
           </div>
 
           {/* Seção 4: Dados do Paciente */}
-          <div className="space-y-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="space-y-3 pb-5 border-b border-border/50 last:border-b-0">
             <Label className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">4</span>
+              <span className="w-6 h-6 rounded-full bg-[hsl(var(--mv-tone)/0.08)]0 text-white flex items-center justify-center text-xs font-bold">4</span>
               Data de Nascimento
             </Label>
             <Input
@@ -305,9 +327,9 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
           </div>
 
           {/* Seção 5: Médico Responsável */}
-          <div className="space-y-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="space-y-3 pb-5 border-b border-border/50 last:border-b-0">
             <Label className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">5</span>
+              <span className="w-6 h-6 rounded-full bg-[hsl(var(--mv-tone)/0.08)]0 text-white flex items-center justify-center text-xs font-bold">5</span>
               Médico Responsável
             </Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -333,8 +355,10 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
           </div>
         </div>
 
+        </div>
+
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-4 border-t">
+        <div className="flex items-center justify-between border-t border-border/50 px-5 py-3">
           <Button variant="ghost" onClick={handleClose} className="text-slate-600">
             Cancelar
           </Button>
@@ -351,14 +375,14 @@ export function DietReleaseDialog({ isOpen, onClose, patient, onBirthDateChange 
             <Button
               onClick={handlePrint}
               disabled={!isFormValid}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-700"
+              className="gap-2 bg-[hsl(var(--mv-tone))] text-white hover:bg-[hsl(var(--mv-tone))] hover:brightness-110"
             >
               <Printer className="h-4 w-4" />
               Gerar Documento
             </Button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
