@@ -1,4 +1,5 @@
 import { Patient } from "@/types/patient";
+import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Edit, ChevronDown, ChevronRight, MoreVertical, Check, X, Plus, GripVertical, Trash2, AlertTriangle, Stethoscope, ClipboardList, Clock, FileText, FolderOpen, Pill, Activity, Heart, User, Star, Printer, TrendingUp, Skull, ArrowRightLeft, ArrowLeftRight, BedDouble, DoorOpen, UserPlus, FileEdit, FlaskConical, Info, Droplet } from "lucide-react";
@@ -864,21 +865,12 @@ export function UtiPatientCard({
                 </div>
               </div>
 
-              {/* 📝 HISTÓRIA - Admission history */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-500 uppercase tracking-wider">HISTÓRIA ADMISSIONAL</span>
-                </div>
-                <div className="bg-muted/30 border border-border/30 rounded-md p-2">
-                  <InlineEditableTextarea
-                    value={patient.admissionHistory || ""}
-                    onUpdate={(v) => handleUpdateField("admissionHistory", v)}
-                    placeholder="HISTÓRIA ADMISSIONAL / ANAMNESE..."
-                    colorVariant={colorVariant}
-                  />
-                </div>
-              </div>
+              {/* Notas clínicas (substituem o campo único de história admissional) */}
+              <ClinicalNotesPanel
+                patientId={patient.id}
+                isVacant={!!patient.isVacant}
+                legacyAdmission={patient.admissionHistory}
+              />
 
               {/* 📁 ADMINISTRATIVO */}
               <div className="space-y-2">

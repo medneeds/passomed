@@ -1,4 +1,5 @@
 import { isMobileViewport } from "@/hooks/use-mobile";
+import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Patient } from "@/types/patient";
@@ -883,20 +884,13 @@ export function EmergencyPatientCard({
           {/* Área expandida: história admissional + administrativo */}
           <CollapsibleContent className={COLLAPSIBLE_CONTENT_MOTION}>
             <div className={cn("border-t border-border/30 p-3 space-y-3 bg-muted/5", !canEdit && "[&_.cursor-pointer]:pointer-events-none")}>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">História admissional</span>
-                </div>
-                <div className="bg-muted/30 border border-border/30 rounded-md p-2">
-                  <InlineEditableTextarea
-                    value={patient.admissionHistory || ""}
-                    onUpdate={(v) => update({ admissionHistory: v })}
-                    placeholder="HISTÓRIA ADMISSIONAL / ANAMNESE..."
-                    colorVariant={sector}
-                  />
-                </div>
-              </div>
+              {/* Notas clínicas (substituem o campo único de história admissional) */}
+              <ClinicalNotesPanel
+                patientId={patient.id}
+                isVacant={!!patient.isVacant}
+                canEdit={canEdit}
+                legacyAdmission={patient.admissionHistory}
+              />
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
