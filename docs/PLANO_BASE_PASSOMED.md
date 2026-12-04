@@ -120,3 +120,8 @@ implantação de ponta a ponta e servir de ambiente de demonstração comercial.
   - Pediatria: estimativa de peso, hidratação de manutenção (Holliday-Segar), dose por kg, Glasgow
     pediátrico, escore de alerta pediátrico, função renal (Schwartz), tubo traqueal, critérios de
     sepse pediátrica.
+- Programações e pendências, por item: fixar no topo; marcar como pendência (sinalização) e como
+  concluída; linha do tempo do item. Cuidar para não conflitar com o ciclo de PSM que já existe.
+- Linha do tempo do paciente (notas, pendências, movimentações em uma só sequência).
+- Visualização em grade: cartão pequeno só com número do leito, nome, idade e tempo de
+  permanência no setor (TPS); clicar abre o cartão completo.
