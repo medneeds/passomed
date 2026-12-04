@@ -1,0 +1,39 @@
+import { useSyncExternalStore } from "react";
+
+/** Formato do mapa de leitos: lista (padrão, cartão completo) ou grade (cartões compactos). */
+export type MapView = "list" | "grid";
+
+const KEY = "hapmap.map-view";
+const listeners = new Set<() => void>();
+
+function read(): MapView {
+  try { return localStorage.getItem(KEY) === "grid" ? "grid" : "list"; } catch { return "list"; }
+}
+let current: MapView = read();
+
+export function setMapView(next: MapView) {
+  if (next === current) return;
+  current = next;
+  try { localStorage.setItem(KEY, next); } catch { /* sem armazenamento: vale só nesta sessão */ }
+  listeners.forEach((l) => l());
+}
+
+export function useMapView(): MapView {
+  return useSyncExternalStore(
+    (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
+    () => current,
+    () => "list",
+  );
+}
+
+/** Volta para a lista e leva a tela até o cartão completo do paciente. */
+export function openPatientInList(patientId: string) {
+  setMapView("list");
+  window.setTimeout(() => {
+    const card = document.querySelector<HTMLElement>(`[data-patient-id="${CSS.escape(patientId)}"]`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.add("bed-grid-focus");
+    window.setTimeout(() => card.classList.remove("bed-grid-focus"), 1800);
+  }, 120);
+}

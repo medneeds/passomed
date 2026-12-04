@@ -119,7 +119,7 @@ export function MainLayout({ children, onOpenHandover }: MainLayoutProps) {
       <div className="min-h-screen flex w-full bg-background relative">
         <AppTopNav />
         
-        <div className="flex-1 flex flex-col w-full min-w-0">
+        <div className="flex-1 flex flex-col w-full min-w-0 md:pl-[var(--app-rail-w,0px)] md:pr-[var(--app-rail-r,0px)] transition-[padding] duration-200 ease-out print:!px-0">
           {needsMobileBar && (
             <header className="app-glass-header md:hidden border-b border-sidebar-border text-sidebar-foreground flex items-center justify-center px-14 print:hidden">
               <span className="text-sm font-bold tracking-tight uppercase truncate">{mobileBarTitle}</span>
@@ -135,7 +135,7 @@ export function MainLayout({ children, onOpenHandover }: MainLayoutProps) {
             </PageTransition>
           </main>
           
-          <footer className="px-4 pb-3 pt-1 text-right md:p-0 md:fixed md:bottom-2 md:right-4 z-50 pointer-events-none print:hidden">
+          <footer className="px-4 pb-3 pt-1 text-right md:p-0 md:fixed md:bottom-2 md:right-[calc(var(--app-rail-r,0px)+1rem)] z-50 pointer-events-none print:hidden">
             <p className="text-[10px] text-muted-foreground/40 italic">
               {whitelabel.credits.footerText}
             </p>

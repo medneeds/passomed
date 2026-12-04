@@ -1,6 +1,8 @@
 import { Patient, SectorType } from "@/types/patient";
 import { ReactNode } from "react";
 import { UtiPatientCard } from "./UtiPatientCard";
+import { BedGrid } from "./BedGrid";
+import { useMapView } from "@/lib/mapView";
 import { EmptySectorState } from "@/components/EmptySectorState";
 import { Printer, Plus, ChevronDown, ChevronsDownUp, ChevronsUpDown, DoorOpen, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -222,6 +224,7 @@ export function UtiSectorSection({
   const setIsOpen = onOpenChange || setInternalIsOpen;
   
   const displayPatients = patients;
+  const mapView = useMapView();
 
   const allPatientsSelected = patients.length > 0 && patients.every(p => selectedPatients.has(p.id));
 
@@ -323,6 +326,8 @@ export function UtiSectorSection({
             sectorIcon={typeof customIcon === 'string' ? customIcon : "🏥"}
             onAddBed={onAddExtraBed}
           />
+        ) : mapView === "grid" ? (
+          <BedGrid patients={displayPatients} tone={sector === "yellow" ? "yellow" : "blue"} />
         ) : (
           <div className="space-y-2">
             {displayPatients.map((patient) => (

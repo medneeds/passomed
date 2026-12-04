@@ -1538,3 +1538,36 @@ input:-webkit-autofill:active {
 .clinical-glass-bar > * { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .clinical-glass-bar::before { transition: none; } }
 @media print { .clinical-glass-bar::before { display: none; } }
+
+/* Trilho lateral de navegação: vidro discreto, colado à esquerda. */
+.app-rail {
+  background:
+    linear-gradient(180deg, hsl(var(--sidebar-background) / 0.92) 0%, hsl(var(--sidebar-background) / 0.8) 100%);
+  border-right: 1px solid hsl(var(--sidebar-border) / 0.7);
+  box-shadow:
+    inset -1px 0 0 hsl(var(--sidebar-foreground) / 0.04),
+    8px 0 24px -20px hsl(var(--foreground) / 0.35);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
+}
+.app-rail-right {
+  border-right: 0;
+  border-left: 1px solid hsl(var(--sidebar-border) / 0.7);
+  box-shadow:
+    inset 1px 0 0 hsl(var(--sidebar-foreground) / 0.04),
+    -8px 0 24px -20px hsl(var(--foreground) / 0.35);
+}
+.app-rail::-webkit-scrollbar, .app-rail *::-webkit-scrollbar { width: 0; height: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .app-rail { transition: none; }
+}
+
+/* Destaque breve no cartão aberto a partir da grade. */
+.bed-grid-focus {
+  outline: 2px solid hsl(var(--primary) / 0.55);
+  outline-offset: 3px;
+  border-radius: 0.75rem;
+  transition: outline-color 600ms ease;
+}

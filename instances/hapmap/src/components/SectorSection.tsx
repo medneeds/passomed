@@ -4,6 +4,8 @@ import { SECTOR_BED_CONFIG } from "@/utils/bedNaming";
 import { getFixedBedCount } from "@/utils/bedCapacityStore";
 import { useDepartment } from "@/contexts/DepartmentContext";
 import { EmergencyPatientCard } from "./EmergencyPatientCard";
+import { BedGrid } from "./BedGrid";
+import { useMapView } from "@/lib/mapView";
 import { Activity, Printer, Plus, ChevronDown, GripVertical, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
 import { Button } from "@/components/ui/button";
@@ -178,6 +180,7 @@ export function SectorSection({
   const displayIcon = customIcon || info.icon;
   // V/A/Z are FIXED, numerically-ordered emergency observation beds (like UTI).
   const isFixedBedSector = sector === 'red' || sector === 'yellow' || sector === 'blue';
+  const mapView = useMapView();
   const sortedPatients = isFixedBedSector
     ? [...patients].sort((a, b) => a.bedNumber.localeCompare(b.bedNumber, 'pt-BR', { numeric: true }))
     : patients;
@@ -345,6 +348,8 @@ export function SectorSection({
             sectorIcon={displayIcon}
             onAddBed={onAddExtraBed}
           />
+        ) : mapView === "grid" ? (
+          <BedGrid patients={sortedPatients} tone={sector === "red" || sector === "yellow" || sector === "blue" ? sector : "neutral"} />
         ) : (
           <>
             {isFixedBedSector ? (

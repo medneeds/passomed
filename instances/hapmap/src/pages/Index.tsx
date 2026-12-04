@@ -17,7 +17,8 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MainLayout } from "@/components/MainLayout";
 import { ShiftReminderDialog } from "@/components/ShiftReminderDialog";
 import { Patient, PatientCategory } from "@/types/patient";
-import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, GraduationCap, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { Activity, Users, Clock, Printer, Eye, EyeOff, ClipboardList, LogOut, CheckSquare, Trash2, Undo, Redo, Plus, StickyNote, Edit, List, X, FileText, ChevronDown, GripVertical, ClipboardCheck, Save, MoreVertical, Building2, RefreshCw, Bell, Maximize2, Minimize2, GraduationCap, ChevronsDownUp, ChevronsUpDown, LayoutGrid } from "lucide-react";
+import { setMapView, useMapView } from "@/lib/mapView";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { GlobalSearchDialog } from "@/components/GlobalSearchDialog";
@@ -172,10 +173,7 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
   
   return (
     <header 
-      className="app-glass-header border-b border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-xl fixed top-0 right-0 z-50 shadow-sm print:static print:bg-white print:text-black print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
-      style={{
-        left: 0
-      }}
+      className="app-glass-header border-b border-sidebar-border bg-sidebar text-sidebar-foreground backdrop-blur-xl fixed top-0 right-0 left-0 z-50 shadow-sm print:static print:bg-white print:text-black print:border-b print:shadow-none print:mb-1 print:pb-0.5 transition-[left] duration-200 ease-linear"
     >
       {children}
     </header>
@@ -185,6 +183,7 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
 const Index = () => {
   // Use department context
   const { currentDepartment, setCurrentDepartment } = useDepartment();
+  const mapView = useMapView();
   
   // Use real database patients filtered by department
   const { patients: dbPatients, isLoading: patientsLoading, updatePatient: dbUpdatePatient, createPatient: dbCreatePatient, deletePatient: dbDeletePatient, reorderPatients: dbReorderPatients, refetch } = usePatients(currentDepartment);
@@ -1098,7 +1097,7 @@ const Index = () => {
             <div className="w-full px-2 sm:px-4 py-2 md:py-3 print:py-0.5 print:px-1">
               <div className="flex items-center justify-between gap-2">
                 {/* Left side: Sidebar button + Title + Department selector */}
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pl-11 md:pl-[15.5rem]">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pl-11 md:pl-1">
                   {/* Trigger da sidebar unificado no FloatingSidebarTrigger (fora da sidebar) */}
                   <div className="min-w-0 flex-1 flex items-center gap-2 sm:gap-3 flex-wrap">
 
@@ -1143,12 +1142,27 @@ const Index = () => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+                    <div className="hidden md:flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 p-0.5 print:hidden" role="group" aria-label="Formato do mapa">
+                      {([["list", List, "Lista"], ["grid", LayoutGrid, "Grade"]] as const).map(([mode, Icon, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setMapView(mode)}
+                          aria-pressed={mapView === mode}
+                          title={`Ver em ${label.toLowerCase()}`}
+                          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-semibold transition-all duration-200 ${mapView === mode ? "bg-background text-foreground shadow-sm" : "text-sidebar-foreground/60 hover:text-sidebar-foreground"}`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                     {currentDepartment === "UTI" && <DeathReviewBadge department={currentDepartment} />}
                   </div>
                 </div>
 
                 {/* Right side: Action buttons + Theme toggle */}
-                <div className="flex gap-1.5 md:gap-3 print:gap-2 items-center flex-shrink-0 pr-[44px] sm:pr-[94px]">
+                <div className="flex gap-1.5 md:gap-3 print:gap-2 items-center flex-shrink-0 pr-[44px] sm:pr-[94px] md:pr-0">
                   {/* Busca de paciente por nome - funcionalidade oculta (código preservado) */}
 
                   {/* Prioridades UTI - funcionalidade oculta (código preservado) */}

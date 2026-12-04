@@ -1,4 +1,4 @@
-import { supabase } from "./client";
+import { supabase } from "./app-client";
 
 /**
  * Acesso sem tipagem gerada às tabelas criadas depois do `types.ts`
