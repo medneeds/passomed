@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Check, CircleDashed, Clock, Copy, History, Loader2, Zap } from "lucide-react";
+import { Check, CircleDashed, Clock, Copy, History, Loader2, PenLine, Plus, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export const QUICK_DIAGNOSES: QuickGroup[] = [
   { label: "Neurológico", items: ["AVC ISQUÊMICO", "AVC HEMORRÁGICO", "AIT", "HSA", "CRISE CONVULSIVA", "RNC A ESCLARECER"] },
   { label: "Trauma", items: ["POLITRAUMA", "TCE GRAVE", "TCE LEVE/MODERADO"] },
   { label: "Respiratório", items: ["INSUFICIÊNCIA RESPIRATÓRIA AGUDA", "PNEUMONIA", "DPOC EXACERBADO", "CRISE DE ASMA"] },
-  { label: "Metabólico e outros", items: ["CETOACIDOSE DIABÉTICA", "ESTADO HIPEROSMOLAR", "HIPOGLICEMIA", "LESÃO RENAL AGUDA", "HDA", "HDB", "ABDOME AGUDO", "PANCREATITE AGUDA", "INTOXICAÇÃO EXÓGENA", "PCR REVERTIDA"] },
+  { label: "Metabólico e outros", items: ["CETOACIDOSE DIABÉTICA", "ESTADO HIPEROSMOLAR", "HIPOGLICEMIA", "LESÃO RENAL AGUDA", "HDA", "HDB", "ABDOME AGUDO", "PANCREATITE AGUDA", "INTOXICAÇÃO EXÓGENA", "PCR REVERTIDA", "CUIDADOS PALIATIVOS"] },
 ];
 
 export const QUICK_EXAMS: QuickGroup[] = [
@@ -246,6 +246,81 @@ export function CopyMini({ text, label, onCopy }: { text: string; label: string;
       aria-label={`Copiar ${label.toLowerCase()}`}
     >
       <Copy className="h-3 w-3" />
+    </button>
+  );
+}
+
+const BED_REQUEST_PREFIX = "SOLICITAÇÃO DE LEITO:";
+
+/** Número da solicitação de leito guardado na lista de pendências (acompanha o paciente em trocas e impressões). */
+export function getBedRequestNumber(pendencies: string[] | undefined): string {
+  for (const item of pendencies || []) {
+    const text = stripItemStatus(item).trim().toUpperCase();
+    if (text.startsWith(BED_REQUEST_PREFIX)) return text.slice(BED_REQUEST_PREFIX.length).replace(/\D/g, "");
+  }
+  return "";
+}
+
+export function setBedRequestNumber(pendencies: string[] | undefined, number: string): string[] {
+  const rest = (pendencies || []).filter((item) => !stripItemStatus(item).trim().toUpperCase().startsWith(BED_REQUEST_PREFIX));
+  const digits = number.replace(/\D/g, "");
+  return digits ? [...rest, `${BED_REQUEST_PREFIX} ${digits}`] : rest;
+}
+
+/**
+ * Solicitação de leito: um "+" discreto depois da idade, que aparece quando o PSM está em "ir para".
+ * Opcional. Depois de preenchido, o número fica à vista e copia com um clique.
+ */
+export function BedRequestNumber({ pendencies, enabled, canEdit, onChange, onCopy }: {
+  pendencies: string[] | undefined; enabled: boolean; canEdit: boolean;
+  onChange: (next: string[]) => void; onCopy: (text: string, label: string) => void;
+}) {
+  const current = getBedRequestNumber(pendencies);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const start = () => { setDraft(current); setEditing(true); };
+  const commit = () => { setEditing(false); if (draft !== current) onChange(setBedRequestNumber(pendencies, draft)); };
+
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        inputMode="numeric"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 30))}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === "Enter") commit(); if (e.key === "Escape") setEditing(false); }}
+        onClick={(e) => e.stopPropagation()}
+        placeholder="Nº da solicitação de leito"
+        aria-label="Número da solicitação de leito"
+        className="h-5 w-44 shrink-0 rounded border border-[hsl(var(--clinical-glass-tone,var(--primary))/0.5)] bg-background px-1.5 text-[10px] tabular-nums outline-none focus:ring-2 focus:ring-[hsl(var(--clinical-glass-tone,var(--primary))/0.2)] print:hidden"
+      />
+    );
+  }
+  if (current) {
+    return (
+      <span className="shrink-0 inline-flex items-center gap-0.5 text-[10px] italic text-muted-foreground/80">
+        <button type="button" className="card-mini-action rounded px-0.5 transition-colors" title="Copiar número da solicitação de leito" onClick={(e) => { e.stopPropagation(); onCopy(current, "Solicitação de leito"); }}>
+          <span className="font-semibold not-italic">SOL. LEITO</span> <span className="tabular-nums">{current}</span>
+        </button>
+        {canEdit && (
+          <button type="button" className="card-mini-action h-4 w-4 inline-flex items-center justify-center rounded text-muted-foreground/60 print:hidden" title="Alterar número da solicitação de leito" aria-label="Alterar número da solicitação de leito" onClick={(e) => { e.stopPropagation(); start(); }}>
+            <PenLine className="h-2.5 w-2.5" />
+          </button>
+        )}
+      </span>
+    );
+  }
+  if (!enabled || !canEdit) return null;
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); start(); }}
+      className="card-mini-action h-5 w-5 shrink-0 inline-flex items-center justify-center rounded text-muted-foreground/70 transition-colors print:hidden"
+      title="Incluir número da solicitação de leito (opcional)"
+      aria-label="Incluir número da solicitação de leito"
+    >
+      <Plus className="h-3 w-3" />
     </button>
   );
 }

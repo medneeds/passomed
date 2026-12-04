@@ -23,6 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useHospital } from "@/contexts/HospitalContext";
 import { TrendingUp, Skull, ArrowLeftRight } from "lucide-react";
+import { isPalliativePatient } from "@/utils/palliative";
 import { usePalliativeFarewell } from "@/contexts/PalliativeFarewellContext";
 
 interface PatientMovementDialogProps {
@@ -182,10 +183,8 @@ export function PatientMovementDialog({
       // 1) Trigger the palliative farewell overlay FIRST, while we still hold
       //    the patient reference and BEFORE onSuccess unmounts the card.
       //    The overlay lives in the global provider, so it survives unmount.
-      const isPalliative = (patient as any).clinicalStatus === 'paliativado';
-      const isPalliativeByPendency = patient.pendencies?.some((pendency) =>
-        pendency.toUpperCase().includes('CUIDADOS PALIATIVOS')
-      );
+      const isPalliative = isPalliativePatient(patient as any);
+      const isPalliativeByPendency = isPalliative;
       const shouldTriggerFarewell = movementType === 'ÓBITO' && (isPalliative || isPalliativeByPendency);
       console.log('[FAREWELL] death movement saved', {
         patientName: patient.name,

@@ -28,6 +28,7 @@ import { PatientMovementDialog } from "./PatientMovementDialog";
 import { PatientReportDialog } from "./PatientReportDialog";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { bedDragProps } from "@/lib/bedDrag";
+import { isPalliativePatient } from "@/utils/palliative";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { HemoRequestDialog } from "./HemoRequestDialog";
 import { MedicalResponsibilityDialog } from "./MedicalResponsibilityDialog";
@@ -37,7 +38,7 @@ import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 import { TransferToUtiDialog } from "./TransferToUtiDialog";
-import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
+import { BedRequestNumber, ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
 import { QuickTemplatesDialog } from "./QuickTemplatesDialog";
 import { ExamCurvesDialog } from "./ExamCurvesDialog";
 import { PatientInfoDialog } from "./PatientInfoDialog";
@@ -374,7 +375,7 @@ export function EmergencyPatientCard({
   const showStrokeBanner = hasStroke && strokeProtocol?.outcome == null;
   const showChestPainBanner = hasChestPain && chestPainProtocol?.outcome == null;
   const hasTopBar = showAllocationBar || showSepsisBanner || showStrokeBanner || showChestPainBanner;
-  const isPalliative = (patient.pendencies || []).some((p) => p.toUpperCase().includes("CUIDADOS PALIATIVOS"));
+  const isPalliative = isPalliativePatient(patient);
 
   // Ações do paciente: renderizadas na coluna lateral (tablet/computador)
   // e no canto da linha do paciente (celular).
@@ -642,6 +643,7 @@ export function EmergencyPatientCard({
                     )}
                     <CopyMini text={getPatientAgeDisplay(patient)} label="Idade" onCopy={copyText} />
                   </div>
+                  <BedRequestNumber pendencies={patient.pendencies} enabled={psmState === "ir_para"} canEdit={canEdit} onChange={(items) => update({ pendencies: items })} onCopy={copyText} />
                   {/* PRONT. / ATEND. — logo após a idade, clique para copiar */}
                   <AdminIdentifiers patient={patient} onCopy={copyText} />
                 </div>
