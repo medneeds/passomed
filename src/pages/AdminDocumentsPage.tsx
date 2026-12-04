@@ -15,7 +15,7 @@ export default function AdminDocumentsPage() {
   const { hiddenByDepartment, saveHiddenFields } = useFieldSettings();
   const [saving, setSaving] = useState<string | null>(null);
   const hidden = hiddenByDepartment[DOCUMENTS_SCOPE] ?? [];
-  const visibleCount = DOCUMENT_CATALOG.filter((doc) => !hidden.includes(doc.key)).length;
+  const visibleCount = DOCUMENT_CATALOG.filter((doc) => !doc.unavailable && !hidden.includes(doc.key)).length;
 
   const toggle = async (key: string, visible: boolean) => {
     setSaving(key);
@@ -44,7 +44,7 @@ export default function AdminDocumentsPage() {
               <CardTitle className="text-lg">Categorias atribuídas</CardTitle>
               <Badge variant="secondary" className="whitespace-nowrap">{visibleCount} de {DOCUMENT_CATALOG.length}</Badge>
             </div>
-            <CardDescription>Documentos próprios da instituição (arquivos enviados por ela) ainda estão em construção.</CardDescription>
+            <CardDescription>Conjunto da rede já implantado. Documentos próprios da instituição (arquivos enviados por ela) ainda estão em construção.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
             {DOCUMENT_CATALOG.map((doc) => {
@@ -53,11 +53,11 @@ export default function AdminDocumentsPage() {
                 <label key={doc.key} htmlFor={id} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-muted/50">
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">{doc.label}</span>
-                    {doc.hint && <span className="block text-xs text-muted-foreground">{doc.hint}</span>}
+                    {(doc.unavailable || doc.hint) && <span className="block text-xs text-muted-foreground">{doc.unavailable || doc.hint}</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
                     {saving === doc.key && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-                    <Switch id={id} checked={!hidden.includes(doc.key)} disabled={saving !== null} onCheckedChange={(checked) => toggle(doc.key, checked)} />
+                    <Switch id={id} checked={!doc.unavailable && !hidden.includes(doc.key)} disabled={saving !== null || !!doc.unavailable} onCheckedChange={(checked) => toggle(doc.key, checked)} />
                   </span>
                 </label>
               );

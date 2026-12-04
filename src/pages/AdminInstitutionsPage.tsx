@@ -157,10 +157,10 @@ export default function AdminInstitutionsPage() {
         <div className="flex items-center gap-3">
           <Building2 className="h-7 w-7 text-primary" />
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold">{scoped ? "Setores e leitos" : "Instituições"}</h1>
+            <h1 className="text-2xl font-bold">{scoped ? "Contrato" : "Instituições"}</h1>
             <p className="text-sm text-muted-foreground">
               {scoped
-                ? `Leitos por setor, plano e situação do contrato de ${scoped.name}.`
+                ? `Plano, leitos contratados, valor e situação do contrato de ${scoped.name}.`
                 : "Unidades cadastradas, leitos contratados e mensalidade. Abra uma instituição para cuidar da marca, dos leitos, do coordenador e da equipe dela."}
             </p>
           </div>
@@ -235,7 +235,7 @@ export default function AdminInstitutionsPage() {
                           </Button>
                           {!scoped && (
                             <Button asChild size="sm" className="ml-2">
-                              <Link to={`/admin/institutions/${row.hospital_unit_id}`}>Abrir <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+                              <Link to={`/admin/institutions/${row.hospital_unit_id}`}>Gerenciar <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
                             </Button>
                           )}
                         </td>

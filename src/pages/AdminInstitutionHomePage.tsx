@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Copy, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { INSTITUTION_SECTIONS, PlatformLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { db } from "@/integrations/supabase/untyped";
@@ -63,9 +63,14 @@ export default function AdminInstitutionHomePage() {
         </div>
 
         {accessUrl ? (
-          <button type="button" onClick={copy} title="Copiar endereço de acesso" className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full bg-muted px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted/70">
-            <Copy className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{accessUrl}</span>
-          </button>
+          <span className="mt-5 inline-flex max-w-full items-center overflow-hidden rounded-full bg-muted text-xs font-medium">
+            <a href={accessUrl} target="_blank" rel="noreferrer" title="Abrir o ambiente da instituição em outra aba" className="inline-flex min-w-0 items-center gap-2 py-1.5 pl-3.5 pr-2 transition-colors hover:bg-foreground/5">
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{accessUrl}</span>
+            </a>
+            <button type="button" onClick={copy} title="Copiar endereço de acesso" aria-label="Copiar endereço de acesso" className="border-l border-border py-1.5 pl-2 pr-3 transition-colors hover:bg-foreground/5">
+              <Copy className="h-3.5 w-3.5" />
+            </button>
+          </span>
         ) : !loading && (
           <p className="mt-5 text-xs text-muted-foreground">Sem endereço de acesso ainda — defina em Identidade visual.</p>
         )}

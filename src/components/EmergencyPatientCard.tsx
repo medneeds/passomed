@@ -1,3 +1,4 @@
+import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
@@ -85,8 +86,8 @@ interface EmergencyPatientCardProps {
   forceCollapsed?: boolean;
 }
 
-const SECTOR_LABELS: Record<Sector, string> = {
-  red: "Cuidados Especiais",
+const DEFAULT_SECTOR_LABELS: Record<Sector, string> = {
+  red: "Sala Vermelha",
   yellow: "Observação Amarela",
   blue: "Observação Azul",
   outside: "Fora das Alas",
@@ -233,6 +234,14 @@ export function EmergencyPatientCard({
   const { currentDepartment } = useDepartment();
   // Campos que a gestão da unidade ligou para este setor (Gestão › Instituição › Campos do leito).
   const { showField } = useFieldSettings();
+  const { subsectorName } = useUnitSectors();
+  const SECTOR_LABELS: Record<Sector, string> = {
+    ...DEFAULT_SECTOR_LABELS,
+    red: subsectorName(currentDepartment, "red"),
+    yellow: subsectorName(currentDepartment, "yellow"),
+    blue: subsectorName(currentDepartment, "blue"),
+    outside: subsectorName(currentDepartment, "outside"),
+  };
   const show = (key: string) => showField(currentDepartment, key);
   const cardColumns = ([["diagnoses", "1.15fr"], ["medicalHistory", "1fr"], ["relevantExams", "1fr"], ["dailyConducts", "1.15fr"], ["pendencies", "1.5fr"]] as const)
     .filter(([key]) => showField(currentDepartment, key)).map(([, width]) => width).join(" ");

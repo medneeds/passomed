@@ -365,7 +365,8 @@ const App = () => {
         {/* Tudo o que pertence a uma instituição fica dentro dela. */}
         <Route path="/admin/institutions/:unitId" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionHomePage /></InstitutionScope></AdminRoute>} />
         <Route path="/admin/institutions/:unitId/marca" element={<AdminRoute platformOnly><InstitutionScope><AdminBrandingPage /></InstitutionScope></AdminRoute>} />
-        <Route path="/admin/institutions/:unitId/leitos" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionsPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/leitos" element={<AdminRoute platformOnly><InstitutionScope><AdminBedsPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/contrato" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionsPage /></InstitutionScope></AdminRoute>} />
         <Route path="/admin/institutions/:unitId/campos" element={<AdminRoute platformOnly><InstitutionScope><AdminFieldsPage /></InstitutionScope></AdminRoute>} />
         <Route path="/admin/institutions/:unitId/coordenador" element={<AdminRoute platformOnly><InstitutionScope><AdminCoordinatorsPage /></InstitutionScope></AdminRoute>} />
         <Route path="/admin/institutions/:unitId/equipe" element={<AdminRoute platformOnly><InstitutionScope><AdminUserImportPage /></InstitutionScope></AdminRoute>} />

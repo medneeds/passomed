@@ -1,3 +1,5 @@
+import { useDepartment } from "@/contexts/DepartmentContext";
+import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { releaseBedForFilling } from "@/utils/releaseBed";
 import { Patient, SectorType } from "@/types/patient";
 import { ReactNode } from "react";
@@ -161,7 +163,7 @@ function UtiRow(props: UtiRowProps) {
   );
 }
 
-export function UtiSectorSection({ 
+function UtiSectorSectionInner({ 
   sector, 
   patients, 
   onUpdatePatient, 
@@ -353,4 +355,15 @@ export function UtiSectorSection({
       </CollapsibleContent>
     </Collapsible>
   );
+}
+
+/** Mostra a área só se a instituição a usa (ou se ainda há paciente nela) e com o nome que ela deu. */
+export function UtiSectorSection(props: UtiSectorSectionProps) {
+  const { currentDepartment } = useDepartment();
+  const { isSubsectorEnabled, subsectorCustomName } = useUnitSectors();
+  const configurable = true;
+  const occupied = props.patients.some((patient) => !patient.isVacant && String(patient.name ?? "").trim());
+  if (configurable && !isSubsectorEnabled(currentDepartment, props.sector) && !occupied) return null;
+  const custom = configurable ? subsectorCustomName(currentDepartment, props.sector) : null;
+  return <UtiSectorSectionInner {...props} customTitle={custom ?? props.customTitle} />;
 }

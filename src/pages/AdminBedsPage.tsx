@@ -13,6 +13,14 @@ import { useSectorBedCapacities } from "@/hooks/useSectorBedCapacities";
 import { CONFIGURABLE_SECTORS, getBedPrefix, getSectorGroup, padBed } from "@/utils/bedCapacityStore";
 import { supabase } from "@/integrations/supabase/client";
 import { BedPlanSummary } from "@/components/BedPlanSummary";
+import { Link } from "react-router-dom";
+import { Switch } from "@/components/ui/switch";
+import { usePlatformInstitution } from "@/components/platform/PlatformLayout";
+import { useFieldSettings } from "@/hooks/useFieldSettings";
+import {
+  isSectorEnabled, isSubsectorEnabled, sectorDisplayName, SECTOR_FORMATS, SECTOR_NAMES_SCOPE, SECTORS_SCOPE,
+  SUBSECTOR_DEFAULTS, SUBSECTOR_NAMES_SCOPE, SUBSECTORS_SCOPE, subsectorDisplayName, subsectorNameEntry, subsectorToggleEntry,
+} from "@/lib/fieldSettings";
 
 
 const SECTOR_LABELS: Record<string, string> = {
@@ -31,6 +39,43 @@ export default function AdminBedsPage() {
   const { loading, saveCapacity, getCount } = useSectorBedCapacities();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
+
+  const scoped = usePlatformInstitution();
+  const { hiddenByDepartment, saveHiddenFields } = useFieldSettings();
+  const [names, setNames] = useState<Record<string, string>>({});
+  const disabled = hiddenByDepartment[SECTORS_SCOPE] ?? [];
+  const enabledCount = DEPARTMENTS.filter((dept) => isSectorEnabled(hiddenByDepartment, dept)).length;
+
+  const toggleSector = async (dept: string, on: boolean) => {
+    if (!on && enabledCount <= 1) { toast.error("A instituição precisa de pelo menos um setor ativo."); return; }
+    const { error } = await saveHiddenFields(SECTORS_SCOPE, on ? disabled.filter((d) => d !== dept) : [...disabled, dept]);
+    if (error) toast.error("Não foi possível salvar. Tente novamente.");
+    else toast.success(on ? "Setor ativado nesta instituição." : "Setor desativado: some do mapa, os dados continuam guardados.");
+  };
+  const saveName = async (dept: string) => {
+    const others = (hiddenByDepartment[SECTOR_NAMES_SCOPE] ?? []).filter((item) => !item.startsWith(`${dept}=`));
+    const { error } = await saveHiddenFields(SECTOR_NAMES_SCOPE, [...others, `${dept}=${names[dept] ?? ""}`]);
+    if (error) toast.error("Não foi possível salvar o nome.");
+    else { toast.success("Nome do setor atualizado."); setNames((n) => { const next = { ...n }; delete next[dept]; return next; }); }
+  };
+
+  const [areaNames, setAreaNames] = useState<Record<string, string>>({});
+  const toggleArea = async (dept: string, sector: string, on: boolean) => {
+    const entry = subsectorToggleEntry(dept, sector);
+    const current = hiddenByDepartment[SUBSECTORS_SCOPE] ?? [];
+    const activeInDept = Object.keys(SUBSECTOR_DEFAULTS[dept] ?? {}).filter((s) => s !== "outside" && isSubsectorEnabled(hiddenByDepartment, dept, s)).length;
+    if (!on && sector !== "outside" && activeInDept <= 1) { toast.error("O setor precisa de pelo menos uma ala ativa."); return; }
+    const { error } = await saveHiddenFields(SUBSECTORS_SCOPE, on ? current.filter((item) => item !== entry) : [...current, entry]);
+    if (error) toast.error("Não foi possível salvar. Tente novamente.");
+    else toast.success(on ? "Ala ativada." : "Ala desativada: some do mapa quando não tiver paciente.");
+  };
+  const saveAreaName = async (dept: string, sector: string) => {
+    const k = `${dept}|${sector}`;
+    const others = (hiddenByDepartment[SUBSECTOR_NAMES_SCOPE] ?? []).filter((item) => !item.startsWith(`${k}=`));
+    const { error } = await saveHiddenFields(SUBSECTOR_NAMES_SCOPE, [...others, subsectorNameEntry(dept, sector, areaNames[k] ?? "")]);
+    if (error) toast.error("Não foi possível salvar o nome.");
+    else { toast.success("Nome da ala atualizado."); setAreaNames((n) => { const next = { ...n }; delete next[k]; return next; }); }
+  };
 
   const keyOf = (dept: string, sector: string) => `${dept}|${sector}`;
 
@@ -88,16 +133,24 @@ export default function AdminBedsPage() {
         <div className="flex items-center gap-3">
           <BedDouble className="h-7 w-7 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold">Leitos e plano</h1>
+            <h1 className="text-2xl font-bold">Setores e leitos</h1>
             <p className="text-sm text-muted-foreground">
-              {currentHospital?.name ?? "Unidade atual"} — define quantos leitos fixos existem em
-              cada setor. Leitos criados a mais são preservados; leitos faltantes são recriados
-              automaticamente como vagos.
+              {currentHospital?.name ?? "Unidade atual"} — ative os setores que a instituição tem, dê o nome
+              que ela usa e, em cada ala, o nome e a quantidade de leitos. Quando o contrato aumentar, é aqui
+              que se ajusta. São quatro formatos de mapa: emergência adulto, emergência pediátrica, UTI e enfermaria.
             </p>
           </div>
         </div>
 
         <BedPlanSummary />
+        {scoped && (
+          <p className="text-sm text-muted-foreground">
+            Plano, valor e situação do contrato ficam em{" "}
+            <Link to={`/admin/institutions/${scoped.id}/contrato`} className="font-medium text-foreground underline underline-offset-4">Contrato</Link>.
+            O que cada setor registra fica em{" "}
+            <Link to={`/admin/institutions/${scoped.id}/campos`} className="font-medium text-foreground underline underline-offset-4">Campos do leito</Link>.
+          </p>
+        )}
 
         {loading ? (
           <div className="flex items-center gap-2 text-muted-foreground">
@@ -106,13 +159,39 @@ export default function AdminBedsPage() {
         ) : (
           DEPARTMENTS.map((dept) => {
             const sectors = CONFIGURABLE_SECTORS[getSectorGroup(dept)];
+            const format = SECTOR_FORMATS.find((item) => item.key === dept);
+            const active = isSectorEnabled(hiddenByDepartment, dept);
+            const savedName = sectorDisplayName(hiddenByDepartment, dept);
+            const nameDraft = names[dept] ?? savedName;
+            const totalBeds = sectors.reduce((sum, sector) => sum + getCount(dept, sector), 0);
             return (
-              <Card key={dept}>
+              <Card key={dept} className={active ? undefined : "opacity-70"}>
                 <CardHeader>
-                  <CardTitle className="text-lg">{DEPARTMENT_LABELS[dept]}</CardTitle>
-                  <CardDescription>{dept}</CardDescription>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CardTitle className="text-lg">{savedName}</CardTitle>
+                        <Badge variant="outline" className="whitespace-nowrap">Formato: {format?.label ?? DEPARTMENT_LABELS[dept]}</Badge>
+                        {active && <Badge variant="secondary" className="whitespace-nowrap tabular-nums">{totalBeds} leitos</Badge>}
+                      </div>
+                      <CardDescription className="mt-1">{format?.format}</CardDescription>
+                    </div>
+                    <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">{active ? "Ativo" : "Desativado"}</span>
+                      <Switch checked={active} onCheckedChange={(on) => toggleSector(dept, on)} aria-label={`Setor ${savedName} ativo nesta instituição`} />
+                    </label>
+                  </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                {active && <CardContent className="space-y-4">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="min-w-[220px] flex-1 text-xs font-medium text-muted-foreground">
+                      Nome do setor nesta instituição
+                      <Input className="mt-1" maxLength={40} value={nameDraft} onChange={(e) => setNames((n) => ({ ...n, [dept]: e.target.value }))} />
+                    </label>
+                    <Button size="sm" variant="outline" onClick={() => saveName(dept)} disabled={nameDraft.trim().toUpperCase() === savedName}>
+                      <Save className="h-4 w-4" /><span className="ml-1">Salvar nome</span>
+                    </Button>
+                  </div>
                   {sectors.map((sector) => {
                     const k = keyOf(dept, sector);
                     const current = getCount(dept, sector);
@@ -123,18 +202,23 @@ export default function AdminBedsPage() {
                       Number.isNaN(count) || count <= 0
                         ? "Nenhum leito fixo"
                         : `${padBed(prefix, 1)} — ${padBed(prefix, count)}`;
-                    const label =
-                      isInpatientDepartment(dept) ? inpatientSectorLabel(dept, sector) : SECTOR_LABELS[sector];
+                    const label = subsectorDisplayName(hiddenByDepartment, dept, sector);
+                    const areaActive = isSubsectorEnabled(hiddenByDepartment, dept, sector);
+                    const areaDraft = areaNames[k] ?? label;
                     return (
                       <div
                         key={sector}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                        className={`flex flex-wrap items-end justify-between gap-3 rounded-lg border p-3 ${areaActive ? "" : "opacity-60"}`}
                       >
-                        <div className="min-w-[220px]">
-                          <p className="font-medium">{label}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Prefixo <Badge variant="secondary">{prefix}</Badge> · {preview}
-                          </p>
+                        <div className="flex min-w-[240px] flex-1 items-end gap-2">
+                          <Switch checked={areaActive} onCheckedChange={(on) => toggleArea(dept, sector, on)} aria-label={`Ala ${label} ativa`} className="mb-2" />
+                          <label className="flex-1 text-xs text-muted-foreground">
+                            Ala · prefixo <Badge variant="secondary">{prefix}</Badge> · {preview}
+                            <span className="mt-1 flex gap-2">
+                              <Input maxLength={40} value={areaDraft} disabled={!areaActive} onChange={(e) => setAreaNames((n) => ({ ...n, [k]: e.target.value }))} />
+                              <Button size="sm" variant="outline" className="h-10" onClick={() => saveAreaName(dept, sector)} disabled={!areaActive || areaDraft.trim() === label}>Salvar nome</Button>
+                            </span>
+                          </label>
                         </div>
                         <div className="flex items-center gap-2">
                           <Input
@@ -142,6 +226,8 @@ export default function AdminBedsPage() {
                             min={0}
                             max={60}
                             className="w-24"
+                            aria-label={`Leitos fixos em ${label}`}
+                            disabled={!areaActive}
                             value={draft}
                             onChange={(e) =>
                               setDrafts((d) => ({ ...d, [k]: e.target.value }))
@@ -157,13 +243,31 @@ export default function AdminBedsPage() {
                             ) : (
                               <Save className="h-4 w-4" />
                             )}
-                            <span className="ml-1">Salvar</span>
+                            <span className="ml-1">Salvar leitos</span>
                           </Button>
                         </div>
                       </div>
                     );
                   })}
-                </CardContent>
+                  {SUBSECTOR_DEFAULTS[dept]?.outside && (() => {
+                    const k = `${dept}|outside`;
+                    const label = subsectorDisplayName(hiddenByDepartment, dept, "outside");
+                    const areaActive = isSubsectorEnabled(hiddenByDepartment, dept, "outside");
+                    const areaDraft = areaNames[k] ?? label;
+                    return (
+                      <div className={`flex flex-wrap items-end gap-3 rounded-lg border border-dashed p-3 ${areaActive ? "" : "opacity-60"}`}>
+                        <Switch checked={areaActive} onCheckedChange={(on) => toggleArea(dept, "outside", on)} aria-label={`${label} ativa`} className="mb-2" />
+                        <label className="min-w-[240px] flex-1 text-xs text-muted-foreground">
+                          Fora das alas · sem leito fixo, para pacientes em vigilância aguardando alocação
+                          <span className="mt-1 flex gap-2">
+                            <Input maxLength={40} value={areaDraft} disabled={!areaActive} onChange={(e) => setAreaNames((n) => ({ ...n, [k]: e.target.value }))} />
+                            <Button size="sm" variant="outline" className="h-10" onClick={() => saveAreaName(dept, "outside")} disabled={!areaActive || areaDraft.trim() === label}>Salvar nome</Button>
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })()}
+                </CardContent>}
               </Card>
             );
           })

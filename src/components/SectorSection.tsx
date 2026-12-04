@@ -1,3 +1,4 @@
+import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { releaseBedForFilling } from "@/utils/releaseBed";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { Patient, SectorType } from "@/types/patient";
@@ -158,7 +159,7 @@ function SortablePatientCard({ patient, onUpdate, onDelete, onUndelete, selectio
 /** Cor do setor para tudo que está dentro da seção (barra, leitos, botões, grade). */
 const SECTOR_TONE_CLASS: Record<string, string> = { red: "clinical-glass-critical", yellow: "clinical-glass-warning", blue: "clinical-glass-stable" };
 
-export function SectorSection({
+function SectorSectionInner({
   sector, 
   patients, 
   onUpdatePatient, 
@@ -448,4 +449,15 @@ export function SectorSection({
       </CollapsibleContent>
     </Collapsible>
   );
+}
+
+/** Mostra a área só se a instituição a usa (ou se ainda há paciente nela) e com o nome que ela deu. */
+export function SectorSection(props: SectorSectionProps) {
+  const { currentDepartment } = useDepartment();
+  const { isSubsectorEnabled, subsectorCustomName } = useUnitSectors();
+  const configurable = true;
+  const occupied = props.patients.some((patient) => !patient.isVacant && String(patient.name ?? "").trim());
+  if (configurable && !isSubsectorEnabled(currentDepartment, props.sector) && !occupied) return null;
+  const custom = configurable ? subsectorCustomName(currentDepartment, props.sector) : null;
+  return <SectorSectionInner {...props} customTitle={custom ?? props.customTitle} />;
 }

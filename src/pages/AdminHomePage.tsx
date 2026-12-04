@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowRight, Building2, Copy, Inbox, KeyRound, Loader2, LogOut, ShieldCheck, User,
+  ArrowRight, Building2, Copy, ExternalLink, Inbox, KeyRound, Loader2, LogOut, ShieldCheck, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import logoLight from "@/assets/logo-p-cross-light.png";
@@ -264,19 +264,19 @@ function AdminHub() {
                       {row.status ? CONTRACT_STATUS_LABEL[row.status as keyof typeof CONTRACT_STATUS_LABEL] ?? row.status : "Sem contrato"}
                     </span>
                     {row.slug ? (
-                      <button
-                        type="button"
-                        onClick={() => copy(row.slug!)}
-                        title={accessUrl(row.slug)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#13315e]/5 px-3 py-1.5 text-xs font-medium text-[#13315e] transition-colors hover:bg-[#13315e]/10"
-                      >
-                        <Copy className="h-3.5 w-3.5" /> /auth?i={row.slug}
-                      </button>
+                      <span className="inline-flex items-center overflow-hidden rounded-full bg-[#13315e]/5 text-xs font-medium text-[#13315e]">
+                        <a href={accessUrl(row.slug)} target="_blank" rel="noreferrer" title={`Abrir o ambiente de ${row.hospital_name} em outra aba`} className="inline-flex items-center gap-1.5 py-1.5 pl-3 pr-2 transition-colors hover:bg-[#13315e]/10">
+                          <ExternalLink className="h-3.5 w-3.5" /> Acessar ambiente
+                        </a>
+                        <button type="button" onClick={() => copy(row.slug!)} title={`Copiar ${accessUrl(row.slug)}`} aria-label={`Copiar endereço de acesso de ${row.hospital_name}`} className="border-l border-[#13315e]/10 py-1.5 pl-2 pr-2.5 transition-colors hover:bg-[#13315e]/10">
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                      </span>
                     ) : (
                       <Link to={`/admin/institutions/${row.hospital_unit_id}/marca`} className="text-xs text-[#a8841c] underline underline-offset-4">Definir endereço de acesso</Link>
                     )}
                     <Link to={`/admin/institutions/${row.hospital_unit_id}`} className="inline-flex items-center gap-1 rounded-full border border-[#13254a]/15 px-3 py-1.5 text-xs font-medium text-[#13315e] transition-colors hover:border-[#c9a227]/60">
-                      Abrir <ArrowRight className="h-3.5 w-3.5" />
+                      Gerenciar <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </li>
                 ))}

@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect } from "react";
 import { Link, NavLink, Navigate, useParams } from "react-router-dom";
-import { BedDouble, ChevronRight, FileText, LayoutGrid, ListChecks, LogOut, Palette, UserCog, Users } from "lucide-react";
+import { BedDouble, ChevronRight, FileText, LayoutGrid, ListChecks, LogOut, Palette, ReceiptText, UserCog, Users } from "lucide-react";
 import logoLight from "@/assets/logo-p-cross-light.png";
 import { useAuth } from "@/contexts/AuthContext";
 import { HospitalUnit, useHospital } from "@/contexts/HospitalContext";
@@ -23,11 +23,12 @@ const PLATFORM_NAV = [
 export const INSTITUTION_SECTIONS = [
   { slug: "", label: "Resumo", icon: LayoutGrid, text: "Situação da implantação desta instituição." },
   { slug: "marca", label: "Identidade visual", icon: Palette, text: "Nome, endereço de acesso, cores e logo." },
-  { slug: "leitos", label: "Setores e leitos", icon: BedDouble, text: "Leitos por setor, plano e situação do contrato." },
+  { slug: "leitos", label: "Setores e leitos", icon: BedDouble, text: "Setores ativos, nome de cada um e leitos por área." },
   { slug: "campos", label: "Campos do leito", icon: ListChecks, text: "O que cada setor registra no cartão do paciente." },
   { slug: "coordenador", label: "Coordenador", icon: UserCog, text: "Quem responde pela unidade e libera a equipe." },
   { slug: "equipe", label: "Equipe", icon: Users, text: "Importação pela planilha padrão e primeiro acesso." },
-  { slug: "documentos", label: "Documentos", icon: FileText, text: "Protocolos e formulários da instituição." },
+  { slug: "documentos", label: "Documentos", icon: FileText, text: "Protocolos e formulários atribuídos à instituição." },
+  { slug: "contrato", label: "Contrato", icon: ReceiptText, text: "Plano, leitos contratados, valor e situação." },
 ] as const;
 
 const ScopeContext = createContext<HospitalUnit | null>(null);

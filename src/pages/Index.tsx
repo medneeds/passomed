@@ -1,3 +1,4 @@
+import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { isInpatientDepartment, inpatientNoun, inpatientLongName, inpatientUnitLabel } from "@/utils/departments";
 import { useState, useEffect, useRef } from "react";
 import { SectorSection } from "@/components/SectorSection";
@@ -187,6 +188,11 @@ function DynamicHeader({ children }: { children: React.ReactNode }) {
 const Index = () => {
   // Use department context
   const { currentDepartment, setCurrentDepartment } = useDepartment();
+  // Setores que esta instituição usa (Gestão › Instituição › Setores e leitos).
+  const { enabledDepartments, sectorName } = useUnitSectors();
+  useEffect(() => {
+    if (!enabledDepartments.includes(currentDepartment)) setCurrentDepartment(enabledDepartments[0]);
+  }, [enabledDepartments, currentDepartment, setCurrentDepartment]);
   const mapView = useMapView();
   const bedFilter = useBedFilter();
   
@@ -1204,7 +1210,7 @@ const Index = () => {
                         <DropdownMenuTrigger asChild>
                           <button className="inline-flex max-w-full min-w-0 items-center gap-1.5 md:gap-2 h-9 md:h-11 px-3 md:px-5 bg-sidebar-accent/70 backdrop-blur-sm border border-sidebar-border text-sidebar-foreground text-xs md:text-lg font-bold uppercase tracking-tight hover:bg-sidebar-accent hover:border-sidebar-foreground/30 transition-all duration-200 rounded-full cursor-pointer shadow-sm hover:shadow-md">
                             <Building2 className="h-4 sm:h-5 w-4 sm:w-5 flex-shrink-0 opacity-90" />
-                            <span className="truncate md:hidden lg:inline">{getDepartmentLabel(currentDepartment)}</span>
+                            <span className="truncate md:hidden lg:inline">{sectorName(currentDepartment)}</span>
                             <ChevronDown className="h-4 sm:h-5 w-4 sm:w-5 flex-shrink-0 opacity-70" />
                           </button>
                         </DropdownMenuTrigger>
@@ -1214,7 +1220,7 @@ const Index = () => {
                               Carregando...
                             </DropdownMenuItem>
                           ) : (
-                            DEPARTMENTS
+                            enabledDepartments
                               .map((dept) => (
                             <DropdownMenuItem 
                               key={dept} 
@@ -1227,13 +1233,13 @@ const Index = () => {
                                   setCurrentDepartment(dept);
                                   toast({
                                     title: "Setor alterado",
-                                    description: `Alternado para: ${getDepartmentLabel(dept)}`,
+                                    description: `Alternado para: ${sectorName(dept)}`,
                                   });
                                 }
                               }}
                             >
                               <Building2 className="h-4 w-4 mr-2 opacity-60" />
-                              {getDepartmentLabel(dept)}
+                              {sectorName(dept)}
                             </DropdownMenuItem>
                           ))
                           )}

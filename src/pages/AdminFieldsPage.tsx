@@ -5,10 +5,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { DEPARTMENTS, DEPARTMENT_LABELS } from "@/contexts/DepartmentContext";
+import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { useHospital } from "@/contexts/HospitalContext";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
-import { fieldCatalog } from "@/lib/fieldSettings";
+import { fieldCatalog, SECTOR_FORMATS } from "@/lib/fieldSettings";
 
 /**
  * Painel da gestão: quais campos do leito cada setor da unidade registra.
@@ -18,6 +18,7 @@ import { fieldCatalog } from "@/lib/fieldSettings";
 export default function AdminFieldsPage() {
   const { currentHospital } = useHospital();
   const { hiddenByDepartment, saveHiddenFields } = useFieldSettings();
+  const { enabledDepartments, sectorName } = useUnitSectors();
   const [saving, setSaving] = useState<string | null>(null);
 
   const toggle = async (department: string, key: string, visible: boolean) => {
@@ -46,7 +47,7 @@ export default function AdminFieldsPage() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          {DEPARTMENTS.map((department) => {
+          {enabledDepartments.map((department) => {
             const hidden = hiddenByDepartment[department] ?? [];
             const options = fieldCatalog(department);
             const visibleCount = options.filter((o) => o.locked || !hidden.includes(o.key)).length;
@@ -54,12 +55,12 @@ export default function AdminFieldsPage() {
               <Card key={department}>
                 <CardHeader>
                   <div className="flex items-center justify-between gap-3">
-                    <CardTitle className="text-lg">{DEPARTMENT_LABELS[department]}</CardTitle>
+                    <CardTitle className="text-lg">{sectorName(department)}</CardTitle>
                     <Badge variant="secondary" className="whitespace-nowrap">
                       {visibleCount} de {options.length} campos
                     </Badge>
                   </div>
-                  <CardDescription>{department}</CardDescription>
+                  <CardDescription>Formato: {SECTOR_FORMATS.find((format) => format.key === department)?.label ?? department}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-1">
                   <CardPreview columns={options.filter((o) => o.area === "coluna" && (o.locked || !hidden.includes(o.key))).map((o) => o.label)} header={options.filter((o) => o.area === "cabeçalho" && !hidden.includes(o.key)).map((o) => o.label)} />
