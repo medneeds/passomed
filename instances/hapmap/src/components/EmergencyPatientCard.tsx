@@ -993,15 +993,11 @@ export function EmergencyPatientCard({
           patient={patient}
           open={movementSheetOpen}
           onOpenChange={setMovementSheetOpen}
-          internal={[
-            ...(isAdultUe ? [{ key: "uti", label: "UTI", hint: "Envia o paciente para a fila de admissão da UTI", onSelect: () => guardMovement(() => setUtiTransferOpen(true)) }] : []),
-            { key: "interno", label: "Outro setor do hospital", hint: "Enfermaria, centro cirúrgico ou outro setor (informe o destino)", onSelect: () => openMovement("TRANSFERÊNCIA") },
-          ]}
-          exits={[
-            { key: "alta", label: "Alta", hint: "Alta hospitalar", onSelect: () => openMovement("ALTA") },
-            { key: "externa", label: "Transferência externa", hint: "Outro hospital ou serviço (informe o destino)", onSelect: () => openMovement("TRANSFERÊNCIA") },
-            { key: "obito", label: "Óbito", hint: "Registro de óbito", onSelect: () => openMovement("ÓBITO") },
-          ]}
+          department={currentDepartment}
+          utiTransit={isAdultUe}
+          canProceed={() => { let ok = false; guardMovement(() => { ok = true; }); return ok; }}
+          onMovementSuccess={() => { if (onDelete) return onDelete(patient.id); }}
+          onTransferred={onRefetch}
         />
       )}
 

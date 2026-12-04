@@ -958,14 +958,8 @@ export function UtiPatientCard({
           patient={patient}
           open={movementSheetOpen}
           onOpenChange={setMovementSheetOpen}
-          internal={[
-            { key: "interno", label: "Outro setor do hospital", hint: "Enfermaria, centro cirúrgico ou outro setor (informe o destino)", onSelect: () => handleMovement("TRANSFERÊNCIA") },
-          ]}
-          exits={[
-            { key: "alta", label: "Alta", hint: "Alta da UTI / hospitalar", onSelect: () => handleMovement("ALTA") },
-            { key: "externa", label: "Transferência externa", hint: "Outro hospital ou serviço (informe o destino)", onSelect: () => handleMovement("TRANSFERÊNCIA") },
-            { key: "obito", label: "Óbito", hint: "Registro de óbito", onSelect: () => handleMovement("ÓBITO") },
-          ]}
+          department="UTI"
+          onMovementSuccess={handleMovementSuccess}
         />
       )}
       {patient.name && <SepsisProtocolLauncher patient={patient} open={sepsisOpen} onOpenChange={setSepsisOpen} />}
