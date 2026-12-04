@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodePsm, encodePsm, psmLabel } from "./psmValue";
+import { buildFavorable, parseFavorable, decodePsm, encodePsm, psmLabel } from "./psmValue";
 
 describe("PSM guardado em um campo só", () => {
   it("lê os valores antigos (só o estado)", () => {
@@ -23,5 +23,12 @@ describe("PSM guardado em um campo só", () => {
     expect(psmLabel("favoravel", "CARÊNCIA CONTRATUAL")).toBe("FAVORÁVEL · CARÊNCIA CONTRATUAL");
     expect(psmLabel("ir_para", "LEITO DE UTI")).toBe("IR PARA LEITO DE UTI");
     expect(psmLabel("aguardando")).toBe("AGUARDANDO");
+  });
+  it("favorável guarda a alocação e a carência juntas", () => {
+    expect(buildFavorable("UTI", true)).toBe("UTI · CARÊNCIA CONTRATUAL");
+    expect(parseFavorable("UTI · CARÊNCIA CONTRATUAL")).toEqual({ allocation: "UTI", grace: true });
+    expect(parseFavorable("CARÊNCIA CONTRATUAL")).toEqual({ allocation: "", grace: true });
+    expect(parseFavorable(null)).toEqual({ allocation: "", grace: false });
+    expect(psmLabel("favoravel", buildFavorable("ENFERMARIA", false))).toBe("FAVORÁVEL · ENFERMARIA");
   });
 });

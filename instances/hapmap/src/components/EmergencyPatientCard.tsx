@@ -66,7 +66,7 @@ import { useStrokeProtocol } from "@/hooks/useStrokeProtocol";
 import { useChestPainProtocol } from "@/hooks/useChestPainProtocol";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
 import { formatTps } from "@/utils/stayTime";
-import { getPatientPsmState, nextPatientPsm, PSM_CYCLE, cyclePsmText, getPsmCycleIndex, type PsmState } from "@/utils/psmCycle";
+import type { PsmState } from "@/utils/psmCycle";
 import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 
 type Sector = Patient["sector"];
@@ -137,19 +137,7 @@ const SECTION_GLASS: Record<Sector, string> = {
   outside: "clinical-glass-section clinical-glass-neutral",
 };
 
-const PSM_PILL: Record<PsmState, string> = {
-  aguardando: "bg-warning/10 border-warning/40 text-warning",
-  favoravel: "bg-success/10 border-success/40 text-success",
-  desfavoravel: "bg-critical/10 border-critical/40 text-critical",
-  ir_para: "bg-stable/10 border-stable/40 text-stable",
-};
 
-const PSM_ITEM_ICON: Record<PsmState, { Icon: typeof Clock; className: string; title: string }> = {
-  aguardando: { Icon: Clock, className: "text-warning", title: "Aguardando PSM" },
-  favoravel: { Icon: CircleCheck, className: "text-success", title: "PSM favorável" },
-  desfavoravel: { Icon: AlertTriangle, className: "text-critical", title: "PSM desfavorável" },
-  ir_para: { Icon: ArrowUpCircle, className: "text-stable", title: "Ir para — auditoria aprovou" },
-};
 
 /** Fields whose changes are written to the conduct history (same set as before). */
 const TRACKED_LIST_FIELDS = ["diagnoses", "medicalHistory", "relevantExams", "pendencies", "schedule"] as const;
@@ -284,8 +272,8 @@ export function EmergencyPatientCard({
 
   const stayTimer = useSectorStayTimer(patient.admissionDate);
   const admission = useMemo(() => parseAdmission(patient.admissionDate), [patient.admissionDate]);
-  const psmState = getPatientPsmState(patient);
-  const psmConfig = psmState ? PSM_CYCLE.find((s) => s.status === psmState) : null;
+  // O selo do PSM vem só do que foi escolhido no próprio selo; o texto das pendências não o altera.
+  const psmState = (patient.psmStatus as PsmState | null | undefined) ?? null;
 
   // Visitante, Recepção e Enfermagem: somente leitura. Porta: só os pacientes que criou.
   const canEdit = useMemo(() => {
@@ -323,15 +311,6 @@ export function EmergencyPatientCard({
     } catch {
       toast({ title: "Não foi possível copiar", variant: "destructive" });
     }
-  };
-
-  const cyclePendencyPsm = (index: number) => {
-    const pendencies = patient.pendencies || [];
-    const cycled = cyclePsmText(pendencies[index] || "");
-    if (!cycled) return;
-    const updated = [...pendencies];
-    updated[index] = cycled.text;
-    update({ pendencies: updated, psmStatus: cycled.status as Patient["psmStatus"] });
   };
 
   const handleTab = (column: UeColumn) => {

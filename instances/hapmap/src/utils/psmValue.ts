@@ -31,13 +31,28 @@ export function encodePsm(value: { psmStatus?: string | null; psmDetail?: string
 /** Opções do menu do PSM. */
 export const PSM_OPTIONS: { group: string; state: PsmState; items: { label: string; detail: string; free?: boolean }[] }[] = [
   { group: "Aguardando resposta", state: "aguardando", items: [{ label: "Aguardando PSM", detail: "" }] },
-  { group: "Favorável", state: "favoravel", items: [{ label: "Favorável", detail: "" }, { label: "Favorável · carência contratual", detail: "CARÊNCIA CONTRATUAL" }] },
-  { group: "Desfavorável", state: "desfavoravel", items: [{ label: "Desfavorável", detail: "" }, { label: "Desfavorável · PACK 30H", detail: "PACK 30H" }, { label: "Desfavorável · com pendência…", detail: "", free: true }] },
-  { group: "Tudo certo, aguardando transferência (ir para)", state: "ir_para", items: [
+  { group: "Favorável", state: "favoravel", items: [{ label: "Favorável", detail: "" }] },
+  { group: "Desfavorável", state: "desfavoravel", items: [{ label: "Desfavorável", detail: "" }, { label: "PACK 30H", detail: "PACK 30H" }] },
+  { group: "Tudo certo · aguardando transferência", state: "ir_para", items: [
     { label: "Leito de UTI", detail: "LEITO DE UTI" }, { label: "Enfermaria", detail: "ENFERMARIA" }, { label: "IVV", detail: "IVV" },
     { label: "Hemodinâmica", detail: "HEMODINÂMICA" }, { label: "Centro cirúrgico", detail: "CENTRO CIRÚRGICO" },
   ] },
 ];
+
+/** Favorável: para qual alocação o PSM foi favorável, com ou sem carência contratual. */
+export const FAVORABLE_ALLOCATIONS = [
+  { label: "Enfermaria", detail: "ENFERMARIA" }, { label: "UTI", detail: "UTI" }, { label: "IVV", detail: "IVV" },
+  { label: "Hemodinâmica", detail: "HEMODINÂMICA" }, { label: "Centro cirúrgico", detail: "CENTRO CIRÚRGICO" },
+];
+export const GRACE_PERIOD = "CARÊNCIA CONTRATUAL";
+
+export function parseFavorable(detail?: string | null): { allocation: string; grace: boolean } {
+  const parts = String(detail ?? "").split(" · ").map((x) => x.trim()).filter(Boolean);
+  return { allocation: parts.find((x) => FAVORABLE_ALLOCATIONS.some((a) => a.detail === x)) || "", grace: parts.includes(GRACE_PERIOD) };
+}
+export function buildFavorable(allocation: string, grace: boolean): string {
+  return [allocation, grace ? GRACE_PERIOD : ""].filter(Boolean).join(" · ");
+}
 
 const BASE_LABEL: Record<PsmState, string> = { aguardando: "AGUARDANDO", favoravel: "FAVORÁVEL", desfavoravel: "DESFAVORÁVEL", ir_para: "IR PARA" };
 
