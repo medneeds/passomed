@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MainLayout } from "@/components/MainLayout";
+import { AdminShell as MainLayout } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";

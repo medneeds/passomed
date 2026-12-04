@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MainLayout } from "@/components/MainLayout";
+import { Link } from "react-router-dom";
+import { AdminShell, PlatformLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building2, Loader2, Pencil } from "lucide-react";
+import { ArrowRight, Building2, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/untyped";
 import {
@@ -49,7 +50,10 @@ const SECTORS: { department: string; sector: string; label: string }[] = [
 const keyOf = (department: string, sector: string) => `${department}|${sector}`;
 
 export default function AdminInstitutionsPage() {
-  const [rows, setRows] = useState<OverviewRow[]>([]);
+  // Dentro de uma instituição, a tela mostra só o contrato dela.
+  const scoped = usePlatformInstitution();
+  const Shell = scoped ? AdminShell : PlatformLayout;
+  const [allRows, setRows] = useState<OverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<OverviewRow | null>(null);
   const [beds, setBeds] = useState<Record<string, string>>({});
@@ -57,6 +61,8 @@ export default function AdminInstitutionsPage() {
   const [price, setPrice] = useState("29,90");
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [saving, setSaving] = useState(false);
+
+  const rows = useMemo(() => (scoped ? allRows.filter((row) => row.hospital_unit_id === scoped.id) : allRows), [allRows, scoped]);
 
   const load = useCallback(async () => {
     const { data, error } = await db.rpc("platform_billing_overview");
@@ -146,27 +152,34 @@ export default function AdminInstitutionsPage() {
   };
 
   return (
-    <MainLayout>
+    <Shell>
       <div className="container mx-auto max-w-6xl p-4 md:p-6 space-y-6">
         <div className="flex items-center gap-3">
           <Building2 className="h-7 w-7 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Instituições e receita</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-bold">{scoped ? "Setores e leitos" : "Instituições"}</h1>
             <p className="text-sm text-muted-foreground">
-              Visão do operador da plataforma: leitos contratados e mensalidade de cada instituição.
+              {scoped
+                ? `Leitos por setor, plano e situação do contrato de ${scoped.name}.`
+                : "Unidades cadastradas, leitos contratados e mensalidade. Abra uma instituição para cuidar da marca, dos leitos, do coordenador e da equipe dela."}
             </p>
           </div>
+          {!scoped && (
+            <Button asChild>
+              <Link to="/admin/units"><Plus className="h-4 w-4" /><span className="ml-1.5">Cadastrar unidade</span></Link>
+            </Button>
+          )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        {!scoped && <div className="grid gap-3 sm:grid-cols-3">
           <Stat label="Instituições" value={`${totals.activeInstitutions} ativas de ${totals.institutions}`} />
           <Stat label="Leitos em contratos ativos" value={String(totals.activeBeds)} />
           <Stat label="Receita mensal recorrente" value={formatBRL(totals.mrrCents)} />
-        </div>
+        </div>}
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Contratos</CardTitle>
+            <CardTitle className="text-lg">{scoped ? "Contrato" : "Unidades cadastradas"}</CardTitle>
             <CardDescription>
               Só contratos com situação “Ativo” entram na receita e geram fatura mensal.
             </CardDescription>
@@ -178,7 +191,7 @@ export default function AdminInstitutionsPage() {
               </div>
             ) : rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Nenhuma unidade cadastrada. Comece em “Cadastrar unidades”.
+                Nenhuma unidade cadastrada. Comece em “Cadastrar unidade”.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -197,7 +210,7 @@ export default function AdminInstitutionsPage() {
                     {rows.map((row) => (
                       <tr key={row.hospital_unit_id} className="border-b last:border-0">
                         <td className="min-w-0 py-2 pr-3">
-                          <p className="font-medium">{row.hospital_name}</p>
+                          {scoped ? <p className="font-medium">{row.hospital_name}</p> : <Link to={`/admin/institutions/${row.hospital_unit_id}`} className="font-medium hover:underline">{row.hospital_name}</Link>}
                           <div className="mt-1 sm:hidden"><StatusBadge status={row.status} /></div>
                           <p className="break-all text-xs text-muted-foreground">
                             {[row.state_abbreviation, row.slug ? `/auth?i=${row.slug}` : null].filter(Boolean).join(" · ")}
@@ -220,6 +233,11 @@ export default function AdminInstitutionsPage() {
                             <span className="ml-1.5 hidden sm:inline">Contrato</span>
                             <span className="sr-only sm:hidden">Editar contrato de {row.hospital_name}</span>
                           </Button>
+                          {!scoped && (
+                            <Button asChild size="sm" className="ml-2">
+                              <Link to={`/admin/institutions/${row.hospital_unit_id}`}>Abrir <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -303,7 +321,7 @@ export default function AdminInstitutionsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </Shell>
   );
 }
 

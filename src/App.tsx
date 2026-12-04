@@ -24,6 +24,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { GoProtectedRoute } from "./pages/go/GoProtectedRoute";
 
 // Telas internas carregam sob demanda: a landing não baixa o código do sistema inteiro.
+import { InstitutionScope } from "@/components/platform/PlatformLayout";
 const Index = lazy(() => import("./pages/Index"));
 const HandoversPage = lazy(() => import("./pages/HandoversPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
@@ -64,6 +65,7 @@ const GoConductorsPage = lazy(() => import("./pages/go/GoConductorsPage"));
 const GoBedsPage = lazy(() => import("./pages/go/GoBedsPage"));
 const GoIndicatorsPage = lazy(() => import("./pages/go/GoIndicatorsPage"));
 const AdminUserImportPage = lazy(() => import("./pages/AdminUserImportPage"));
+const AdminInstitutionHomePage = lazy(() => import("./pages/AdminInstitutionHomePage"));
 const FirstAccessPage = lazy(() => import("./pages/FirstAccessPage"));
 const Privacidade = lazy(() => import("./pages/legal/Privacidade"));
 const Termos = lazy(() => import("./pages/legal/Termos"));
@@ -348,6 +350,14 @@ const App = () => {
         <Route path="/admin/branding" element={<AdminRoute><AdminBrandingPage /></AdminRoute>} />
         <Route path="/admin/leads" element={<AdminRoute platformOnly><AdminLeadsPage /></AdminRoute>} />
         <Route path="/admin/institutions" element={<AdminRoute platformOnly><AdminInstitutionsPage /></AdminRoute>} />
+        {/* Tudo o que pertence a uma instituição fica dentro dela. */}
+        <Route path="/admin/institutions/:unitId" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionHomePage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/marca" element={<AdminRoute platformOnly><InstitutionScope><AdminBrandingPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/leitos" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionsPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/campos" element={<AdminRoute platformOnly><InstitutionScope><AdminFieldsPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/coordenador" element={<AdminRoute platformOnly><InstitutionScope><AdminCoordinatorsPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/equipe" element={<AdminRoute platformOnly><InstitutionScope><AdminUserImportPage /></InstitutionScope></AdminRoute>} />
+        <Route path="/admin/institutions/:unitId/documentos" element={<AdminRoute platformOnly><InstitutionScope><AdminInstitutionHomePage section="documentos" /></InstitutionScope></AdminRoute>} />
         <Route
           path="/admin/states"
           element={

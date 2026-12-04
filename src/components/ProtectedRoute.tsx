@@ -17,7 +17,7 @@ const LEGACY_GENERIC_USERS = [
   "coordenador@sistema.local",
 ];
 
-export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+export function ProtectedRoute({ children, splash = true }: { children: React.ReactNode; splash?: boolean }) {
   const { user, loading, status } = useAuth();
   const navigate = useNavigate();
   const [showLoadingScreen, setShowLoadingScreen] = useState(false);
@@ -66,11 +66,11 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading && !user) {
       navigate("/auth");
-    } else if (!loading && user && !hasShownLoading) {
+    } else if (!loading && user && !hasShownLoading && splash) {
       setShowLoadingScreen(true);
       setHasShownLoading(true);
     }
-  }, [user, loading, navigate, hasShownLoading]);
+  }, [user, loading, navigate, hasShownLoading, splash]);
 
   if (loading || checkingTerms) {
     return null;
