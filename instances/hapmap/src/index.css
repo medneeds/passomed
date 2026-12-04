@@ -1688,3 +1688,11 @@ textarea.notes-scroll:focus { border-color: hsl(var(--clinical-glass-tone, var(-
 
 /* Fluxos na borda direita (movimentação etc.): o mapa continua visível atrás, só levemente esmaecido. */
 div:has(+ .side-flow) { background: hsl(0 0% 0% / 0.1) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Menus do cartão: o item em foco usa a cor do setor, não o azul padrão. */
+.sector-menu [role="menuitem"][data-highlighted],
+.sector-menu [role="menuitem"][data-state="open"] {
+  background-color: hsl(var(--clinical-glass-tone) / 0.1);
+  color: hsl(var(--foreground));
+}
+.sector-menu [role="menuitem"][data-highlighted] svg { color: hsl(var(--clinical-glass-tone)); }

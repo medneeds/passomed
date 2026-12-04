@@ -1,12 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { Check, CircleDashed, Clock, History, HeartPulse, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cycleItemStatus, getItemStatus } from "@/utils/itemStatus";
 import { formatNoteDate, noteTypeMeta, notePreview } from "@/lib/clinicalNotes";
+
+/**
+ * Painéis flutuantes (popover, painel lateral) são desenhados fora do cartão e perdem a cor do setor.
+ * Aqui a cor é lida no botão que abriu e repassada ao painel.
+ */
+function useSectorTone() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [style, setStyle] = useState<CSSProperties>({});
+  const capture = () => {
+    const tone = ref.current ? getComputedStyle(ref.current).getPropertyValue("--clinical-glass-tone").trim() : "";
+    setStyle(tone ? ({ "--clinical-glass-tone": tone } as CSSProperties) : {});
+  };
+  return { ref, style, capture };
+}
 
 const HEADER_BTN =
   "inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground transition-colors hover:text-[hsl(var(--clinical-glass-tone,var(--foreground)))]";
@@ -43,7 +58,7 @@ export function ItemStatusButton({
 
 export const COMMON_COMORBIDITIES = [
   "HAS", "DM2", "DISLIPIDEMIA", "OBESIDADE", "DPOC", "ASMA",
-  "DRC", "ICC", "DAC", "FA", "AVC PRÉVIO", "HIPOTIREOIDISMO",
+  "DRC DIALÍTICO", "DRC NÃO DIALÍTICO", "ICC", "DAC", "FA", "AVC PRÉVIO", "HIPOTIREOIDISMO",
   "TABAGISMO", "ETILISMO",
 ];
 
@@ -51,14 +66,15 @@ export const COMMON_COMORBIDITIES = [
 export function ComorbidityTemplates({ items, onChange }: { items: string[]; onChange: (next: string[]) => void }) {
   const has = (c: string) => items.some((i) => i.trim().toUpperCase() === c);
   const toggle = (c: string) => onChange(has(c) ? items.filter((i) => i.trim().toUpperCase() !== c) : [...items, c]);
+  const tone = useSectorTone();
   return (
-    <Popover>
+    <Popover onOpenChange={(o) => { if (o) tone.capture(); }}>
       <PopoverTrigger asChild>
-        <button type="button" className={HEADER_BTN} title="Comorbidades frequentes" aria-label="Comorbidades frequentes" onClick={(e) => e.stopPropagation()}>
+        <button ref={tone.ref} type="button" className={HEADER_BTN} title="Comorbidades frequentes" aria-label="Comorbidades frequentes" onClick={(e) => e.stopPropagation()}>
           <HeartPulse className="h-3 w-3" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-3" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent align="start" className="w-80 p-3" style={tone.style} onClick={(e) => e.stopPropagation()}>
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Comorbidades frequentes</p>
         <div className="flex flex-wrap gap-1.5">
           {COMMON_COMORBIDITIES.map((c) => (
@@ -100,6 +116,7 @@ export function PatientTimelineButton({ patientId, patientName }: { patientId: s
   const [loading, setLoading] = useState(false);
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [auditVisible, setAuditVisible] = useState(true);
+  const tone = useSectorTone();
 
   useEffect(() => {
     if (!open) return;
@@ -138,15 +155,16 @@ export function PatientTimelineButton({ patientId, patientName }: { patientId: s
 
   return (
     <>
-      <button type="button" className={HEADER_BTN} title="Linha do tempo do paciente" aria-label="Linha do tempo do paciente" onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
+      <button ref={tone.ref} type="button" className={HEADER_BTN} title="Linha do tempo do paciente" aria-label="Linha do tempo do paciente" onClick={(e) => { e.stopPropagation(); tone.capture(); setOpen(true); }}>
         <History className="h-3 w-3" />
       </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl" onClick={(e) => e.stopPropagation()}>
-          <DialogHeader>
-            <DialogTitle className="text-base">Linha do tempo{patientName ? ` · ${patientName}` : ""}</DialogTitle>
-          </DialogHeader>
-          <div className="notes-scroll max-h-[60vh] overflow-y-auto pr-2">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="side-flow flex w-[min(26rem,92vw)] flex-col gap-0 border-l border-[hsl(var(--clinical-glass-tone,var(--primary))/0.25)] p-0 shadow-2xl sm:max-w-none" style={tone.style} onClick={(e) => e.stopPropagation()}>
+          <SheetHeader className="space-y-1 border-b border-border/50 px-5 py-4 text-left">
+            <SheetTitle className="text-base">Linha do tempo</SheetTitle>
+            <SheetDescription className="text-xs">{patientName || "Paciente"} · notas clínicas e edições do cartão, da mais recente para a mais antiga</SheetDescription>
+          </SheetHeader>
+          <div className="notes-scroll flex-1 overflow-y-auto px-5 py-5">
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</div>
             ) : entries.length === 0 ? (
@@ -167,8 +185,8 @@ export function PatientTimelineButton({ patientId, patientName }: { patientId: s
               <p className="mt-3 text-[11px] text-muted-foreground">As edições do cartão não puderam ser consultadas com o seu perfil; aparecem só as notas clínicas.</p>
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

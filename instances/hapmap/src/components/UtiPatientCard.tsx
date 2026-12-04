@@ -404,7 +404,7 @@ export function UtiPatientCard({
                     <MoreVertical className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-popover border shadow-lg z-50 w-60">
+                <DropdownMenuContent align="end" className="sector-menu bg-popover border shadow-lg z-50 w-60" style={{ ["--clinical-glass-tone" as string]: ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[patient.sector] || "var(--primary)" }}>
                   {onPrintPatient && (
                     <DropdownMenuItem onClick={() => onPrintPatient(patient.id)}>
                       <Printer className="h-4 w-4 mr-2 text-muted-foreground" />

@@ -386,7 +386,7 @@ export function EmergencyPatientCard({
                     <MoreVertical className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-popover border shadow-lg z-50 w-60">
+                <DropdownMenuContent align="end" className="sector-menu bg-popover border shadow-lg z-50 w-60" style={{ ["--clinical-glass-tone" as string]: ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[sector] || "var(--primary)" }}>
                   {role === "porta" && sector === "outside" && (
                     <DropdownMenuItem onClick={() => setBedRequestOpen(true)}>
                       <BedDouble className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -409,7 +409,7 @@ export function EmergencyPatientCard({
                             <Shuffle className="h-4 w-4 mr-2 text-muted-foreground" />
                             Realocação
                           </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className="w-56">
+                          <DropdownMenuSubContent className="sector-menu w-56" style={{ ["--clinical-glass-tone" as string]: ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[sector] || "var(--primary)" }}>
                             {(Object.keys(SECTOR_LABELS) as Sector[]).filter((s) => s !== sector).map((s) => (
                               <DropdownMenuItem key={s} onClick={() => handleSectorChange(s)}>
                                 <ArrowRightLeft className="h-4 w-4 mr-2 text-muted-foreground" />

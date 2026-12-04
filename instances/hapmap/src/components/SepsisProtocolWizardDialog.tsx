@@ -51,6 +51,16 @@ const STEPS = [
 
 type StepKey = typeof STEPS[number]["key"];
 
+/** Uma linha de orientação por etapa, mostrada no cabeçalho da janela. */
+const STEP_HELP: Record<StepKey, string> = {
+  identification: "Confira os dados do paciente.",
+  sirs: "Marque os critérios de resposta inflamatória presentes na avaliação.",
+  dysfunction: "Marque as disfunções orgânicas identificadas.",
+  focus: "Informe se há suspeita de infecção e o foco provável.",
+  treatment: "Registre as medidas do tratamento e os horários em que foram feitas.",
+  outcome: "Registre o desfecho para encerrar o protocolo.",
+};
+
 interface FormData {
   patient_name: string;
   birth_date: string;
@@ -1186,7 +1196,7 @@ export function SepsisProtocolWizardDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={v => { if (!v && !isSubmitting) onClose(); }}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] flex flex-col p-0 gap-0" onInteractOutside={e => { if (isSubmitting || protocolId) e.preventDefault(); }} onEscapeKeyDown={e => { if (isSubmitting) e.preventDefault(); }}>
+      <DialogContent className="w-[min(940px,96vw)] max-w-none sm:max-w-none max-h-[92vh] flex flex-col p-0 gap-0" onInteractOutside={e => { if (isSubmitting || protocolId) e.preventDefault(); }} onEscapeKeyDown={e => { if (isSubmitting) e.preventDefault(); }}>
         {fichaProgress && <SepsisFichaGeneratingOverlay progress={fichaProgress} />}
         {/* Timer Header */}
         {startTime && (
@@ -1226,7 +1236,7 @@ export function SepsisProtocolWizardDialog({
               {getStepStatus(i) === "complete" ? <Check className="h-3 w-3" />
                 : getStepStatus(i) === "alert" ? <AlertTriangle className="h-3 w-3" />
                 : <span className="text-[9px]">{i + 1}</span>}
-              <span className="hidden sm:inline">{step.label}</span>
+              <span>{step.label}</span>
             </button>
           ))}
         </div>
@@ -1259,13 +1269,19 @@ export function SepsisProtocolWizardDialog({
           </DialogTitle>
           <DialogDescription className="text-xs">
             {currentStep === 0 && !protocolId
-              ? 'Preencha os dados de identificação e clique em "ABRIR AGORA" para iniciar o protocolo.'
-              : `Etapa ${currentStep + 1} de ${STEPS.length}`}
+              ? 'Confira a identificação e clique em "ABRIR AGORA" para iniciar o protocolo e a contagem da primeira hora.'
+              : `Etapa ${currentStep + 1} de ${STEPS.length} · ${STEP_HELP[STEPS[currentStep].key]}`}
           </DialogDescription>
+          <div className="mt-2 flex items-start gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+            <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <p>
+              O protocolo guarda o horário de cada etapa conforme você avança. A <span className="font-semibold text-foreground">ficha do gerenciamento</span> pode ser impressa a qualquer momento, pelo botão "Imprimir ficha", já com os dados e os tempos registrados até ali.
+            </p>
+          </div>
         </DialogHeader>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="notes-scroll flex-1 overflow-y-auto px-6 py-4">
           {renderStepContent()}
         </div>
 
@@ -1292,13 +1308,14 @@ export function SepsisProtocolWizardDialog({
           {(protocolId || currentStep === 0) && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={handlePrintFicha}
               disabled={fichaProgress !== null}
+              title="Imprime a ficha do gerenciamento do protocolo com o que já foi registrado"
             >
               <FileText className="h-4 w-4 mr-1" />
-              FICHA
+              IMPRIMIR FICHA
             </Button>
           )}
           {protocolId && currentStep > 0 && currentStep < STEPS.length - 1 && (
