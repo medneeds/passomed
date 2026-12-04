@@ -33,8 +33,7 @@ import { BedRequestField, PsmStatusMenu } from "@/components/patient-card/PsmSta
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { HemoRequestDialog } from "./HemoRequestDialog";
 import { MedicalResponsibilityDialog } from "./MedicalResponsibilityDialog";
-import { BedSelectionDialog } from "./BedSelectionDialog";
-import { BedSwapDialog } from "./BedSwapDialog";
+import { PatientReallocationSheet } from "./PatientReallocationSheet";
 import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
@@ -251,8 +250,7 @@ export function EmergencyPatientCard({
   const [docsOpen, setDocsOpen] = useState(false);
   const [movementSheetOpen, setMovementSheetOpen] = useState(false);
   const [responsibilityOpen, setResponsibilityOpen] = useState(false);
-  const [bedPickerSector, setBedPickerSector] = useState<Sector | null>(null);
-  const [bedSwapOpen, setBedSwapOpen] = useState(false);
+  const [reallocationOpen, setReallocationOpen] = useState(false);
   const [dietOpen, setDietOpen] = useState(false);
   const [bedRequestOpen, setBedRequestOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -333,14 +331,6 @@ export function EmergencyPatientCard({
   const openMovement = (type: "ALTA" | "ÓBITO" | "TRANSFERÊNCIA") =>
     guardMovement(() => { setMovementType(type); setMovementOpen(true); });
 
-  const handleSectorChange = (target: Sector) => {
-    if (target === "outside") {
-      onTransfer?.(patient.id, target);
-      return;
-    }
-    setBedPickerSector(target);
-  };
-
   const handleSaveAdmission = (value: string) => {
     setEditingAdmission(false);
     if (!value) return;
@@ -390,33 +380,10 @@ export function EmergencyPatientCard({
                       )}
                       <DropdownMenuSeparator />
                       {onTransfer && canEdit && (
-                        <DropdownMenuSub>
-                          <DropdownMenuSubTrigger>
-                            <Shuffle className="h-4 w-4 mr-2 text-muted-foreground" />
-                            Realocação
-                          </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className="sector-menu w-56" style={{ ["--clinical-glass-tone" as string]: ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[sector] || "var(--primary)" }}>
-                            {(Object.keys(SECTOR_LABELS) as Sector[]).filter((s) => s !== sector).map((s) => (
-                              <DropdownMenuItem key={s} onClick={() => handleSectorChange(s)}>
-                                <ArrowRightLeft className="h-4 w-4 mr-2 text-muted-foreground" />
-                                {SECTOR_LABELS[s]}
-                              </DropdownMenuItem>
-                            ))}
-                            {sector !== "outside" && (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => setBedPickerSector(sector)}>
-                                  <ArrowRightLeft className="h-4 w-4 mr-2 text-muted-foreground" />
-                                  Trocar de leito (mesmo setor)
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setBedSwapOpen(true)}>
-                                  <ArrowRightLeft className="h-4 w-4 mr-2 rotate-90 text-muted-foreground" />
-                                  Permutar com outro paciente
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuSubContent>
-                        </DropdownMenuSub>
+                        <DropdownMenuItem onClick={() => setReallocationOpen(true)}>
+                          <Shuffle className="h-4 w-4 mr-2 text-muted-foreground" />
+                          Realocação
+                        </DropdownMenuItem>
                       )}
 
                       {canMove && patient.name && (
@@ -988,22 +955,9 @@ export function EmergencyPatientCard({
         sectorColor={SECTOR_HEX[sector]}
       />
 
-      {bedPickerSector && (
-        <BedSelectionDialog
-          open={!!bedPickerSector}
-          onOpenChange={(o) => !o && setBedPickerSector(null)}
-          sector={bedPickerSector}
-          title="Realocar — Escolher Leito"
-          description={`Selecione o leito de destino para ${patient.name}.`}
-          patientName={patient.name}
-          onSelect={(bedNumber, vacantPlaceholderId) => {
-            onTransfer?.(patient.id, bedPickerSector, bedNumber, vacantPlaceholderId);
-            setBedPickerSector(null);
-          }}
-        />
+      {onTransfer && canEdit && (
+        <PatientReallocationSheet open={reallocationOpen} onOpenChange={setReallocationOpen} patient={patient} sectorLabels={SECTOR_LABELS} onTransfer={onTransfer} onRefetch={onRefetch} />
       )}
-
-      <BedSwapDialog open={bedSwapOpen} onOpenChange={setBedSwapOpen} patient={patient} onSwapped={onRefetch} />
       <DietReleaseDialog isOpen={dietOpen} onClose={() => setDietOpen(false)} patient={patient} onBirthDateChange={canEdit ? (v) => update({ birthDate: v }) : undefined} />
       <RequestBedAllocationDialog open={bedRequestOpen} onOpenChange={setBedRequestOpen} patient={patient} />
 
