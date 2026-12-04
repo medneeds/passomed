@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, memo } from "react";
-import { formatElapsed, parseItem, replaceItemText, stampToDate, type ParsedItem } from "@/utils/itemStatus";
+import { parseItem, replaceItemText } from "@/utils/itemStatus";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, X, Plus, GripVertical, Star, ChevronDown } from "lucide-react";
@@ -119,27 +119,6 @@ const ROW_ACTION_REVEAL =
 /** Keeps the typing box focused when a row button is pressed, so blur does not save/close it first. */
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
-/** Selo de tempo do item: "há 3h10" (pendente) ou "11:10 · 1h32" (concluído). Atualiza a cada minuto. */
-function ItemStatusChip({ parsed }: { parsed: ParsedItem }) {
-  const [, tick] = useState(0);
-  const live = parsed.status === "pending" && !!parsed.since;
-  useEffect(() => {
-    if (!live) return;
-    const t = window.setInterval(() => tick((n) => n + 1), 60_000);
-    return () => window.clearInterval(t);
-  }, [live]);
-  if (parsed.status === "none") return null;
-  const since = stampToDate(parsed.since);
-  const doneAt = stampToDate(parsed.doneAt);
-  if (parsed.status === "pending") {
-    if (!since) return null;
-    return <span title={`Pendente desde ${parsed.since}`} className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-[9px] font-semibold leading-4 tabular-nums text-amber-700 dark:text-amber-400">há {formatElapsed(since)}</span>;
-  }
-  if (!doneAt) return null;
-  const took = since ? ` · ${formatElapsed(since, doneAt)}` : "";
-  return <span title={`Concluído em ${parsed.doneAt}${since ? ` (pendente desde ${parsed.since})` : ""}`} className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[9px] font-semibold leading-4 tabular-nums text-emerald-700 dark:text-emerald-400">{parsed.doneAt!.slice(6)}{took}</span>;
-}
-
 // Sortable Item for drag-and-drop with optional highlight
 interface SortableItemProps {
   id: string;
@@ -154,7 +133,8 @@ interface SortableItemProps {
   autoFocus?: boolean;
   highlightColorVariant?: EditorColorVariant;
   /** Extra always-visible action(s) for this item (e.g. PSM status cycle on UE pendencies). */
-  extraActions?: React.ReactNode;
+  /** Ação extra do item; quando é função, recebe o destaque e substitui a estrela avulsa. */
+  extraActions?: React.ReactNode | ((highlight?: { active: boolean; toggle: () => void }) => React.ReactNode);
   /** Denser rows for the main card columns (smaller text and padding). */
   compact?: boolean;
   /** Fade in when the row was just added in this session. */
@@ -325,8 +305,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
           >
             {parsed.text}
           </span>
-          <ItemStatusChip parsed={parsed} />
-          {onToggleHighlight && (
+          {onToggleHighlight && typeof extraActions !== "function" && (
             <button
               type="button"
               data-no-glass
@@ -348,7 +327,7 @@ const SortableItem = memo(function SortableItem({ id, index, value, onEdit, onDe
               )} />
             </button>
           )}
-          {extraActions}
+          {typeof extraActions === "function" ? extraActions(onToggleHighlight ? { active: !!isHighlighted, toggle: () => onToggleHighlight(id) } : undefined) : extraActions}
           <button
             type="button"
             data-no-glass
@@ -393,7 +372,7 @@ interface InlineEditableArrayProps {
   /** Extra buttons in the column header, next to "+" (UE only: quick templates, exam curves). */
   headerActions?: React.ReactNode;
   /** Extra per-item action (UE only: PSM status cycle). */
-  renderItemActions?: (item: string, index: number) => React.ReactNode;
+  renderItemActions?: (item: string, index: number, highlight?: { active: boolean; toggle: () => void }) => React.ReactNode;
   /** Compact column style (no box, sentence-case title, denser rows) used in the main card columns. */
   compact?: boolean;
 }
@@ -670,7 +649,7 @@ export function InlineEditableArray({
                     onToggleHighlight={onUpdateHighlights ? toggleHighlight : undefined}
                     onKeyDown={handleItemKeyDown}
                     highlightColorVariant={highlightColorVariant}
-                    extraActions={renderItemActions?.(item, realIdx)}
+                    extraActions={renderItemActions ? (hl) => renderItemActions(item, realIdx, hl) : undefined}
                     compact={compact}
                     animateIn={freshIdsRef.current.has(id)}
                   />

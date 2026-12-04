@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Check, CircleDashed, Clock, Copy, History, Loader2, Zap } from "lucide-react";
+import { Check, CircleDashed, Clock, Copy, History, Loader2, Star, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { parseItem, stripItemStatus, toggleItemStatus } from "@/utils/itemStatus";
+import { formatElapsed, parseItem, stampToDate, stripItemStatus, toggleItemStatus } from "@/utils/itemStatus";
 import { formatNoteDate, noteTypeMeta, notePreview } from "@/lib/clinicalNotes";
 
 /**
@@ -30,27 +30,57 @@ const HEADER_ACTION = "h-4 w-4 text-muted-foreground hover:text-foreground";
 const HEADER_BTN =
   "inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground transition-colors hover:text-[hsl(var(--clinical-glass-tone,var(--foreground)))]";
 
-/** Dois botões por item: sinalizar como pendente e sinalizar como concluído (com horário). */
+export interface ItemHighlight { active: boolean; toggle: () => void }
+
+/** Um ponto só por item: abre destacar, pendente e concluído. Os horários ficam na linha do tempo. */
 export function ItemStatusButton({
-  item, onChange, disabled, pendingLabel = "Pendente", doneLabel = "Concluído",
-}: { item: string; onChange: (next: string) => void; disabled?: boolean; pendingLabel?: string; doneLabel?: string }) {
+  item, onChange, disabled, pendingLabel = "Pendente", doneLabel = "Concluído", highlight,
+}: { item: string; onChange: (next: string) => void; disabled?: boolean; pendingLabel?: string; doneLabel?: string; highlight?: ItemHighlight }) {
+  const [open, setOpen] = useState(false);
+  const tone = useSectorTone();
   const p = parseItem(item);
-  const base = "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all hover:scale-110 disabled:pointer-events-none";
-  const idle = "text-muted-foreground opacity-40 hover:opacity-100 group-hover/row:opacity-80";
-  const pendingTitle = p.status === "pending" ? `${pendingLabel}${p.since ? ` desde ${p.since}` : ""} — clique para tirar a marca` : `Sinalizar como ${pendingLabel.toLowerCase()}`;
-  const doneTitle = p.status === "done" ? `${doneLabel}${p.doneAt ? ` em ${p.doneAt}` : ""} — clique para tirar a marca` : `Sinalizar como ${doneLabel.toLowerCase()}`;
-  const act = (status: "pending" | "done") => (e: React.MouseEvent) => { e.stopPropagation(); onChange(toggleItemStatus(item, status)); };
+  const state = [highlight?.active ? "destacado" : "", p.status === "pending" ? pendingLabel.toLowerCase() : p.status === "done" ? doneLabel.toLowerCase() : ""].filter(Boolean).join(" · ");
+  const title = state ? `Item ${state} — clique para alterar` : "Destacar, sinalizar como pendente ou concluído";
+  const Icon = p.status === "done" ? Check : p.status === "pending" ? Clock : highlight?.active ? Star : CircleDashed;
+  const row = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] font-medium transition-colors hover:bg-muted";
+  const mark = (on: boolean) => <Check className={cn("ml-auto h-3 w-3 text-[hsl(var(--clinical-glass-tone,var(--primary)))]", !on && "invisible")} />;
   return (
-    <>
-      <button type="button" data-no-glass disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={act("pending")} title={pendingTitle} aria-label={pendingTitle} aria-pressed={p.status === "pending"}
-        className={cn(base, p.status === "pending" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : idle)}>
-        <Clock className="h-3 w-3" />
-      </button>
-      <button type="button" data-no-glass disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={act("done")} title={doneTitle} aria-label={doneTitle} aria-pressed={p.status === "done"}
-        className={cn(base, p.status === "done" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : idle)}>
-        <Check className="h-3 w-3" />
-      </button>
-    </>
+    <Popover open={open} onOpenChange={(o) => { if (o) tone.capture(); setOpen(o); }}>
+      <PopoverTrigger asChild>
+        <button
+          ref={tone.ref}
+          type="button"
+          data-no-glass
+          disabled={disabled}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => e.stopPropagation()}
+          title={title}
+          aria-label={title}
+          className={cn(
+            "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all hover:scale-110 disabled:pointer-events-none",
+            p.status === "done" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              : p.status === "pending" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+              : highlight?.active ? "text-[hsl(var(--clinical-glass-tone,var(--primary)))]"
+              : "text-muted-foreground opacity-40 hover:opacity-100 group-hover/row:opacity-80",
+          )}
+        >
+          <Icon className={cn("h-3 w-3", Icon === Star && "fill-current")} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-44 p-1" style={tone.style} onClick={(e) => e.stopPropagation()}>
+        {highlight && (
+          <button type="button" className={row} onClick={() => { highlight.toggle(); setOpen(false); }}>
+            <Star className={cn("h-3.5 w-3.5 text-muted-foreground", highlight.active && "fill-current text-[hsl(var(--clinical-glass-tone,var(--primary)))]")} /> Destacar {mark(highlight.active)}
+          </button>
+        )}
+        <button type="button" className={row} onClick={() => { onChange(toggleItemStatus(item, "pending")); setOpen(false); }}>
+          <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" /> {pendingLabel} {mark(p.status === "pending")}
+        </button>
+        <button type="button" className={row} onClick={() => { onChange(toggleItemStatus(item, "done")); setOpen(false); }}>
+          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> {doneLabel} {mark(p.status === "done")}
+        </button>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -148,7 +178,46 @@ const ACTION_LABELS: Record<string, string> = { INSERT: "Cadastro", UPDATE: "Edi
 type TimelineEntry = { id: string; at: string; who: string; title: string; detail?: string; dot: string };
 
 /** Linha do tempo do paciente: notas clínicas e edições do cartão, da mais recente para a mais antiga. */
-export function PatientTimelineButton({ patientId, patientName }: { patientId: string; patientName?: string }) {
+export interface TrackedGroup { label: string; items: string[]; pendingLabel?: string; doneLabel?: string }
+
+/** Itens sinalizados (pendentes e concluídos) com os horários — o tempo aparece só aqui, não na linha do item. */
+function TrackedItems({ groups }: { groups: TrackedGroup[] }) {
+  const rows = groups.flatMap((g) => g.items.map((raw) => ({ g, p: parseItem(raw) })).filter((x) => x.p.status !== "none"));
+  if (rows.length === 0) return null;
+  const order = (x: (typeof rows)[number]) => (x.p.status === "pending" ? 0 : 1);
+  rows.sort((a, b) => order(a) - order(b) || (stampToDate(a.p.since || a.p.doneAt)?.getTime() ?? 0) - (stampToDate(b.p.since || b.p.doneAt)?.getTime() ?? 0));
+  return (
+    <section className="mb-5">
+      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Pendências e tempos</h3>
+      <ul className="space-y-1.5">
+        {rows.map(({ g, p }, i) => {
+          const since = stampToDate(p.since);
+          const doneAt = stampToDate(p.doneAt);
+          const pending = p.status === "pending";
+          return (
+            <li key={`${g.label}-${i}`} className="flex items-start gap-2 rounded-xl border border-border/50 px-2.5 py-2">
+              <span className={cn("mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full", pending ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400")}>
+                {pending ? <Clock className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={cn("text-xs font-semibold uppercase leading-snug", !pending && "text-muted-foreground")}>{p.text}</p>
+                <p className="text-[11px] tabular-nums text-muted-foreground">
+                  {g.label} · {pending
+                    ? (p.since ? `${(g.pendingLabel || "Pendente").toLowerCase()} desde ${p.since}` : `${(g.pendingLabel || "Pendente").toLowerCase()}, sem horário registrado`)
+                    : (p.doneAt ? `${p.since ? `${p.since} → ` : ""}${(g.doneLabel || "Concluído").toLowerCase()} em ${p.doneAt}` : `${(g.doneLabel || "Concluído").toLowerCase()}, sem horário registrado`)}
+                </p>
+              </div>
+              {pending && since && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-amber-700 dark:text-amber-400">há {formatElapsed(since)}</span>}
+              {!pending && since && doneAt && <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-emerald-700 dark:text-emerald-400">{formatElapsed(since, doneAt)}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function PatientTimelineButton({ patientId, patientName, tracked = [] }: { patientId: string; patientName?: string; tracked?: TrackedGroup[] }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
@@ -202,6 +271,7 @@ export function PatientTimelineButton({ patientId, patientName }: { patientId: s
             <SheetDescription className="text-xs">{patientName || "Paciente"} · notas clínicas e edições do cartão, da mais recente para a mais antiga</SheetDescription>
           </SheetHeader>
           <div className="notes-scroll flex-1 overflow-y-auto px-5 py-5">
+            {open && <TrackedItems groups={tracked} />}
             {loading ? (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</div>
             ) : entries.length === 0 ? (
