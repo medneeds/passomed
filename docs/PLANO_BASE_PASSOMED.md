@@ -89,3 +89,34 @@ implantação de ponta a ponta e servir de ambiente de demonstração comercial.
 - "Retração das notas clínicas": entendido como exibição recolhida no cartão, que expande ao clicar
 - Calculadoras institucionais: quais entram na base (ex.: escores de UTI e emergência) e quais são por instituição
 - Caminho do paciente: linha do tempo por paciente a partir das movimentações já registradas
+
+## Complemento de 04/12/2026 (madrugada)
+
+### Feito
+- Notas clínicas no cartão (emergência e UTI), no lugar do campo único de história admissional:
+  registro em ~77% da largura, histórico lateral com filtro por tipo, leitura da nota ao clicar,
+  retificação que preserva a original. Banco: `clinical_notes` (migração `20261204000300`),
+  aplicada e testada em `jbyincgtjnmzrzuloyks`. O texto antigo de história admissional aparece
+  no histórico como "Admissão · registro anterior", só para leitura.
+- Pendente nas notas: conferir a tela com paciente real; a realocação de leito feita no navegador
+  (fora das funções de transferência) ainda não leva as notas junto.
+
+### Direcionamento novo de Artur
+- Navegação: avaliar voltar para barra lateral esquerda, elegante, com botão de retrair discreto
+  embutido na própria coluna. Recomendação registrada: trilho lateral estreito (só ícones) que
+  expande, e cabeçalho só com o contexto do mapa (setor, busca, contadores, visualização).
+- Linguagem visual: vidro/espelhado, "experiência Apple" de controle de pacientes.
+- Identidade do setor em tudo que é do paciente: ao passar o mouse em ações da sala vermelha
+  (ex.: alocar), a cor é a do setor, não o azul padrão.
+- Barra do título do setor: o efeito ao passar o mouse precisa cobrir a barra inteira, não só a
+  faixa do texto.
+- Edição avançada do paciente: redesenhar como o lugar de ver o caso e as notas clínicas.
+- Solicitação de hemocomponentes: reorganizar a tela.
+- Calculadoras por realidade do setor, com base em evidência e validadas por Artur antes de publicar:
+  - Emergência e UTI adulto: infusão de drogas vasoativas e sedoanalgesia (dose ↔ mL/h), função
+    renal e ajuste de dose, distúrbios eletrolíticos (sódio, potássio, cálcio corrigido, déficit de
+    água livre), ânion gap e osmolaridade, relação PaO2/FiO2, peso predito e volume corrente,
+    escores (Glasgow, qSOFA/SOFA, NEWS2, CURB-65, Wells, HEART, NIHSS, CHA2DS2-VASc).
+  - Pediatria: estimativa de peso, hidratação de manutenção (Holliday-Segar), dose por kg, Glasgow
+    pediátrico, escore de alerta pediátrico, função renal (Schwartz), tubo traqueal, critérios de
+    sepse pediátrica.
