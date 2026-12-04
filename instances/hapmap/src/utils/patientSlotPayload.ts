@@ -1,3 +1,4 @@
+import { encodePsm } from "@/utils/psmValue";
 import type { Patient, SectorType } from "@/types/patient";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { birthDateToISO } from "@/utils/calculateDetailedAge";
@@ -83,7 +84,7 @@ export const buildPatientSlotPayloadFromPatient = (patient: Patient, destination
   internment_notes: patient.internmentNotes || null,
   is_door_patient: destinationSector === "outside",
   allocation_status: patient.allocationStatus || null,
-  psm_status: patient.psmStatus || null,
+  psm_status: encodePsm(patient),
   clinical_status: patient.clinicalStatus || null,
   patient_category: patient.patientCategory || null,
   medical_record_number: patient.medicalRecordNumber || null,
@@ -181,7 +182,7 @@ export const buildPatientSlotPayloadFromSnapshot = (snapshot: Partial<Patient> |
   internment_notes: snapshot?.internmentNotes || null,
   is_door_patient: destinationSector === "outside",
   allocation_status: snapshot?.allocationStatus || null,
-  psm_status: snapshot?.psmStatus || null,
+  psm_status: snapshot ? encodePsm(snapshot) : null,
   clinical_status: snapshot?.clinicalStatus || null,
   patient_category: snapshot?.patientCategory || null,
   medical_record_number: snapshot?.medicalRecordNumber || null,

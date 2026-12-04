@@ -29,6 +29,7 @@ import { PatientReportDialog } from "./PatientReportDialog";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { bedDragProps } from "@/lib/bedDrag";
 import { isPalliativePatient } from "@/utils/palliative";
+import { BedRequestField, PsmStatusMenu } from "@/components/patient-card/PsmStatusMenu";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { HemoRequestDialog } from "./HemoRequestDialog";
 import { MedicalResponsibilityDialog } from "./MedicalResponsibilityDialog";
@@ -38,7 +39,7 @@ import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
 import { PasswordConfirmDialog } from "@/components/PasswordConfirmDialog";
 import { TransferToUtiDialog } from "./TransferToUtiDialog";
-import { BedRequestNumber, ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
 import { QuickTemplatesDialog } from "./QuickTemplatesDialog";
 import { ExamCurvesDialog } from "./ExamCurvesDialog";
 import { PatientInfoDialog } from "./PatientInfoDialog";
@@ -643,7 +644,6 @@ export function EmergencyPatientCard({
                     )}
                     <CopyMini text={getPatientAgeDisplay(patient)} label="Idade" onCopy={copyText} />
                   </div>
-                  <BedRequestNumber pendencies={patient.pendencies} enabled={psmState === "ir_para"} canEdit={canEdit} onChange={(items) => update({ pendencies: items })} onCopy={copyText} />
                   {/* PRONT. / ATEND. — logo após a idade, clique para copiar */}
                   <AdminIdentifiers patient={patient} onCopy={copyText} />
                 </div>
@@ -692,29 +692,25 @@ export function EmergencyPatientCard({
                     )}
                   </div>
 
+                  {psmState === "ir_para" && (
+                    <BedRequestField
+                      value={patient.bedRequestNumber || null}
+                      canEdit={canEdit}
+                      onChange={(n) => update({ psmStatus: "ir_para", psmDetail: patient.psmDetail ?? null, bedRequestNumber: n })}
+                      onCopy={copyText}
+                    />
+                  )}
                   <div className="shrink-0 flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => canEdit && update(nextPatientPsm(patient))}
-                      className={cn(
-                        "flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide transition-colors",
-                        psmState ? PSM_PILL[psmState] : "bg-muted/50 border-dashed border-muted-foreground/30 text-muted-foreground hover:border-muted-foreground/60"
-                      )}
-                      title="Status do PSM — clique para avançar (Aguardando → Favorável → Desfavorável → Ir para)"
-                    >
-                      <span className="text-[9px] font-semibold opacity-80">PSM:</span>
-                      <span>{psmConfig ? psmConfig.label : "—"}</span>
-                    </button>
-                    {psmState && canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => update({ psmStatus: null })}
-                        className="ml-0.5 h-4 w-4 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground"
-                        title="Remover status do PSM"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
+                    <PsmStatusMenu
+                      state={psmState}
+                      detail={patient.psmStatus ? patient.psmDetail ?? null : null}
+                      canEdit={canEdit}
+                      onChange={(next) => update({
+                        psmStatus: next.psmStatus ?? null,
+                        psmDetail: next.psmDetail ?? null,
+                        bedRequestNumber: next.psmStatus === "ir_para" ? (next.bedRequestNumber !== undefined ? next.bedRequestNumber : patient.bedRequestNumber ?? null) : null,
+                      })}
+                    />
                   </div>
                 </div>
               </div>
@@ -847,26 +843,10 @@ export function EmergencyPatientCard({
                           )}
                         </>
                       }
-                      renderItemActions={(item, index) => {
-                        const statusButton = (
-                          <ItemStatusButton item={item} disabled={!canEdit}
-                            onChange={(next) => update({ pendencies: (patient.pendencies || []).map((it, i) => (i === index ? next : it)) })} />
-                        );
-                        const idx = getPsmCycleIndex(item);
-                        // Itens de PSM seguem só o ciclo próprio do PSM, para não haver duas situações no mesmo item.
-                        if (idx < 0) return statusButton;
-                        const cfg = PSM_ITEM_ICON[PSM_CYCLE[idx].status];
-                        return (
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); if (canEdit) cyclePendencyPsm(index); }}
-                            className={cn("h-4 w-4 shrink-0 inline-flex items-center justify-center rounded-full transition-transform hover:scale-110", cfg.className)}
-                            title={`${cfg.title} — clique para avançar o status do PSM`}
-                          >
-                            <cfg.Icon className="h-3.5 w-3.5" />
-                          </button>
-                        );
-                      }}
+                      renderItemActions={(item, index) => (
+                        <ItemStatusButton item={item} disabled={!canEdit}
+                          onChange={(next) => update({ pendencies: (patient.pendencies || []).map((it, i) => (i === index ? next : it)) })} />
+                      )}
                       alwaysShowAll
                       compact
                       highlightedIndices={patient.highlightedPendencies || []}

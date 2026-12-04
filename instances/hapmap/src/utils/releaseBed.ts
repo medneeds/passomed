@@ -26,6 +26,8 @@ export const RELEASED_BED_FIELDS: Partial<Patient> = {
   internmentNotes: null,
   allocationStatus: null,
   psmStatus: null,
+  psmDetail: null,
+  bedRequestNumber: null,
   clinicalStatus: null,
   utiAdmissionDate: [],
   utiDischargePrediction: [],

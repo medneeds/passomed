@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getChangedPatientFields } from "@/utils/patientDiff";
+import { decodePsm, encodePsm } from "@/utils/psmValue";
 import { supabase } from "@/integrations/supabase/client";
 import { Patient } from "@/types/patient";
 import { useToast } from "@/hooks/use-toast";
@@ -234,7 +235,7 @@ export function usePatients(department?: Department) {
         isDoorPatient: p.is_door_patient ?? false,
         allocationStatus: p.allocation_status as Patient['allocationStatus'],
         createdBy: p.created_by || undefined,
-        psmStatus: p.psm_status as Patient['psmStatus'],
+        ...decodePsm(p.psm_status),
         clinicalStatus: (p as any).clinical_status as Patient['clinicalStatus'],
         isVacant: (p as any).is_vacant ?? false,
         bedStatus: ((p as any).bed_status || 'available') as Patient['bedStatus'],
@@ -354,7 +355,10 @@ export function usePatients(department?: Department) {
       if (updates.utiSpecialties !== undefined) dbUpdates.uti_specialties = updates.utiSpecialties.length > 0 ? updates.utiSpecialties.join('\n') : null;
       if (updates.utiOriginSector !== undefined) dbUpdates.uti_origin_sector = updates.utiOriginSector.length > 0 ? updates.utiOriginSector.join('\n') : null;
       if (updates.utiDailyConducts !== undefined) dbUpdates.uti_daily_conducts = updates.utiDailyConducts.length > 0 ? updates.utiDailyConducts.join('\n') : null;
-      if (updates.psmStatus !== undefined) dbUpdates.psm_status = updates.psmStatus;
+      if (updates.psmStatus !== undefined || updates.psmDetail !== undefined || updates.bedRequestNumber !== undefined) {
+        // Estado, complemento e solicitação de leito vão juntos na mesma coluna.
+        dbUpdates.psm_status = encodePsm({ ...currentPatient, ...updates });
+      }
       if (updates.clinicalStatus !== undefined) dbUpdates.clinical_status = updates.clinicalStatus;
       if (updates.isVacant !== undefined) dbUpdates.is_vacant = updates.isVacant;
       if (updates.bedStatus !== undefined) dbUpdates.bed_status = updates.bedStatus;
@@ -453,7 +457,7 @@ export function usePatients(department?: Department) {
         internment_notes: patient.internmentNotes || null,
         is_door_patient: patient.isDoorPatient ?? patient.sector === 'outside',
         allocation_status: patient.allocationStatus || null,
-        psm_status: patient.psmStatus || null,
+        psm_status: encodePsm(patient),
         clinical_status: patient.clinicalStatus || null,
         medical_record_number: patient.medicalRecordNumber || null,
         attendance_number: patient.attendanceNumber || null,
@@ -548,7 +552,7 @@ export function usePatients(department?: Department) {
         internmentNotes: data.internment_notes || null,
         isDoorPatient: data.is_door_patient ?? false,
         allocationStatus: data.allocation_status as Patient['allocationStatus'],
-        psmStatus: data.psm_status as Patient['psmStatus'],
+        ...decodePsm(data.psm_status),
         clinicalStatus: (data as any).clinical_status as Patient['clinicalStatus'],
         medicalRecordNumber: (data as any).medical_record_number || null,
         attendanceNumber: (data as any).attendance_number || null,
@@ -758,7 +762,7 @@ export function usePatients(department?: Department) {
     isDoorPatient: record.is_door_patient ?? false,
     allocationStatus: record.allocation_status as Patient['allocationStatus'],
     createdBy: record.created_by || undefined,
-    psmStatus: record.psm_status as Patient['psmStatus'],
+    ...decodePsm(record.psm_status),
     clinicalStatus: record.clinical_status as Patient['clinicalStatus'],
     isVacant: record.is_vacant ?? false,
     bedStatus: (record.bed_status || 'available') as Patient['bedStatus'],

@@ -1,3 +1,4 @@
+import { encodePsm } from "@/utils/psmValue";
 import { useState, useEffect, useMemo } from "react";
 import { Patient } from "@/types/patient";
 import {
@@ -192,7 +193,7 @@ export function UtiReallocationDialog({
           uti_origin_sector: patient.utiOriginSector?.join('\n') || null,
           uti_daily_conducts: patient.utiDailyConducts?.join('\n') || null,
           clinical_status: patient.clinicalStatus || null,
-          psm_status: patient.psmStatus || null,
+          psm_status: encodePsm(patient),
           is_vacant: false,
           bed_status: 'available',
           updated_at: new Date().toISOString(),

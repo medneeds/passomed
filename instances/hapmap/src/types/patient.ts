@@ -55,6 +55,10 @@ export interface Patient {
   utiDailyConducts?: string[]; // Condutas instituídas do dia na UTI
   // PSM (Parecer de Solicitação Médica) status
   psmStatus?: 'favoravel' | 'aguardando' | 'desfavoravel' | 'ir_para' | null;
+  /** Complemento do PSM (carência contratual, PEC 30 horas, pendência, destino do "ir para"). */
+  psmDetail?: string | null;
+  /** Número da solicitação de leito (só quando o PSM está em "ir para"). */
+  bedRequestNumber?: string | null;
   // Clinical status for UTI patients
   clinicalStatus?: 'gravissimo' | 'grave' | 'grave_estavel' | 'potencialmente_grave' | 'regular' | 'paliativado' | null;
   // UTI bed vacancy status
