@@ -44,7 +44,7 @@ export function PsmStatusMenu({ state, detail, canEdit, onChange }: {
   if (!canEdit) return pill;
 
   return (
-    <Popover open={open} onOpenChange={(o) => { if (o) { tone.capture(); setFreeText(state === "desfavoravel" && detail && detail !== "PEC 30 HORAS" ? detail : ""); } setOpen(o); }}>
+    <Popover open={open} onOpenChange={(o) => { if (o) { tone.capture(); setFreeText(state === "desfavoravel" && detail && detail !== "PACK 30H" ? detail : ""); } setOpen(o); }}>
       <PopoverTrigger asChild>{pill}</PopoverTrigger>
       <PopoverContent align="end" className="notes-scroll max-h-[70vh] w-[22rem] max-w-[92vw] overflow-y-auto p-3" style={tone.style} onClick={(e) => e.stopPropagation()}>
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Status do PSM</p>

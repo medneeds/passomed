@@ -32,7 +32,7 @@ export function encodePsm(value: { psmStatus?: string | null; psmDetail?: string
 export const PSM_OPTIONS: { group: string; state: PsmState; items: { label: string; detail: string; free?: boolean }[] }[] = [
   { group: "Aguardando resposta", state: "aguardando", items: [{ label: "Aguardando PSM", detail: "" }] },
   { group: "Favorável", state: "favoravel", items: [{ label: "Favorável", detail: "" }, { label: "Favorável · carência contratual", detail: "CARÊNCIA CONTRATUAL" }] },
-  { group: "Desfavorável", state: "desfavoravel", items: [{ label: "Desfavorável", detail: "" }, { label: "Desfavorável · PEC 30 horas", detail: "PEC 30 HORAS" }, { label: "Desfavorável · com pendência…", detail: "", free: true }] },
+  { group: "Desfavorável", state: "desfavoravel", items: [{ label: "Desfavorável", detail: "" }, { label: "Desfavorável · PACK 30H", detail: "PACK 30H" }, { label: "Desfavorável · com pendência…", detail: "", free: true }] },
   { group: "Tudo certo, aguardando transferência (ir para)", state: "ir_para", items: [
     { label: "Leito de UTI", detail: "LEITO DE UTI" }, { label: "Enfermaria", detail: "ENFERMARIA" }, { label: "IVV", detail: "IVV" },
     { label: "Hemodinâmica", detail: "HEMODINÂMICA" }, { label: "Centro cirúrgico", detail: "CENTRO CIRÚRGICO" },

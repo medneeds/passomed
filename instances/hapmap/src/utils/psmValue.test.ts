@@ -15,7 +15,7 @@ describe("PSM guardado em um campo só", () => {
     expect(decodePsm("ir_para||sol=77")).toEqual({ psmStatus: "ir_para", psmDetail: null, bedRequestNumber: "77" });
   });
   it("solicitação de leito só existe em 'ir para'; sem estado não guarda nada", () => {
-    expect(encodePsm({ psmStatus: "desfavoravel", psmDetail: "PEC 30 HORAS", bedRequestNumber: "9" })).toBe("desfavoravel|PEC 30 HORAS");
+    expect(encodePsm({ psmStatus: "desfavoravel", psmDetail: "PACK 30H", bedRequestNumber: "9" })).toBe("desfavoravel|PACK 30H");
     expect(encodePsm({ psmStatus: null, psmDetail: "X" })).toBeNull();
     expect(encodePsm({ psmStatus: "favoravel" })).toBe("favoravel");
   });
