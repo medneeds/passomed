@@ -1,5 +1,5 @@
 import { whitelabel } from "@/config/whitelabel";
-import { Sun, Moon, ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTheme } from "next-themes";
 import {
   LayoutDashboard,
@@ -85,6 +85,11 @@ const RAIL_KEY = "hapmap.rail-open";
 const RAIL_CLOSED_W = "3.5rem";
 const RAIL_OPEN_W = "14.5rem";
 const TOOLS_RAIL_W = "3.25rem";
+const TOOLS_RAIL_OPEN_W = "13.5rem";
+const TOOLS_KEY = "hapmap.tools-open";
+/** Alça de expandir/recolher, presa na borda interna da coluna. */
+const RAIL_HANDLE =
+  "absolute top-[66px] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-sidebar-border bg-background text-sidebar-foreground/60 shadow-sm transition-all duration-200 hover:scale-110 hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 const RAIL_BUTTON =
   "relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-sidebar-foreground/65 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
@@ -111,13 +116,20 @@ export function AppTopNav() {
   const [railOpen, setRailOpen] = useState<boolean>(() => {
     try { return localStorage.getItem(RAIL_KEY) === "1"; } catch { return false; }
   });
+  const [toolsOpen, setToolsOpen] = useState<boolean>(() => {
+    try { return localStorage.getItem(TOOLS_KEY) === "1"; } catch { return false; }
+  });
+  const toggleTools = () => setToolsOpen((v) => {
+    try { localStorage.setItem(TOOLS_KEY, v ? "0" : "1"); } catch { /* sem armazenamento: segue só na sessão */ }
+    return !v;
+  });
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--app-rail-w", isMobile ? "0px" : railOpen ? RAIL_OPEN_W : RAIL_CLOSED_W);
-    root.style.setProperty("--app-rail-r", isMobile ? "0px" : TOOLS_RAIL_W);
+    root.style.setProperty("--app-rail-r", isMobile ? "0px" : toolsOpen ? TOOLS_RAIL_OPEN_W : TOOLS_RAIL_W);
     return () => { root.style.removeProperty("--app-rail-w"); root.style.removeProperty("--app-rail-r"); };
-  }, [railOpen, isMobile]);
+  }, [railOpen, toolsOpen, isMobile]);
   const toggleRail = () => setRailOpen((v) => {
     try { localStorage.setItem(RAIL_KEY, v ? "0" : "1"); } catch { /* sem armazenamento: segue só na sessão */ }
     return !v;
@@ -475,6 +487,14 @@ export function AppTopNav() {
           className="app-rail fixed inset-y-0 left-0 z-[60] flex flex-col print:hidden"
           style={{ width: railOpen ? RAIL_OPEN_W : RAIL_CLOSED_W }}
         >
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button onClick={toggleRail} aria-label={railOpen ? "Recolher menu" : "Expandir menu"} aria-expanded={railOpen} className={cn(RAIL_HANDLE, "-right-3")}>
+                {railOpen ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right"><p className="text-xs">{railOpen ? "Recolher menu" : "Expandir menu"}</p></TooltipContent>
+          </Tooltip>
           <div className={cn("flex h-[60px] shrink-0 items-center gap-2.5", railOpen ? "px-4" : "justify-center")}>
             {logo}
             {railOpen && (
@@ -491,22 +511,6 @@ export function AppTopNav() {
 
           <div className={cn("shrink-0 border-t border-sidebar-border/60 py-2", railOpen ? "px-2 space-y-1" : "flex flex-col items-center gap-1.5")}>
             {renderAccountButton(true)}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={toggleRail}
-                  aria-label={railOpen ? "Recolher menu" : "Expandir menu"}
-                  aria-expanded={railOpen}
-                  className={cn(
-                    "flex h-7 items-center rounded-lg text-sidebar-foreground/35 transition-colors duration-200 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground/80",
-                    railOpen ? "w-full justify-end px-2" : "w-9 justify-center",
-                  )}
-                >
-                  {railOpen ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right"><p className="text-xs">{railOpen ? "Recolher menu" : "Expandir menu"}</p></TooltipContent>
-            </Tooltip>
           </div>
         </aside>
       )}
@@ -516,23 +520,49 @@ export function AppTopNav() {
       {!isMobile && (
         <aside
           aria-label="Ferramentas do plantão"
-          className="app-rail app-rail-right fixed inset-y-0 right-0 z-[60] flex flex-col items-center print:hidden"
-          style={{ width: TOOLS_RAIL_W }}
+          data-open={toolsOpen}
+          className="app-rail app-rail-right fixed inset-y-0 right-0 z-[60] flex flex-col print:hidden"
+          style={{ width: toolsOpen ? TOOLS_RAIL_OPEN_W : TOOLS_RAIL_W }}
         >
-          <div className="h-[60px] shrink-0" />
-          <div className="flex flex-1 flex-col items-center gap-1.5 pt-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button onClick={toggleTools} aria-label={toolsOpen ? "Recolher ferramentas" : "Expandir ferramentas"} aria-expanded={toolsOpen} className={cn(RAIL_HANDLE, "-left-3")}>
+                {toolsOpen ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left"><p className="text-xs">{toolsOpen ? "Recolher ferramentas" : "Expandir ferramentas"}</p></TooltipContent>
+          </Tooltip>
+          <div className={cn("flex h-[60px] shrink-0 items-center", toolsOpen ? "px-4" : "justify-center")}>
+            {toolsOpen && <p className="truncate text-[10px] font-semibold tracking-[0.14em] text-sidebar-foreground/45">FERRAMENTAS DO PLANTÃO</p>}
+          </div>
+          <div className={cn("flex flex-1 flex-col pt-2", toolsOpen ? "gap-0.5 px-2" : "items-center gap-1.5")}>
             {(groups.find((g) => g.key === "recursos")?.items ?? []).map((item) => {
               const Icon = item.icon;
+              const badge = !!item.badge && (
+                <span className={cn("min-w-4 h-4 rounded-full bg-destructive px-1 text-[9px] font-bold leading-4 text-destructive-foreground", !toolsOpen && "absolute -top-0.5 -right-0.5")}>
+                  {item.badge}
+                </span>
+              );
+              if (toolsOpen) {
+                return (
+                  <button
+                    key={item.name}
+                    onClick={() => runItem(item, groups[0])}
+                    title={item.description}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[11px] font-semibold tracking-wide text-sidebar-foreground/70 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="flex-1 truncate">{item.name}</span>
+                    {badge}
+                  </button>
+                );
+              }
               return (
                 <Tooltip key={item.name}>
                   <TooltipTrigger asChild>
                     <button aria-label={item.name} onClick={() => runItem(item, groups[0])} className={RAIL_BUTTON}>
                       <Icon className="h-[18px] w-[18px]" />
-                      {!!item.badge && (
-                        <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 rounded-full bg-destructive px-1 text-[9px] font-bold leading-4 text-destructive-foreground">
-                          {item.badge}
-                        </span>
-                      )}
+                      {badge}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="left" className="text-left">
@@ -543,15 +573,25 @@ export function AppTopNav() {
               );
             })}
           </div>
-          <div className="shrink-0 border-t border-sidebar-border/60 py-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button aria-label="Alterar tema" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className={RAIL_BUTTON}>
-                  {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="left"><p className="text-xs font-semibold">{theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</p></TooltipContent>
-            </Tooltip>
+          <div className={cn("shrink-0 border-t border-sidebar-border/60 py-2", toolsOpen ? "px-2" : "flex justify-center")}>
+            {toolsOpen ? (
+              <button
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-[11px] font-semibold tracking-wide text-sidebar-foreground/70 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              >
+                {theme === "dark" ? <Sun className="h-4 w-4 opacity-80" /> : <Moon className="h-4 w-4 opacity-80" />}
+                <span>{theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</span>
+              </button>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button aria-label="Alterar tema" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className={RAIL_BUTTON}>
+                    {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="left"><p className="text-xs font-semibold">{theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</p></TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </aside>
       )}

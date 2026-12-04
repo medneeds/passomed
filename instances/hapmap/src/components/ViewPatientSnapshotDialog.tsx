@@ -115,7 +115,7 @@ export function ViewPatientSnapshotDialog({
         </div>
 
         <div class="section">
-          <div class="section-title">Hipóteses / Diagnósticos</div>
+          <div class="section-title">Hipóteses | Diagnósticos</div>
           ${listItems(patient.diagnoses)}
         </div>
 
@@ -130,7 +130,7 @@ export function ViewPatientSnapshotDialog({
         </div>
 
         <div class="section">
-          <div class="section-title">Programações / Pendências</div>
+          <div class="section-title">Programações | Pendências</div>
           ${listItems(patient.pendencies)}
         </div>
 
@@ -209,7 +209,7 @@ export function ViewPatientSnapshotDialog({
             {/* Diagnoses */}
             {patient.diagnoses && patient.diagnoses.length > 0 && (
               <div className="space-y-2">
-                <h4 className="font-semibold text-sm">Hipóteses / Diagnósticos</h4>
+                <h4 className="font-semibold text-sm">Hipóteses | Diagnósticos</h4>
                 <ul className="list-decimal list-inside space-y-1 pl-2">
                   {patient.diagnoses.map((diagnosis, index) => (
                     <li key={index} className="text-sm uppercase">{diagnosis}</li>
@@ -245,7 +245,7 @@ export function ViewPatientSnapshotDialog({
             {/* Pendencies */}
             {patient.pendencies && patient.pendencies.length > 0 && (
               <div className="space-y-2">
-                <h4 className="font-semibold text-sm">Programações / Pendências</h4>
+                <h4 className="font-semibold text-sm">Programações | Pendências</h4>
                 <ul className="list-decimal list-inside space-y-1 pl-2">
                   {patient.pendencies.map((pendency, index) => (
                     <li key={index} className="text-sm uppercase">{pendency}</li>

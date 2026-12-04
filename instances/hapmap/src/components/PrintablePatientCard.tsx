@@ -96,10 +96,10 @@ export function PrintablePatientCard({ patient, mode, bedColor = '#6b7280' }: Pr
             </div>
           </div>
 
-          {/* Hipóteses / Diagnósticos */}
+          {/* Hipóteses | Diagnósticos */}
           <div>
             <div style={{ fontSize: '7.5pt', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', fontWeight: '600' }}>
-              Hipóteses / Diagnósticos
+              Hipóteses | Diagnósticos
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
               {patient.diagnoses.length > 0 ? (
@@ -160,10 +160,10 @@ export function PrintablePatientCard({ patient, mode, bedColor = '#6b7280' }: Pr
             </div>
           </div>
 
-          {/* Programações / Pendências */}
+          {/* Programações | Pendências */}
           <div>
             <div style={{ fontSize: '7.5pt', color: '#6b7280', marginBottom: '3px', textTransform: 'uppercase', fontWeight: '600' }}>
-              Programações / Pendências
+              Programações | Pendências
             </div>
             <div style={{ fontSize: '7.5pt', color: '#374151', lineHeight: '1.5' }}>
               {patient.pendencies.length > 0 ? (
@@ -245,10 +245,10 @@ export function PrintablePatientCard({ patient, mode, bedColor = '#6b7280' }: Pr
           </div>
         </div>
 
-        {/* Hipóteses / Diagnósticos */}
+        {/* Hipóteses | Diagnósticos */}
         <div>
           <div style={{ fontSize: '8pt', color: '#6b7280', marginBottom: '4px', textTransform: 'uppercase', fontWeight: '600' }}>
-            Hipóteses / Diagnósticos
+            Hipóteses | Diagnósticos
           </div>
           <div style={{ fontSize: '8.5pt', color: '#374151', lineHeight: '1.5' }}>
             {patient.diagnoses.length > 0 ? (
@@ -299,10 +299,10 @@ export function PrintablePatientCard({ patient, mode, bedColor = '#6b7280' }: Pr
           </div>
         </div>
 
-        {/* Programações / Pendências */}
+        {/* Programações | Pendências */}
         <div>
           <div style={{ fontSize: '8pt', color: '#6b7280', marginBottom: '4px', textTransform: 'uppercase', fontWeight: '600' }}>
-            Programações / Pendências
+            Programações | Pendências
           </div>
           <div style={{ fontSize: '8.5pt', color: '#374151', lineHeight: '1.5' }}>
             {patient.pendencies.length > 0 ? (

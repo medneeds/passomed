@@ -707,7 +707,7 @@ export function UtiPatientCard({
                     <InlineEditableArray
                       items={diagnosticos}
                       onUpdate={(items) => handleUpdateField("diagnoses", items)}
-                      label="Hipóteses / Diagnósticos"
+                      label="Hipóteses | Diagnósticos"
                       icon={<Stethoscope className={cn("h-2.5 w-2.5", colors.col1Icon)} />}
                       iconColorClass={colors.col1Icon}
                       alwaysShowAll
@@ -726,7 +726,7 @@ export function UtiPatientCard({
                     <InlineEditableArray
                       items={antecedentes}
                       onUpdate={(items) => handleUpdateField("medicalHistory", items)}
-                      label="Antecedentes / Comorbidades"
+                      label="Antecedentes | Comorbidades"
                       headerActions={<ComorbidityTemplates items={antecedentes} onChange={(items) => handleUpdateField("medicalHistory", items)} />}
                       icon={<Activity className={cn("h-2.5 w-2.5", colors.col2Icon)} />}
                       iconColorClass={colors.col2Icon}
@@ -789,7 +789,7 @@ export function UtiPatientCard({
                     <InlineEditableArray
                       items={pendencias}
                       onUpdate={(items) => handleUpdateField("pendencies", items)}
-                      label="Programações / Pendências"
+                      label="Programações | Pendências"
                       headerActions={<PatientTimelineButton patientId={patient.id} patientName={patient.name} />}
                       renderItemActions={(item, index) => (
                         <ItemStatusButton item={item}
@@ -852,7 +852,7 @@ export function UtiPatientCard({
                   <InlineEditableArray
                     items={culturasAtb}
                     onUpdate={(items) => handleUpdateField("utiCulturesAntibiotics", items)}
-                    label="CULTURAS / ATB"
+                    label="CULTURAS | ATB"
                     icon={<Pill className="h-3 w-3 text-red-400" />}
                     colorClass="bg-red-50/50 dark:bg-red-900/10 border border-red-200/30 dark:border-red-800/20"
                     alwaysShowAll

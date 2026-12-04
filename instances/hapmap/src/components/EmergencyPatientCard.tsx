@@ -744,7 +744,7 @@ export function EmergencyPatientCard({
                     <InlineEditableArray
                       items={patient.diagnoses || []}
                       onUpdate={(items) => update({ diagnoses: items })}
-                      label="Hipóteses / Diagnósticos"
+                      label="Hipóteses | Diagnósticos"
                       icon={<Stethoscope className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
                       alwaysShowAll
@@ -763,7 +763,7 @@ export function EmergencyPatientCard({
                     <InlineEditableArray
                       items={patient.medicalHistory || []}
                       onUpdate={(items) => update({ medicalHistory: items })}
-                      label="Antecedentes / Comorbidades"
+                      label="Antecedentes | Comorbidades"
                       headerActions={canEdit ? (
                         <ComorbidityTemplates items={patient.medicalHistory || []} onChange={(items) => update({ medicalHistory: items })} />
                       ) : undefined}
@@ -839,7 +839,7 @@ export function EmergencyPatientCard({
                     <InlineEditableArray
                       items={patient.pendencies || []}
                       onUpdate={(items) => update({ pendencies: items })}
-                      label="Programações / Pendências"
+                      label="Programações | Pendências"
                       icon={<ClipboardList className="h-2.5 w-2.5 text-muted-foreground" />}
                       iconColorClass="text-muted-foreground hover:text-foreground"
                       headerActions={

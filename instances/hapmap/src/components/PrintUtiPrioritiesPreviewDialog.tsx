@@ -175,7 +175,7 @@ export function PrintUtiPrioritiesPreviewDialog({
                   <th style={thStyle(70)}>Leito</th>
                   <th style={thStyle(90)}>Setor</th>
                   <th style={{ ...thStyle(), textAlign: "left" }}>
-                    Hipóteses / Diagnósticos
+                    Hipóteses | Diagnósticos
                   </th>
                 </tr>
               </thead>

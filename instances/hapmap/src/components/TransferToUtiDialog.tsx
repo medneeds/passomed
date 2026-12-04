@@ -56,11 +56,11 @@ export function TransferToUtiDialog({ open, onOpenChange, patient, department, o
   const originLabel = buildUtiOriginLabel(department, patient.sector, patient.bedNumber);
 
   const carried = [
-    { label: "Hipóteses / Diagnósticos", count: patient.diagnoses?.length || 0 },
-    { label: "Antecedentes / Comorbidades", count: patient.medicalHistory?.length || 0 },
+    { label: "Hipóteses | Diagnósticos", count: patient.diagnoses?.length || 0 },
+    { label: "Antecedentes | Comorbidades", count: patient.medicalHistory?.length || 0 },
     { label: "Exames", count: patient.relevantExams?.length || 0 },
     { label: "Plano Terapêutico", count: patient.utiDailyConducts?.length || 0 },
-    { label: "Programações / Pendências", count: patient.pendencies?.length || 0 },
+    { label: "Programações | Pendências", count: patient.pendencies?.length || 0 },
   ];
 
   const handleConfirm = async () => {
