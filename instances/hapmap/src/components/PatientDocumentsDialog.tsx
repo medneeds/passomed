@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Droplet, FileText, Loader2, Pill, Plus, Printer, ScanLine, Wrench, X } from "lucide-react";
+import { Activity, Droplet, FileText, Loader2, Pill, Plus, Printer, ScanLine, Utensils, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Patient } from "@/types/patient";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,7 @@ import {
   type HighCostForm, type HighCostRow, type Requester,
 } from "@/utils/requestDocs";
 
-type Section = "tc" | "altoCusto" | "opme" | "hemo" | "sepse";
+type Section = "relatorio" | "dieta" | "tc" | "altoCusto" | "opme" | "hemo" | "sepse";
 
 interface Props {
   patient: Patient;
@@ -20,14 +20,18 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   onOpenHemo: () => void;
   onOpenSepsis: () => void;
+  onOpenReport?: () => void;
+  onOpenDiet?: () => void;
 }
 
 const SECTIONS: { key: Section; label: string; hint: string; icon: typeof Pill }[] = [
+  { key: "relatorio", label: "Relatório médico", hint: "Texto livre, timbrado", icon: FileText },
+  { key: "dieta", label: "Dieta", hint: "Autorização de dieta", icon: Utensils },
   { key: "tc", label: "Tomografias", hint: "Questionários, termo e ficha", icon: ScanLine },
   { key: "altoCusto", label: "Medicação de alto custo", hint: "Protocolo de solicitação", icon: Pill },
   { key: "opme", label: "OPME", hint: "Relatório com lista de materiais", icon: Wrench },
   { key: "hemo", label: "Hemocomponentes", hint: "Solicitação, termo e guias", icon: Droplet },
-  { key: "sepse", label: "Protocolo Sepse", hint: "Ficha do protocolo", icon: Activity },
+  { key: "sepse", label: "Ficha do Protocolo Sepse", hint: "Só o documento para imprimir", icon: Activity },
 ];
 
 const INPUT = "h-9 w-full rounded-lg border border-border/60 bg-background px-2.5 text-sm outline-none transition-colors focus:border-[hsl(var(--doc-tone)/0.6)] focus:ring-2 focus:ring-[hsl(var(--doc-tone)/0.15)]";
@@ -39,9 +43,9 @@ const TONE: Record<string, string> = { red: "var(--critical)", yellow: "var(--wa
 const EMPTY_ROW: HighCostRow = { drug: "", presentation: "", fraction: "", total: "", duration: "", schedule: "" };
 const REQUESTER_KEY = "hapmap.requester";
 
-export function PatientDocumentsDialog({ patient, open, onOpenChange, onOpenHemo, onOpenSepsis }: Props) {
+export function PatientDocumentsDialog({ patient, open, onOpenChange, onOpenHemo, onOpenSepsis, onOpenReport, onOpenDiet }: Props) {
   const { user } = useAuth();
-  const [section, setSection] = useState<Section>("tc");
+  const [section, setSection] = useState<Section>("relatorio");
   const [busy, setBusy] = useState(false);
   const [requester, setRequester] = useState<Requester>({ name: "", crm: "" });
   const basics = useMemo(() => patientBasics(patient), [patient]);
@@ -145,7 +149,7 @@ export function PatientDocumentsDialog({ patient, open, onOpenChange, onOpenHemo
 
         <div className="grid max-h-[calc(92vh-58px)] grid-cols-1 md:grid-cols-[15rem_minmax(0,1fr)]">
           <nav className="flex gap-1 overflow-x-auto border-b border-border/50 p-2 md:flex-col md:border-b-0 md:border-r">
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => (s.key !== "relatorio" || onOpenReport) && (s.key !== "dieta" || onOpenDiet)).map((s) => (
               <button
                 key={s.key}
                 type="button"
@@ -272,6 +276,20 @@ export function PatientDocumentsDialog({ patient, open, onOpenChange, onOpenHemo
               </>
             )}
 
+            {section === "relatorio" && onOpenReport && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Relatório médico em texto livre, no papel timbrado, com os dados do paciente no cabeçalho. Fica guardado no histórico de relatórios.</p>
+                <button type="button" onClick={() => { onOpenChange(false); onOpenReport(); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[hsl(var(--doc-tone))] px-4 text-sm font-semibold text-white hover:brightness-110"><FileText className="h-4 w-4" /> Escrever relatório</button>
+              </div>
+            )}
+
+            {section === "dieta" && onOpenDiet && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Autorização de dieta deste paciente, com tipo, consistência e observações.</p>
+                <button type="button" onClick={() => { onOpenChange(false); onOpenDiet(); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[hsl(var(--doc-tone))] px-4 text-sm font-semibold text-white hover:brightness-110"><Utensils className="h-4 w-4" /> Liberar dieta</button>
+              </div>
+            )}
+
             {section === "hemo" && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">A solicitação de hemocomponentes já preenche a solicitação, o termo e as guias SP/SADT sobre os documentos originais.</p>
@@ -281,8 +299,8 @@ export function PatientDocumentsDialog({ patient, open, onOpenChange, onOpenHemo
 
             {section === "sepse" && (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">O protocolo de sepse registra os tempos e imprime a ficha do gerenciamento sobre o documento original.</p>
-                <button type="button" onClick={() => { onOpenChange(false); onOpenSepsis(); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[hsl(var(--doc-tone))] px-4 text-sm font-semibold text-white hover:brightness-110"><FileText className="h-4 w-4" /> Abrir protocolo de sepse</button>
+                <p className="text-sm text-muted-foreground">Para só imprimir a ficha do gerenciamento do protocolo: abre o preenchimento e imprime sobre o documento original. Para conduzir o protocolo no cartão, use "Protocolo Sepse" nas ações do paciente.</p>
+                <button type="button" onClick={() => { onOpenChange(false); onOpenSepsis(); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[hsl(var(--doc-tone))] px-4 text-sm font-semibold text-white hover:brightness-110"><FileText className="h-4 w-4" /> Preencher e imprimir a ficha</button>
               </div>
             )}
           </div>

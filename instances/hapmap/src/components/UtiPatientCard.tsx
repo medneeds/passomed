@@ -1,6 +1,7 @@
 import { Patient } from "@/types/patient";
 import { ComorbidityTemplates, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
+import { PatientMovementSheet } from "./PatientMovementSheet";
 import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,7 @@ export function UtiPatientCard({
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [hemoOpen, setHemoOpen] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
+  const [movementSheetOpen, setMovementSheetOpen] = useState(false);
   const [sepsisOpen, setSepsisOpen] = useState(false);
 
   // Sync with forceCollapsed prop when it changes
@@ -402,81 +404,42 @@ export function UtiPatientCard({
                     <MoreVertical className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-popover border shadow-lg z-50 w-48">
-                  {/* Print option */}
+                <DropdownMenuContent align="end" className="bg-popover border shadow-lg z-50 w-60">
                   {onPrintPatient && (
                     <DropdownMenuItem onClick={() => onPrintPatient(patient.id)}>
-                      <Printer className="h-4 w-4 mr-2" />
-                      Imprimir Caso
+                      <Printer className="h-4 w-4 mr-2 text-muted-foreground" />
+                      Imprimir caso
                     </DropdownMenuItem>
                   )}
-                  {patient.name && (
-                    <DropdownMenuItem onClick={() => setReportDialogOpen(true)}>
-                      <FileEdit className="h-4 w-4 mr-2 text-primary" />
-                      Emitir Relatório
-                    </DropdownMenuItem>
-                  )}
-                  {patient.name && (
-                    <DropdownMenuItem onClick={() => setDocsOpen(true)}>
-                      <FolderOpen className="h-4 w-4 mr-2 text-primary" />
-                      Documentos e solicitações
-                    </DropdownMenuItem>
-                  )}
-                  {patient.name && (
-                    <DropdownMenuItem onClick={() => setHemoOpen(true)}>
-                      <Droplet className="h-4 w-4 mr-2 text-critical" />
-                      Solicitar Hemocomponentes
-                    </DropdownMenuItem>
-                  )}
-                  {patient.name && (
-                    <DropdownMenuItem onClick={() => setSepsisOpen(true)}>
-                      <Activity className="h-4 w-4 mr-2 text-critical" />
-                      Abrir Protocolo Sepse
-                    </DropdownMenuItem>
-                  )}
-
-                  {/* Mark as vacant - always visible for occupied beds */}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => handleToggleVacancy(true)}>
-                    <DoorOpen className="h-4 w-4 mr-2 text-muted-foreground" />
-                    Marcar como Vago
-                  </DropdownMenuItem>
-                  
-                  {/* Only show movement options if patient has data */}
                   {patient.name && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuLabel className="text-xs text-muted-foreground">Realocação</DropdownMenuLabel>
-                      
                       <DropdownMenuItem onClick={() => setIsReallocationDialogOpen(true)}>
-                        <BedDouble className="h-4 w-4 mr-2 text-blue-500" />
-                        Realocar Leito/UTI
+                        <BedDouble className="h-4 w-4 mr-2 text-muted-foreground" />
+                        Realocação
                       </DropdownMenuItem>
-                      
                       {canMove && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuLabel className="text-xs text-muted-foreground">Movimentações</DropdownMenuLabel>
-
-                          <DropdownMenuItem onClick={() => handleMovement("ALTA")}>
-                            <TrendingUp className="h-4 w-4 mr-2 text-green-500" />
-                            Alta
-                          </DropdownMenuItem>
-
-                          <DropdownMenuItem onClick={() => handleMovement("TRANSFERÊNCIA")}>
-                            <ArrowLeftRight className="h-4 w-4 mr-2 text-blue-500" />
-                            Transferência
-                          </DropdownMenuItem>
-
-                          <DropdownMenuItem onClick={() => handleMovement("ÓBITO")}>
-                            <Skull className="h-4 w-4 mr-2 text-red-500" />
-                            Óbito
-                          </DropdownMenuItem>
-                        </>
+                        <DropdownMenuItem onClick={() => setMovementSheetOpen(true)}>
+                          <ArrowLeftRight className="h-4 w-4 mr-2 text-muted-foreground" />
+                          Movimentação
+                        </DropdownMenuItem>
                       )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setDocsOpen(true)}>
+                        <FolderOpen className="h-4 w-4 mr-2 text-muted-foreground" />
+                        Documentos e solicitações
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSepsisOpen(true)}>
+                        <Activity className="h-4 w-4 mr-2 text-muted-foreground" />
+                        Protocolo Sepse
+                      </DropdownMenuItem>
                     </>
                   )}
-                  
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => handleToggleVacancy(true)}>
+                    <DoorOpen className="h-4 w-4 mr-2 text-muted-foreground" />
+                    Esvaziar leito
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <CollapsibleTrigger asChild>
@@ -988,7 +951,22 @@ export function UtiPatientCard({
       )}
       {patient.name && <HemoRequestDialog patient={patient} open={hemoOpen} onOpenChange={setHemoOpen} />}
       {patient.name && docsOpen && (
-        <PatientDocumentsDialog patient={patient} open={docsOpen} onOpenChange={setDocsOpen} onOpenHemo={() => setHemoOpen(true)} onOpenSepsis={() => setSepsisOpen(true)} />
+        <PatientDocumentsDialog patient={patient} open={docsOpen} onOpenChange={setDocsOpen} onOpenHemo={() => setHemoOpen(true)} onOpenSepsis={() => setSepsisOpen(true)} onOpenReport={() => setReportDialogOpen(true)} />
+      )}
+      {movementSheetOpen && (
+        <PatientMovementSheet
+          patient={patient}
+          open={movementSheetOpen}
+          onOpenChange={setMovementSheetOpen}
+          internal={[
+            { key: "interno", label: "Outro setor do hospital", hint: "Enfermaria, centro cirúrgico ou outro setor (informe o destino)", onSelect: () => handleMovement("TRANSFERÊNCIA") },
+          ]}
+          exits={[
+            { key: "alta", label: "Alta", hint: "Alta da UTI / hospitalar", onSelect: () => handleMovement("ALTA") },
+            { key: "externa", label: "Transferência externa", hint: "Outro hospital ou serviço (informe o destino)", onSelect: () => handleMovement("TRANSFERÊNCIA") },
+            { key: "obito", label: "Óbito", hint: "Registro de óbito", onSelect: () => handleMovement("ÓBITO") },
+          ]}
+        />
       )}
       {patient.name && <SepsisProtocolLauncher patient={patient} open={sepsisOpen} onOpenChange={setSepsisOpen} />}
     </>

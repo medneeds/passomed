@@ -1685,3 +1685,6 @@ textarea.notes-scroll:focus { border-color: hsl(var(--clinical-glass-tone, var(-
 .note-grip:hover .note-grip-bar { background: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.8); }
 .note-grip-button { color: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.8); }
 .note-grip-button:hover { background: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.14); color: hsl(var(--clinical-glass-tone, var(--foreground))); }
+
+/* Fluxos na borda direita (movimentação etc.): o mapa continua visível atrás, só levemente esmaecido. */
+div:has(+ .side-flow) { background: hsl(0 0% 0% / 0.1) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
