@@ -1,5 +1,6 @@
 import { Patient } from "@/types/patient";
 import { ComorbidityTemplates, ItemStatusButton, PatientTimelineButton } from "@/components/patient-card/ColumnExtras";
+import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -169,6 +170,7 @@ export function UtiPatientCard({
   const displayName = maskName(patient.name, namesHidden);
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [hemoOpen, setHemoOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
   const [sepsisOpen, setSepsisOpen] = useState(false);
 
   // Sync with forceCollapsed prop when it changes
@@ -412,6 +414,12 @@ export function UtiPatientCard({
                     <DropdownMenuItem onClick={() => setReportDialogOpen(true)}>
                       <FileEdit className="h-4 w-4 mr-2 text-primary" />
                       Emitir Relatório
+                    </DropdownMenuItem>
+                  )}
+                  {patient.name && (
+                    <DropdownMenuItem onClick={() => setDocsOpen(true)}>
+                      <FolderOpen className="h-4 w-4 mr-2 text-primary" />
+                      Documentos e solicitações
                     </DropdownMenuItem>
                   )}
                   {patient.name && (
@@ -979,6 +987,9 @@ export function UtiPatientCard({
         <PatientReportDialog patient={patient} open={reportDialogOpen} onOpenChange={setReportDialogOpen} />
       )}
       {patient.name && <HemoRequestDialog patient={patient} open={hemoOpen} onOpenChange={setHemoOpen} />}
+      {patient.name && docsOpen && (
+        <PatientDocumentsDialog patient={patient} open={docsOpen} onOpenChange={setDocsOpen} onOpenHemo={() => setHemoOpen(true)} onOpenSepsis={() => setSepsisOpen(true)} />
+      )}
       {patient.name && <SepsisProtocolLauncher patient={patient} open={sepsisOpen} onOpenChange={setSepsisOpen} />}
     </>
   );

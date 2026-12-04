@@ -1646,3 +1646,19 @@ html[data-bed-filter="vacant"] :is(.bed-row-occupied, .bed-tile-occupied) { disp
 .notes-scroll:hover::-webkit-scrollbar-thumb { background-color: hsl(var(--clinical-glass-tone, var(--muted-foreground)) / 0.6); }
 .notes-scroll::-webkit-resizer { background: transparent; }
 textarea.notes-scroll:focus { border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6); box-shadow: 0 0 0 3px hsl(var(--clinical-glass-tone, var(--primary)) / 0.12); outline: none; }
+
+/* Botões da barra do setor (recolher/expandir, leito extra, imprimir, contagem) na cor do setor. */
+.sector-tone .clinical-glass-bar .h-9.rounded-lg {
+  border-color: hsl(var(--clinical-glass-tone) / 0.3);
+  color: hsl(var(--clinical-glass-tone));
+  background-color: hsl(var(--card) / 0.7);
+}
+.sector-tone .clinical-glass-bar .h-9.rounded-lg:hover {
+  border-color: hsl(var(--clinical-glass-tone) / 0.6);
+  background-color: hsl(var(--clinical-glass-tone) / 0.12);
+  color: hsl(var(--clinical-glass-tone));
+}
+.sector-tone .clinical-glass-bar .h-9.rounded-lg:focus-visible {
+  outline: 2px solid hsl(var(--clinical-glass-tone) / 0.5);
+  outline-offset: 2px;
+}

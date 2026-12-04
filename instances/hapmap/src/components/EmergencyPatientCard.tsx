@@ -26,6 +26,7 @@ import { InlineEditableArray, InlineEditableField, InlineEditableTextarea, SECTO
 import { EditPatientDialog } from "./EditPatientDialog";
 import { PatientMovementDialog } from "./PatientMovementDialog";
 import { PatientReportDialog } from "./PatientReportDialog";
+import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { HemoRequestDialog } from "./HemoRequestDialog";
 import { MedicalResponsibilityDialog } from "./MedicalResponsibilityDialog";
 import { BedSelectionDialog } from "./BedSelectionDialog";
@@ -251,6 +252,7 @@ export function EmergencyPatientCard({
   const [movementOpen, setMovementOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [hemoOpen, setHemoOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
   const [responsibilityOpen, setResponsibilityOpen] = useState(false);
   const [bedPickerSector, setBedPickerSector] = useState<Sector | null>(null);
   const [bedSwapOpen, setBedSwapOpen] = useState(false);
@@ -463,6 +465,12 @@ export function EmergencyPatientCard({
                         <DropdownMenuItem onClick={() => setReportOpen(true)}>
                           <FileEdit className="h-4 w-4 mr-2 text-primary" />
                           Emitir Relatório
+                        </DropdownMenuItem>
+                      )}
+                      {patient.name && (
+                        <DropdownMenuItem onClick={() => setDocsOpen(true)}>
+                          <FolderOpen className="h-4 w-4 mr-2 text-primary" />
+                          Documentos e solicitações
                         </DropdownMenuItem>
                       )}
                       {patient.name && (
@@ -1012,6 +1020,9 @@ export function EmergencyPatientCard({
 
       {patient.name && <PatientReportDialog patient={patient} open={reportOpen} onOpenChange={setReportOpen} />}
       {patient.name && <HemoRequestDialog patient={patient} open={hemoOpen} onOpenChange={setHemoOpen} />}
+      {patient.name && docsOpen && (
+        <PatientDocumentsDialog patient={patient} open={docsOpen} onOpenChange={setDocsOpen} onOpenHemo={() => setHemoOpen(true)} onOpenSepsis={() => setSepsisWizardOpen(true)} />
+      )}
 
       <MedicalResponsibilityDialog
         open={responsibilityOpen}
