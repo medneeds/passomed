@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Check, CircleDashed, Clock, Copy, History, HeartPulse, Loader2, Zap } from "lucide-react";
+import { Check, CircleDashed, Clock, Copy, History, Loader2, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cycleItemStatus, getItemStatus, stripItemStatus } from "@/utils/itemStatus";
@@ -22,6 +23,9 @@ function useSectorTone() {
   };
   return { ref, style, capture };
 }
+
+/** Mesmo botão dos "templates rápidos" de Programações | Pendências, para todas as colunas. */
+const HEADER_ACTION = "h-4 w-4 text-muted-foreground hover:text-foreground";
 
 const HEADER_BTN =
   "inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground transition-colors hover:text-[hsl(var(--clinical-glass-tone,var(--foreground)))]";
@@ -86,21 +90,20 @@ export const QUICK_PLAN: QuickGroup[] = [
 ];
 
 /** Atalhos de preenchimento: um clique acrescenta (ou retira) o item da lista da coluna. */
-export function QuickTemplates({ title, groups, items, onChange, icon = "zap", wide }: {
-  title: string; groups: QuickGroup[]; items: string[]; onChange: (next: string[]) => void; icon?: "zap" | "heart"; wide?: boolean;
+export function QuickTemplates({ title, groups, items, onChange, wide }: {
+  title: string; groups: QuickGroup[]; items: string[]; onChange: (next: string[]) => void; wide?: boolean;
 }) {
   const tone = useSectorTone();
   // Compara sem a marca de situação e aceita o item já com resultado ("TROPONINA: 0,02").
   const matches = (item: string, c: string) => { const t = stripItemStatus(item).trim().toUpperCase(); return t === c || t.startsWith(`${c}:`); };
   const has = (c: string) => items.some((i) => matches(i, c));
   const toggle = (c: string) => onChange(has(c) ? items.filter((i) => !matches(i, c)) : [...items, c]);
-  const Icon = icon === "heart" ? HeartPulse : Zap;
   return (
     <Popover onOpenChange={(o) => { if (o) tone.capture(); }}>
       <PopoverTrigger asChild>
-        <button ref={tone.ref} type="button" className={HEADER_BTN} title={title} aria-label={title} onClick={(e) => e.stopPropagation()}>
-          <Icon className="h-3 w-3" />
-        </button>
+        <Button ref={tone.ref} type="button" size="icon" variant="ghost" className={HEADER_ACTION} title={title} aria-label={title} onClick={(e) => e.stopPropagation()}>
+          <Zap className="h-3 w-3" />
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className={cn("notes-scroll max-h-[70vh] overflow-y-auto p-3", wide ? "w-[30rem] max-w-[92vw]" : "w-80")} style={tone.style} onClick={(e) => e.stopPropagation()}>
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
@@ -136,7 +139,7 @@ export function QuickTemplates({ title, groups, items, onChange, icon = "zap", w
 
 /** Comorbidades mais comuns (atalho da coluna de antecedentes). */
 export function ComorbidityTemplates({ items, onChange }: { items: string[]; onChange: (next: string[]) => void }) {
-  return <QuickTemplates title="Comorbidades frequentes" icon="heart" groups={[{ items: COMMON_COMORBIDITIES }]} items={items} onChange={onChange} />;
+  return <QuickTemplates title="Comorbidades frequentes" groups={[{ items: COMMON_COMORBIDITIES }]} items={items} onChange={onChange} />;
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -195,9 +198,9 @@ export function PatientTimelineButton({ patientId, patientName }: { patientId: s
 
   return (
     <>
-      <button ref={tone.ref} type="button" className={HEADER_BTN} title="Linha do tempo do paciente" aria-label="Linha do tempo do paciente" onClick={(e) => { e.stopPropagation(); tone.capture(); setOpen(true); }}>
+      <Button ref={tone.ref} type="button" size="icon" variant="ghost" className={HEADER_ACTION} title="Linha do tempo do paciente" aria-label="Linha do tempo do paciente" onClick={(e) => { e.stopPropagation(); tone.capture(); setOpen(true); }}>
         <History className="h-3 w-3" />
-      </button>
+      </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="side-flow flex w-[min(26rem,92vw)] flex-col gap-0 border-l border-[hsl(var(--clinical-glass-tone,var(--primary))/0.25)] p-0 shadow-2xl sm:max-w-none" style={tone.style} onClick={(e) => e.stopPropagation()}>
           <SheetHeader className="space-y-1 border-b border-border/50 px-5 py-4 text-left">
