@@ -2,15 +2,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
+import { db } from "@/integrations/supabase/untyped";
 import { useAuth } from "@/contexts/AuthContext";
-import { hasEnteredInstitution, resolveInstitutionSlug } from "@/lib/institutionSlug";
+import { enterInstitution, hasEnteredInstitution, isUsableSlug, resolveInstitutionSlug } from "@/lib/institutionSlug";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { MainLayout } from "@/components/MainLayout";
 import { PrivacyProvider } from "@/contexts/PrivacyContext";
 import { PalliativeFarewellProvider } from "@/contexts/PalliativeFarewellContext";
 import NotFound from "./pages/NotFound";
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import AuthPage from "./pages/AuthPage";
 import Landing from "./pages/Landing";
 import UnitSelectPage from "./pages/UnitSelectPage";
@@ -81,6 +82,33 @@ const queryClient = new QueryClient();
  * Se o endereço é de uma instituição (subdomínio ou ?i=), o visitante vai
  * direto para o login com a marca dela.
  */
+/**
+ * passomed.com.br/<instituição>: confere se a instituição existe, guarda-a nesta aba e leva
+ * ao login com a marca dela (ou direto ao mapa, se a pessoa já entrou).
+ */
+function InstitutionEntry() {
+  const { institutionSlug } = useParams();
+  const slug = (institutionSlug || "").toLowerCase();
+  const { user, loading } = useAuth();
+  const [exists, setExists] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!isUsableSlug(slug)) { setExists(false); return; }
+    let active = true;
+    db.rpc("get_public_branding", { p_slug: slug }).then(({ data, error }: { data: unknown; error: unknown }) => {
+      if (!active) return;
+      const found = !error && !!data;
+      if (found) enterInstitution(slug);
+      setExists(found);
+    });
+    return () => { active = false; };
+  }, [slug]);
+  if (exists === false) return <NotFound />;
+  if (exists === null || loading) return null;
+  // Recarrega a raiz para a marca e a unidade da instituição entrarem desde o início.
+  window.location.replace(`${import.meta.env.BASE_URL}${user ? "" : "auth"}?i=${slug}`);
+  return null;
+}
+
 function HomeRoute() {
   const { user, loading } = useAuth();
   const { isPlatformAdmin, isLoading: accessLoading } = useHospital();
@@ -448,6 +476,8 @@ const App = () => {
         <Route path="/go/indicators" element={<GoProtectedRoute><GoIndicatorsPage /></GoProtectedRoute>} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+        {/* Endereço próprio de cada instituição: passomed.com.br/<instituição> */}
+        <Route path="/:institutionSlug" element={<InstitutionEntry />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
         </Suspense>

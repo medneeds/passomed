@@ -32,3 +32,15 @@ describe("endereço da instituição", () => {
     expect(resolveInstitutionSlug({ search: "?i=../../x", hostname: "localhost" }, undefined)).toBeNull();
   });
 });
+
+import { institutionUrl, isUsableSlug } from "./institutionSlug";
+describe("endereço próprio da instituição", () => {
+  it("recusa caminhos do sistema e aceita nomes de instituição", () => {
+    for (const reserved of ["admin", "auth", "entrar", "documents", "landing"]) expect(isUsableSlug(reserved)).toBe(false);
+    expect(isUsableSlug("upa-centro")).toBe(true);
+    expect(isUsableSlug("UPA Centro")).toBe(false);
+  });
+  it("monta passomed.com.br/<instituição>", () => {
+    expect(institutionUrl("upa-centro", "https://passomed.com.br", "/")).toBe("https://passomed.com.br/upa-centro");
+  });
+});

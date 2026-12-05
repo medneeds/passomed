@@ -12,7 +12,7 @@ import { useHospital } from "@/contexts/HospitalContext";
 import { useBranding } from "@/contexts/BrandingContext";
 import { InstitutionBranding } from "@/config/whitelabel";
 import { brandHexTones, contrastRatio, DEFAULT_BRAND, isHexColor, normalizeHex } from "@/lib/brandColors";
-import { isValidSlug } from "@/lib/institutionSlug";
+import { isUsableSlug } from "@/lib/institutionSlug";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -90,7 +90,7 @@ export default function AdminBrandingPage() {
 
   const primaryValid = !form.primary_color || isHexColor(form.primary_color);
   const accentValid = !form.accent_color || isHexColor(form.accent_color);
-  const slugValid = !form.slug || isValidSlug(form.slug);
+  const slugValid = !form.slug || isUsableSlug(form.slug);
   const tones = useMemo(
     () => brandHexTones(isHexColor(form.primary_color) ? form.primary_color : null),
     [form.primary_color],
@@ -226,7 +226,7 @@ export default function AdminBrandingPage() {
                       aria-invalid={!slugValid}
                       onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
                     <p className="text-xs text-muted-foreground">
-                      A tela de entrada já abre com a sua marca em <span className="font-mono">/auth?i={form.slug || "endereco"}</span>
+                      A instituição entra por <span className="font-mono">passomed.com.br/{form.slug || "endereco"}</span>, já com a marca dela
                     </p>
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">

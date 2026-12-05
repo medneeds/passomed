@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { INSTITUTION_SECTIONS, PlatformLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { db } from "@/integrations/supabase/untyped";
 import { preselectHospital } from "@/contexts/HospitalContext";
+import { institutionUrl } from "@/lib/institutionSlug";
 import { CONTRACT_STATUS_LABEL, formatBRL } from "@/lib/billing";
 
 interface Overview { slug: string | null; status: string | null; contracted_beds: number | null; configured_beds: number; monthly_cents: number }
@@ -32,7 +33,7 @@ export default function AdminInstitutionHomePage() {
     return () => { active = false; };
   }, [institution.id]);
 
-  const accessUrl = overview?.slug ? `${window.location.origin}${import.meta.env.BASE_URL}auth?i=${overview.slug}` : null;
+  const accessUrl = overview?.slug ? institutionUrl(overview.slug) : null;
   const copy = async () => {
     if (!accessUrl) return;
     try { await navigator.clipboard.writeText(accessUrl); toast.success("Endereço de acesso copiado"); } catch { toast.error("Não foi possível copiar"); }

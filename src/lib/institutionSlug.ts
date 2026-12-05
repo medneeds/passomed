@@ -12,6 +12,27 @@ const STORAGE_KEY = "passomed.institution-slug";
 const ENTERED_KEY = "passomed.entered-institution";
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const RESERVED = new Set(["www", "app", "api", "admin", "login", "painel", "staging", "homolog"]);
+/** Caminhos do próprio sistema: nenhuma instituição pode usar um deles como endereço. */
+const RESERVED_PATHS = new Set([
+  ...RESERVED, "auth", "entrar", "landing", "documents", "movements", "dashboard", "assets", "primeiro-acesso",
+  "privacidade", "termos", "sepsis-protocol", "i", "settings", "perfil", "profile", "help", "ajuda", "suporte", "contato",
+]);
+
+/** O endereço pode virar passomed.com.br/<slug>? */
+export function isUsableSlug(value: string | null | undefined): value is string {
+  return isValidSlug(value) && !RESERVED_PATHS.has(value);
+}
+
+/** Endereço próprio da instituição dentro do PassoMed: passomed.com.br/<slug>. */
+export function institutionUrl(slug: string, origin: string = window.location.origin, base: string = import.meta.env.BASE_URL): string {
+  return `${origin}${base}${slug}`;
+}
+
+/** Entrada pelo endereço próprio: guarda a instituição desta aba. */
+export function enterInstitution(slug: string): void {
+  remember(slug);
+  markEntered(true);
+}
 
 export function isValidSlug(value: string | null | undefined): value is string {
   return !!value && SLUG_RE.test(value);

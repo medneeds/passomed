@@ -10,7 +10,7 @@ import { preselectHospital, useHospital } from "@/contexts/HospitalContext";
 import { useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { db } from "@/integrations/supabase/untyped";
 import { CONTRACT_STATUS_LABEL, formatBRL } from "@/lib/billing";
-import { remember } from "@/lib/institutionSlug";
+import { institutionUrl, remember } from "@/lib/institutionSlug";
 
 const glass =
   "border border-white/15 bg-white/[0.07] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_24px_60px_-24px_rgba(4,14,32,0.7)]";
@@ -172,7 +172,7 @@ function AdminHub() {
     };
   }, [rows]);
 
-  const accessUrl = (slug: string) => `${window.location.origin}${import.meta.env.BASE_URL}auth?i=${slug}`;
+  const accessUrl = (slug: string) => institutionUrl(slug);
   const copy = async (slug: string) => {
     try {
       await navigator.clipboard.writeText(accessUrl(slug));
@@ -267,7 +267,7 @@ function AdminHub() {
                     {row.slug ? (
                       <span className="inline-flex items-center overflow-hidden rounded-full bg-[#13315e]/5 text-xs font-medium text-[#13315e]">
                         <a href={`${import.meta.env.BASE_URL}?i=${row.slug}`} target="_blank" rel="noreferrer" onClick={() => { const unit = hospitals.find((h) => h.id === row.hospital_unit_id); if (unit) preselectHospital(unit); }} title={`Abrir o ambiente de ${row.hospital_name} em outra aba`} className="inline-flex items-center gap-1.5 py-1.5 pl-3 pr-2 transition-colors hover:bg-[#13315e]/10">
-                          <ExternalLink className="h-3.5 w-3.5" /> Acessar ambiente
+                          <ExternalLink className="h-3.5 w-3.5" /> passomed.com.br/{row.slug}
                         </a>
                         <button type="button" onClick={() => copy(row.slug!)} title={`Copiar ${accessUrl(row.slug)}`} aria-label={`Copiar endereço de acesso de ${row.hospital_name}`} className="border-l border-[#13315e]/10 py-1.5 pl-2 pr-2.5 transition-colors hover:bg-[#13315e]/10">
                           <Copy className="h-3.5 w-3.5" />
