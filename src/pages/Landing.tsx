@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, MessageCircle, Check, Shield, Bed, ClipboardList, Activity, Layers, Lock, ChevronDown, Repeat, LogIn } from "lucide-react";
+import { ArrowRight, MessageCircle, Check, Shield, Bed, ClipboardList, Activity, Layers, Lock, ChevronDown, Repeat, LogIn, FileText, SlidersHorizontal } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -219,7 +219,7 @@ export default function Landing() {
       applicationCategory: "MedicalApplication",
       operatingSystem: "Web",
       description: desc,
-      offers: { "@type": "Offer", price: "29.90", priceCurrency: "BRL", description: "Por leito fixo, por mês" },
+      offers: { "@type": "Offer", price: "19.90", priceCurrency: "BRL", description: "Por leito fixo, por mês" },
     });
 
     return () => {
@@ -424,17 +424,17 @@ export default function Landing() {
             {
               before: "Transferência avisada por mensagem",
               title: "Movimentação com histórico",
-              body: "Transferir entre setores, realocar, solicitar vaga e dar alta saem do próprio leito. O histórico acompanha o paciente.",
+              body: "Transferir entre setores, realocar, permutar leitos e dar alta saem do próprio leito, sem sair do mapa. As notas e o histórico acompanham o paciente.",
             },
             {
               before: "Pendência perdida no meio do texto",
               title: "Pendências que não somem",
-              body: "O que foi destacado no turno vira a lista de quem assume, com lembretes no horário certo.",
+              body: "Cada pendência é marcada como pendente ou concluída em um clique, e a linha do tempo mostra desde quando ela espera. O que foi destacado no turno vira a lista de quem assume.",
             },
             {
               before: "Colunas fixas que ninguém preenche",
-              title: "Campos do jeito da unidade",
-              body: "A gestão escolhe o que cada setor registra. Não usa dieta ou dispositivos? A coluna sai. Emergência, UTI e enfermaria, cada uma com o seu formato.",
+              title: "Setores e campos do jeito da unidade",
+              body: "A gestão define os setores, o nome e os leitos de cada ala e o que cada setor registra. Não usa uma coluna ou uma função? Ela sai. Emergência adulto e pediátrica, UTI e enfermaria, cada uma com o seu formato.",
             },
             {
               before: "Paciente que saiu e sumiu da planilha",
@@ -444,7 +444,7 @@ export default function Landing() {
             {
               before: "Ficha procurada em pasta e grupo",
               title: "Documentos da sua unidade",
-              body: "Protocolos, termos e fichas da instituição em um lugar só, organizados por unidade.",
+              body: "Protocolos, termos e fichas em um lugar só. A gestão escolhe quais categorias a equipe de cada unidade enxerga.",
             },
           ].map((c) => (
             <article key={c.title} className="rounded-2xl border border-white/15 bg-white/[0.06] p-6">
@@ -468,12 +468,12 @@ export default function Landing() {
             {
               step: "01",
               title: "Mapeia",
-              body: "Cada setor, cada leito, cada paciente visíveis em uma única tela. Emergência, UTI e enfermaria, com os campos que a gestão de cada unidade escolhe registrar.",
+              body: "Cada setor, cada ala, cada leito e cada paciente visíveis em uma única tela, em lista ou em grade. Emergência, UTI e enfermaria, com os campos que a gestão de cada unidade escolhe registrar.",
             },
             {
               step: "02",
               title: "Conduz & atualiza",
-              body: "Decisões clínicas e atualizações registradas dentro do fluxo do plantão. Sem sair da tela do paciente.",
+              body: "Hipóteses, exames, plano terapêutico, pendências e notas clínicas registrados dentro do fluxo do plantão. Movimentação, realocação e solicitações abrem ao lado, sem sair do mapa.",
             },
             {
               step: "03",
@@ -498,14 +498,16 @@ export default function Landing() {
         variant="muted"
         eyebrow="Módulos"
         title={<>O que está incluído.</>}
-        subtitle="Quatro frentes integradas — desenhadas para conviver no mesmo plantão, sem alternar sistemas."
+        subtitle="Seis frentes integradas, desenhadas para conviver no mesmo plantão, sem alternar sistemas."
       >
         <div className="grid sm:grid-cols-2 gap-5">
           {[
               { icon: Bed, title: "Mapa de leitos", body: "Visão única do setor em tempo real." },
               { icon: ClipboardList, title: "Passagem de plantão", body: "Registro estruturado da rendição do turno." },
               { icon: Activity, title: "Protocolos clínicos", body: "Adaptados por unidade hospitalar — apenas os que a unidade configurar." },
-              { icon: Layers, title: "Movimentação de leitos", body: "Entradas, transferências e desfechos refletidos no mapa." },
+              { icon: Layers, title: "Movimentação de leitos", body: "Entradas, transferências, permutas e desfechos refletidos no mapa." },
+              { icon: FileText, title: "Notas clínicas", body: "Admissão, evolução e intercorrência com autor e horário, que acompanham o paciente." },
+              { icon: SlidersHorizontal, title: "Painel do gestor", body: "Setores, alas, leitos, campos, equipe e documentos configurados pela própria unidade." },
           ].map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-2xl border border-border bg-card p-6 hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-500">
               <div className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-primary/10 text-primary">
@@ -535,9 +537,6 @@ export default function Landing() {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-xs text-muted-foreground italic">
-          Quando tivermos métricas reais de clientes ativos, esta seção vira o resultado com números.
-        </p>
       </SectionShell>
 
       {/* ── 08 DIFERENCIAIS ────────────────────────────────── */}
@@ -566,14 +565,14 @@ export default function Landing() {
       <SectionShell
         eyebrow="Segurança & Compliance"
         title={<>Construído desde o primeiro dia para tratar dado clínico com a seriedade que ele exige.</>}
-        subtitle="LGPD, isolamento por unidade e criptografia ponta a ponta — fundação, não checklist."
+        subtitle="LGPD, isolamento por unidade e criptografia em trânsito e em repouso: fundação, não checklist."
       >
         <div className="grid sm:grid-cols-2 gap-4">
           {[
-              { icon: Shield, title: "LGPD nativa", body: "Privacidade e direitos do titular implementados desde a fundação." },
+              { icon: Shield, title: "LGPD desde a fundação", body: "Termo de uso aceito no primeiro acesso e política de privacidade publicada." },
               { icon: Lock, title: "Isolamento por unidade (RLS)", body: "Cada unidade só enxerga os próprios dados. Sempre." },
               { icon: Check, title: "Sessão controlada", body: "Timeout de inatividade e rastreamento de presença por usuário." },
-              { icon: Shield, title: "Criptografia em trânsito e repouso", body: "Dado clínico protegido ponta a ponta." },
+              { icon: Shield, title: "Criptografia em trânsito e repouso", body: "Dado clínico protegido no tráfego e no armazenamento." },
           ].map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-xl border border-border bg-card p-5 hover:border-primary/30 transition-all duration-500">
               <Icon className="h-5 w-5 text-primary" />
@@ -617,8 +616,9 @@ export default function Landing() {
           ))}
         </div>
         <p className="mt-6 text-sm leading-relaxed text-muted-foreground max-w-3xl">
-          Nomes de exemplo. As cores dos setores (vermelha, amarela, azul) e os alertas clínicos são iguais em toda instituição:
-          quem troca de hospital não precisa reaprender o mapa. Os dados de cada instituição ficam isolados no banco de dados.
+          Nomes de exemplo. Cada instituição entra pelo próprio endereço (passomed.com.br/nome-da-instituicao) e dá o nome
+          que usa a cada setor e ala. As cores de gravidade (vermelha, amarela, azul) e os alertas clínicos são iguais em toda
+          instituição: quem troca de hospital não precisa reaprender o mapa. Os dados de cada instituição ficam isolados no banco de dados.
         </p>
       </SectionShell>
 
@@ -665,11 +665,11 @@ export default function Landing() {
               },
               {
                 q: "O PassoMed funciona em emergência, UTI e enfermaria ao mesmo tempo?",
-                a: "Sim. A plataforma cobre emergência (sala vermelha e salas de observação), UTI e enfermaria, cada setor com a quantidade de leitos da sua unidade, no mesmo mapa. O formato é o mesmo nos três, adaptado à rotina de cada um.",
+                a: "Sim. São quatro formatos de setor: emergência adulto, emergência pediátrica, UTI e enfermaria. A unidade ativa os que tem, dá o nome que usa a cada ala (sala vermelha, observação, fora das alas) e define a quantidade de leitos de cada uma.",
               },
               {
                 q: "Posso escolher quais campos aparecem em cada leito?",
-                a: "Sim. Os campos são definidos por unidade. Se a sua gestão não quer registrar dieta, dispositivos ou outro fluxo, essa coluna simplesmente não aparece. Cada setor fica só com o que a equipe usa.",
+                a: "Sim. Colunas, dados do cabeçalho (tempo de permanência, admissão, status do PSM), notas clínicas e ações como movimentação e impressão do caso são ligados ou desligados por setor. Se a sua gestão não quer um fluxo, ele simplesmente não aparece.",
               },
               {
                 q: "Quanto custa?",
@@ -682,6 +682,10 @@ export default function Landing() {
               {
                 q: "Como os leitos são contados?",
                 a: "Contam os leitos fixos configurados em cada setor. Leitos extras abertos em dia de superlotação não são cobrados. Se a unidade crescer, o contrato é ampliado e o novo leito passa a aparecer no mapa.",
+              },
+              {
+                q: "Cada instituição tem um endereço próprio?",
+                a: "Sim. A equipe entra por passomed.com.br/nome-da-instituicao, já com a marca do hospital, e só enxerga os dados da própria instituição.",
               },
               {
                 q: "A plataforma pode ter a marca do meu hospital?",
