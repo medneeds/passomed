@@ -58,7 +58,7 @@ export default function AdminInstitutionsPage() {
   const [editing, setEditing] = useState<OverviewRow | null>(null);
   const [beds, setBeds] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("trial");
-  const [price, setPrice] = useState("29,90");
+  const [price, setPrice] = useState("19,90");
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [saving, setSaving] = useState(false);
 

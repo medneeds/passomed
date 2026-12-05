@@ -7,16 +7,16 @@ import {
 const nbsp = (value: string) => value.split(String.fromCharCode(160)).join(" ");
 
 describe("cobrança por leito", () => {
-  it("cobra R$ 29,90 por leito ao mês", () => {
-    expect(PRICE_PER_BED_CENTS).toBe(2990);
-    expect(monthlyCents(10)).toBe(29900); // UTI de 10 leitos = R$ 299
-    expect(monthlyCents(20)).toBe(59800); // UTI de 20 leitos = R$ 598
-    expect(monthlyCents(5 + 10)).toBe(44850); // vermelha 5 + observação 10 = R$ 448,50
+  it("cobra R$ 19,90 por leito ao mês", () => {
+    expect(PRICE_PER_BED_CENTS).toBe(1990);
+    expect(monthlyCents(10)).toBe(19900); // UTI de 10 leitos = R$ 199
+    expect(monthlyCents(20)).toBe(39800); // UTI de 20 leitos = R$ 398
+    expect(monthlyCents(5 + 10)).toBe(29850); // vermelha 5 + observação 10 = R$ 298,50
   });
 
   it("não cobra valor negativo nem fração de leito", () => {
     expect(monthlyCents(-3)).toBe(0);
-    expect(monthlyCents(10.9)).toBe(29900);
+    expect(monthlyCents(10.9)).toBe(19900);
     expect(monthlyCents(Number.NaN)).toBe(0);
   });
 
@@ -32,20 +32,20 @@ describe("cobrança por leito", () => {
   });
 
   it("plano anual: paga 10 meses", () => {
-    expect(annualCents(10)).toBe(299000); // R$ 2.990
-    expect(annualCents(20)).toBe(598000);
+    expect(annualCents(10)).toBe(199000); // R$ 1.990
+    expect(annualCents(20)).toBe(398000);
   });
 
-  it("implantação de R$ 990, isenta no anual", () => {
-    expect(SETUP_FEE_CENTS).toBe(99000);
-    expect(setupFeeCents("monthly")).toBe(99000);
+  it("implantação de R$ 499, isenta no anual", () => {
+    expect(SETUP_FEE_CENTS).toBe(49900);
+    expect(setupFeeCents("monthly")).toBe(49900);
     expect(setupFeeCents("annual")).toBe(0);
   });
 
   it("primeiro ano de uma UTI de 10 leitos", () => {
-    expect(firstYearCents(10, "monthly")).toBe(12 * 29900 + 99000); // R$ 4.578
-    expect(firstYearCents(10, "annual")).toBe(299000); // R$ 2.990
-    expect(firstYearCents(10, "monthly") - firstYearCents(10, "annual")).toBe(158800); // economia de R$ 1.588
+    expect(firstYearCents(10, "monthly")).toBe(12 * 19900 + 49900); // R$ 2.887
+    expect(firstYearCents(10, "annual")).toBe(199000); // R$ 1.990
+    expect(firstYearCents(10, "monthly") - firstYearCents(10, "annual")).toBe(89700); // economia de R$ 897
     expect(firstYearCents(0, "monthly")).toBe(0);
   });
 

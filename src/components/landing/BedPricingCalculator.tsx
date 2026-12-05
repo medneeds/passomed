@@ -7,7 +7,7 @@ import {
 } from "@/lib/billing";
 
 /**
- * Calculadora de preço da landing: leitos × R$ 29,90, plano mensal ou anual.
+ * Calculadora de preço da landing: leitos × R$ 19,90, plano mensal ou anual.
  * Usa a mesma regra de `src/lib/billing.ts` que o painel do hospital usa.
  */
 

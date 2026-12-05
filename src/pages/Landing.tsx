@@ -629,7 +629,7 @@ export default function Landing() {
         fullWidthContent
         eyebrow="Preço"
         title={<>Menos de R$ 1 por dia por leito.</>}
-        subtitle="É o que custa tirar o plantão da planilha. R$ 29,90 por leito ao mês (R$ 0,98 por dia na média anual) ou R$ 0,82 por dia no plano anual, com 2 meses grátis e implantação isenta. Sem taxa por usuário. Contrato mínimo de 10 leitos; no plano mensal, implantação de R$ 990 paga uma única vez."
+        subtitle="É o que custa tirar o plantão da planilha. R$ 19,90 por leito ao mês (R$ 0,65 por dia na média anual) ou R$ 0,55 por dia no plano anual, com 2 meses grátis e implantação isenta. Sem taxa por usuário. Contrato mínimo de 10 leitos; no plano mensal, implantação de R$ 499 paga uma única vez."
       >
         <BedPricingCalculator />
       </SectionShell>
@@ -673,11 +673,11 @@ export default function Landing() {
               },
               {
                 q: "Quanto custa?",
-                a: "Menos de R$ 1 por dia por leito: R$ 29,90 por leito fixo, por mês (R$ 0,98 por dia na média anual), com contrato mínimo de 10 leitos. Uma UTI de 10 leitos paga R$ 299 por mês; uma emergência com 5 leitos de sala vermelha e 10 de observação paga R$ 448,50. No plano anual à vista você paga 10 meses e usa 12, o que dá R$ 0,82 por dia por leito, e a implantação de R$ 990 sai isenta. Não há cobrança por usuário.",
+                a: "Menos de R$ 1 por dia por leito: R$ 19,90 por leito fixo, por mês (R$ 0,65 por dia na média anual), com contrato mínimo de 10 leitos. Uma UTI de 10 leitos paga R$ 199 por mês; uma emergência com 5 leitos de sala vermelha e 10 de observação paga R$ 298,50. No plano anual à vista você paga 10 meses e usa 12, o que dá R$ 0,55 por dia por leito, e a implantação de R$ 499 sai isenta. Não há cobrança por usuário.",
               },
               {
                 q: "Existe taxa de implantação?",
-                a: "Sim: R$ 990 por unidade, uma única vez, cobrindo o cadastro de setores, leitos e usuários, a aplicação da marca do hospital e o treinamento remoto da equipe. No plano anual a implantação é isenta. Treinamento presencial é orçado à parte.",
+                a: "Sim: R$ 499 por unidade, uma única vez, cobrindo o cadastro de setores, leitos e usuários, a aplicação da marca do hospital e o treinamento remoto da equipe. No plano anual a implantação é isenta. Treinamento presencial é orçado à parte.",
               },
               {
                 q: "Como os leitos são contados?",

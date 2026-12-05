@@ -1,7 +1,7 @@
 /** Regras de cobrança por leito — fonte única para telas e landing. */
 
-/** Preço de tabela: R$ 29,90 por leito fixo, por mês. */
-export const PRICE_PER_BED_CENTS = 2990;
+/** Preço de tabela: R$ 19,90 por leito fixo, por mês. */
+export const PRICE_PER_BED_CENTS = 1990;
 
 /** Contrato mínimo: unidades menores pagam por 10 leitos. */
 export const MIN_BILLABLE_BEDS = 10;
@@ -10,7 +10,7 @@ export const MIN_BILLABLE_BEDS = 10;
 export const ANNUAL_PAID_MONTHS = 10;
 
 /** Implantação: valor único por unidade, isento no plano anual. */
-export const SETUP_FEE_CENTS = 99000;
+export const SETUP_FEE_CENTS = 49900;
 
 export type BillingCycle = "monthly" | "annual";
 
