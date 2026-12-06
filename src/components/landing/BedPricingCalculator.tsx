@@ -3,11 +3,13 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import {
   ANNUAL_PAID_MONTHS, annualCents, billableBeds, BillingCycle, firstYearCents, formatBRL,
+  LAUNCH_DISCOUNT_PERCENT, LIST_PRICE_PER_BED_CENTS, LIST_SETUP_FEE_CENTS,
   MIN_BILLABLE_BEDS, monthlyCents, PRICE_PER_BED_CENTS, SETUP_FEE_CENTS,
 } from "@/lib/billing";
 
 /**
- * Calculadora de preço da landing: leitos × R$ 19,90, plano mensal ou anual.
+ * Calculadora de preço da landing: leitos × R$ 19,90 (oferta de lançamento,
+ * ancorada no preço de tabela), plano mensal ou anual.
  * Usa a mesma regra de `src/lib/billing.ts` que o painel do hospital usa.
  */
 
@@ -41,6 +43,11 @@ export function BedPricingCalculator() {
   const monthly = monthlyCents(billable);
   const annual = annualCents(billable);
   const price = cycle === "annual" ? annual : monthly;
+  // Referência de tabela: mesmo plano, sem a oferta de lançamento (12 mensalidades cheias no anual).
+  const listPrice = monthlyCents(billable, LIST_PRICE_PER_BED_CENTS) * (cycle === "annual" ? 12 : 1);
+  const launchSavingsYear = billable > 0
+    ? monthlyCents(billable, LIST_PRICE_PER_BED_CENTS) * 12 + LIST_SETUP_FEE_CENTS - firstYearCents(total, cycle)
+    : 0;
   const savings = firstYearCents(total, "monthly") - firstYearCents(total, "annual");
 
   const update = (key: Field["key"], value: number) =>
@@ -65,8 +72,8 @@ export function BedPricingCalculator() {
       beds.ward ? `${beds.ward} de enfermaria` : null,
     ].filter(Boolean);
     const plan = cycle === "annual"
-      ? `plano anual, ${formatBRL(annual)} à vista, implantação isenta`
-      : `plano mensal, ${formatBRL(monthly)} por mês + implantação de ${formatBRL(SETUP_FEE_CENTS)}`;
+      ? `oferta de lançamento, plano anual, ${formatBRL(annual)} à vista, implantação isenta`
+      : `oferta de lançamento, plano mensal, ${formatBRL(monthly)} por mês + implantação de ${formatBRL(SETUP_FEE_CENTS)}`;
     const text = total > 0
       ? `Olá, Artur! Quero o PassoMed para ${total} leitos (${parts.join(", ")}). Pela calculadora: ${plan}. Podemos conversar?`
       : "Olá, Artur! Gostaria de mais informações sobre o PassoMed.";
@@ -167,17 +174,29 @@ export function BedPricingCalculator() {
           ))}
         </div>
 
-        <span className="mt-6 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-gold">
-          {cycle === "annual" ? "Anuidade à vista" : "Sua mensalidade"}
-        </span>
-        <p className="mt-3 font-landing-display text-5xl leading-none tracking-tight text-foreground tabular-nums" aria-live="polite">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-gold">
+            {cycle === "annual" ? "Anuidade à vista" : "Sua mensalidade"}
+          </span>
+          <span className="rounded-full bg-primary px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wide text-primary-foreground">
+            Lançamento · {LAUNCH_DISCOUNT_PERCENT}% off
+          </span>
+        </div>
+        {billable > 0 && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            De <s className="tabular-nums">{formatBRL(listPrice)}</s> por
+          </p>
+        )}
+        <p className="mt-1 font-landing-display text-5xl leading-none tracking-tight text-foreground tabular-nums" aria-live="polite">
           {formatBRL(price)}
           <span className="ml-1 font-landing-sans text-base font-normal text-muted-foreground">
             {cycle === "annual" ? "/ano" : "/mês"}
           </span>
         </p>
         <p className="mt-3 text-sm text-muted-foreground">
-          {billable} {billable === 1 ? "leito" : "leitos"} × {formatBRL(PRICE_PER_BED_CENTS)}
+          {billable} {billable === 1 ? "leito" : "leitos"} ×{" "}
+          <s className="tabular-nums">{formatBRL(LIST_PRICE_PER_BED_CENTS)}</s>{" "}
+          <strong className="font-semibold text-foreground">{formatBRL(PRICE_PER_BED_CENTS)}</strong>
           {cycle === "annual" ? ` × ${ANNUAL_PAID_MONTHS} meses (você usa 12)` : " por mês"}
         </p>
         {total > 0 && !belowMinimum && (
@@ -197,14 +216,22 @@ export function BedPricingCalculator() {
             <span className="text-muted-foreground">Implantação (uma vez)</span>
             {cycle === "annual" ? (
               <span className="font-medium text-foreground">
-                <s className="mr-1.5 font-normal text-muted-foreground">{formatBRL(SETUP_FEE_CENTS)}</s>Isenta
+                <s className="mr-1.5 font-normal text-muted-foreground">{formatBRL(LIST_SETUP_FEE_CENTS)}</s>Isenta
               </span>
             ) : (
-              <span className="font-medium tabular-nums text-foreground">{formatBRL(SETUP_FEE_CENTS)}</span>
+              <span className="font-medium tabular-nums text-foreground">
+                <s className="mr-1.5 font-normal text-muted-foreground">{formatBRL(LIST_SETUP_FEE_CENTS)}</s>
+                {formatBRL(SETUP_FEE_CENTS)}
+              </span>
             )}
           </div>
           {total > 0 && (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-xs font-medium text-foreground">
+              Com a oferta de lançamento, o primeiro ano sai {formatBRL(launchSavingsYear)} abaixo da tabela.
+            </p>
+          )}
+          {total > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
               {cycle === "annual"
                 ? `No primeiro ano você economiza ${formatBRL(savings)} em relação ao plano mensal.`
                 : `No plano anual o primeiro ano sai ${formatBRL(savings)} mais barato.`}
@@ -244,6 +271,7 @@ export function BedPricingCalculator() {
           Ou enviar pelo WhatsApp
         </a>
         <p className="mt-3 text-center text-xs text-muted-foreground">
+          Oferta de lançamento por tempo limitado; preço de tabela de {formatBRL(LIST_PRICE_PER_BED_CENTS)} por leito.
           Boleto ou Pix, com nota fiscal. Treinamento presencial é orçado à parte.
         </p>
       </div>

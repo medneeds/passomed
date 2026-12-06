@@ -1,7 +1,10 @@
 /** Regras de cobrança por leito — fonte única para telas e landing. */
 
-/** Preço de tabela: R$ 19,90 por leito fixo, por mês. */
+/** Preço praticado (oferta de lançamento): R$ 19,90 por leito fixo, por mês. */
 export const PRICE_PER_BED_CENTS = 1990;
+
+/** Preço de tabela, usado como referência da oferta de lançamento: R$ 39,80 por leito. */
+export const LIST_PRICE_PER_BED_CENTS = 3980;
 
 /** Contrato mínimo: unidades menores pagam por 10 leitos. */
 export const MIN_BILLABLE_BEDS = 10;
@@ -11,6 +14,12 @@ export const ANNUAL_PAID_MONTHS = 10;
 
 /** Implantação: valor único por unidade, isento no plano anual. */
 export const SETUP_FEE_CENTS = 49900;
+
+/** Implantação de tabela (referência da oferta de lançamento). */
+export const LIST_SETUP_FEE_CENTS = 99800;
+
+/** Desconto da oferta de lançamento sobre a tabela, em % inteiro. */
+export const LAUNCH_DISCOUNT_PERCENT = Math.round((1 - PRICE_PER_BED_CENTS / LIST_PRICE_PER_BED_CENTS) * 100);
 
 export type BillingCycle = "monthly" | "annual";
 
