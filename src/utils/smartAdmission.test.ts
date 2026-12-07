@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// As funções testadas são puras; o cliente do banco não é usado aqui.
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+
 import { mergeItems, newItemsOnly, suggestionCount } from "./smartAdmission";
 
 describe("admissão inteligente", () => {
