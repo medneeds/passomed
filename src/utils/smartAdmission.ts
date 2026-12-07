@@ -132,11 +132,23 @@ export async function suggestAdmission(input: { text: string; attachments: Admis
   });
   if (error) {
     let message = "Não foi possível organizar a admissão. Tente novamente.";
-    try {
-      const body = await (error as any).context?.json?.();
-      if (body?.error) message = body.error;
-    } catch { /* mantém a mensagem padrão */ }
-    throw new Error(message);
+    // Sem mensagem própria da função, mostra o motivo técnico para o suporte localizar a causa.
+    let detail = "";
+    const context = (error as any).context;
+    if (context && typeof context.status === "number") {
+      try {
+        const body = await context.clone().json();
+        if (body?.error) message = body.error;
+        else detail = [context.status, body?.code, body?.message ?? body?.msg].filter(Boolean).join(" · ");
+      } catch {
+        detail = String(context.status);
+      }
+      if (detail && context.status === 404) message = "A função de IA não foi encontrada neste servidor.";
+      if (detail && context.status === 401) message = "O servidor recusou o acesso à função de IA.";
+    } else {
+      detail = (error as Error)?.name === "FunctionsFetchError" ? "sem resposta do servidor" : ((error as Error)?.message || "").slice(0, 120);
+    }
+    throw new Error(detail ? `${message} (${detail})` : message);
   }
   const list = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && !!v.trim()) : []);
   return {
