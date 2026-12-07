@@ -8,6 +8,31 @@ import {
 } from "@/lib/leads";
 
 /** Evento usado pela calculadora para levar leitos e plano já preenchidos. */
+const SOURCE_KEY = "passomed.leadSource";
+
+/**
+ * Origem do cadastro para o funil: "landing" ou "landing|origem|meio|campanha" quando a
+ * visita chegou por anúncio (utm_source, utm_medium, utm_campaign; gclid/fbclid como origem).
+ * Guardada na sessão para sobreviver à navegação até o envio. O banco corta em 60 caracteres.
+ */
+function readSource(): string {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const clean = (v: string | null) => (v ?? "").replace(/[^\w.-]/g, "").slice(0, 20);
+    const origin = clean(q.get("utm_source")) || (q.get("gclid") ? "google" : q.get("fbclid") ? "meta" : "");
+    if (origin) {
+      const value = ["landing", origin, clean(q.get("utm_medium")), clean(q.get("utm_campaign"))].join("|").replace(/\|+$/, "");
+      window.sessionStorage.setItem(SOURCE_KEY, value);
+      return value;
+    }
+    return window.sessionStorage.getItem(SOURCE_KEY) || "landing";
+  } catch {
+    return "landing";
+  }
+}
+const initialSource = typeof window === "undefined" ? "landing" : readSource();
+const leadSource = () => (initialSource !== "landing" ? initialSource : readSource()).slice(0, 60);
+
 export const LEAD_PREFILL_EVENT = "passomed:lead-prefill";
 export interface LeadPrefill {
   beds?: number;
@@ -77,7 +102,7 @@ export function LeadForm({ whatsappHref }: { whatsappHref: string }) {
       p_contact_role: values.contactRole || null,
       p_city_state: values.cityState || null,
       p_message: values.message || null,
-      p_source: "landing",
+      p_source: leadSource(),
     });
     if (error || !data?.ok) {
       setServerError(leadServerError(data?.error));

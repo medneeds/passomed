@@ -25,6 +25,7 @@ interface Lead {
   sectors: string[];
   beds_estimate: number | null;
   billing_cycle: string;
+  source: string | null;
   message: string | null;
   status: LeadStatus;
   notes: string | null;
@@ -170,6 +171,7 @@ export default function AdminLeadsPage() {
                         </span>
                         <span className="text-sm tabular-nums text-muted-foreground">
                           {lead.beds_estimate ? `${lead.beds_estimate} leitos` : "Leitos a definir"} · {cycleLabel(lead.billing_cycle)}
+                          {lead.source && lead.source !== "landing" ? ` · Origem: ${lead.source.split("|").slice(1).join(" / ")}` : ""}
                         </span>
                         <Badge variant="outline" className={`whitespace-nowrap ${STATUS_TONE[lead.status] ?? ""}`}>
                           {statusLabel(lead.status)}
