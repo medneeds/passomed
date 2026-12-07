@@ -206,7 +206,7 @@ const BEDS: Record<SectorTab, BedDemo> = {
     columns: [
       { key: "hd", title: "Hipóteses / Diagnósticos", items: [it("SEPSE DE FOCO PULMONAR"), it("INSUF. RESPIRATÓRIA AGUDA")] },
       { key: "ant", title: "Antecedentes / Comorbidades", items: [it("HAS"), it("DM2"), it("DPOC")] },
-      { key: "ex", title: "Exames", items: [it("LACTATO 3,8"), it("LEUCO 18.400"), it("RX: CONSOLIDAÇÃO À D")] },
+      { key: "ex", title: "Exames Complementares", items: [it("LACTATO 3,8"), it("LEUCO 18.400"), it("RX: CONSOLIDAÇÃO À D")] },
       { key: "pt", title: "Plano Terapêutico", items: [it("CEFTRIAXONA + AZITROMICINA"), it("RL 30 ML/KG"), it("O2 POR CN 3 L/MIN")] },
       { key: "pp", title: "Programações / Pendências", items: [it("SOLICITADA VAGA DE UTI", true), it("HEMOCULTURAS COLHIDAS", true), it("GASOMETRIA DE CONTROLE")] },
     ],
@@ -253,7 +253,7 @@ const BEDS: Record<SectorTab, BedDemo> = {
     columns: [
       { key: "hd", title: "Hipóteses / Diagnósticos", items: [it("PNEUMONIA COMUNITÁRIA"), it("DM2 DESCOMPENSADO")] },
       { key: "ant", title: "Antecedentes / Comorbidades", items: [it("HAS"), it("DM2")] },
-      { key: "ex", title: "Exames", items: [it("PCR 48, EM QUEDA"), it("GLICEMIAS 140 A 180")] },
+      { key: "ex", title: "Exames Complementares", items: [it("PCR 48, EM QUEDA"), it("GLICEMIAS 140 A 180")] },
       { key: "pt", title: "Plano Terapêutico", items: [it("CEFTRIAXONA D6/7"), it("INSULINA BASAL-BOLUS")] },
       { key: "dieta", title: "Dieta", items: [it("ORAL PARA DIABETES")] },
       { key: "pp", title: "Programações / Pendências", items: [it("TRANSIÇÃO PARA VIA ORAL", true), it("ORIENTAÇÃO DE ALTA"), it("RECEITA E RELATÓRIO")] },

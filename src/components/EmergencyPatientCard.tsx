@@ -568,7 +568,7 @@ export function EmergencyPatientCard({
                       type="button"
                       onClick={() => setInfoOpen(true)}
                       className="h-5 w-5 inline-flex items-center justify-center rounded card-mini-action text-muted-foreground/70 transition-colors"
-                      title="Ver informações administrativas"
+                      title="Admissão inteligente e dados administrativos"
                     >
                       <Info className="h-3 w-3" />
                     </button>
@@ -726,7 +726,7 @@ export function EmergencyPatientCard({
                     <InlineEditableArray
                       items={patient.relevantExams || []}
                       onUpdate={(items) => update({ relevantExams: items })}
-                      label="Exames"
+                      label="Exames Complementares"
                       renderItemActions={(item, index) => (
                         <ItemStatusButton item={item} disabled={!canEdit} pendingLabel="Solicitado" doneLabel="Realizado"
                           onChange={(next) => update({ relevantExams: (patient.relevantExams || []).map((it, i) => (i === index ? next : it)) })} />
@@ -794,7 +794,7 @@ export function EmergencyPatientCard({
                           <PatientTimelineButton patientId={patient.id} patientName={patient.name} tracked={[
                             { label: "Pendências", items: patient.pendencies || [] },
                             { label: "Plano terapêutico", items: patient.utiDailyConducts || [], doneLabel: "Feito" },
-                            { label: "Exames", items: patient.relevantExams || [], pendingLabel: "Solicitado", doneLabel: "Realizado" },
+                            { label: "Exames complementares", items: patient.relevantExams || [], pendingLabel: "Solicitado", doneLabel: "Realizado" },
                           ]} />
                           {canEdit && (
                             <Button
@@ -887,7 +887,11 @@ export function EmergencyPatientCard({
         onOpenChange={setInfoOpen}
         patient={patient}
         canEdit={canEdit}
-        onApply={async (changes) => update(changes)}
+        onApply={async (changes) => update({
+          ...changes,
+          // Primeira identificação do paciente (inclusive pela admissão inteligente) marca a entrada
+          ...(!patient.admissionDate && changes.name?.trim() ? { admissionDate: new Date().toISOString() } : {}),
+        })}
       />
 
       <QuickTemplatesDialog

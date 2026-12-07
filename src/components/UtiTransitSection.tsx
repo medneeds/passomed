@@ -61,7 +61,7 @@ function TransitStatusBar({ patient, now }: { patient: TransitPatient; now: Date
 const COLUMNS: { label: string; key: keyof Patient }[] = [
   { label: "Hipóteses | Diagnósticos", key: "diagnoses" },
   { label: "Antecedentes | Comorbidades", key: "medicalHistory" },
-  { label: "Exames", key: "relevantExams" },
+  { label: "Exames Complementares", key: "relevantExams" },
   { label: "Plano Terapêutico", key: "utiDailyConducts" },
   { label: "Programações | Pendências", key: "pendencies" },
 ];

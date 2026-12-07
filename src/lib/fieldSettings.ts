@@ -50,7 +50,7 @@ const HEADER = "Cabeçalho do leito";
 const EMERGENCY_FIELDS: FieldOption[] = [
   { key: "diagnoses", label: "Hipóteses | Diagnósticos", locked: true, area: "coluna", group: COLUMNS },
   { key: "medicalHistory", label: "Antecedentes | Comorbidades", area: "coluna", group: COLUMNS },
-  { key: "relevantExams", label: "Exames", area: "coluna", group: COLUMNS },
+  { key: "relevantExams", label: "Exames Complementares", area: "coluna", group: COLUMNS },
   { key: "dailyConducts", label: "Plano Terapêutico", area: "coluna", group: COLUMNS },
   { key: "pendencies", label: "Programações | Pendências", area: "coluna", group: COLUMNS },
   { key: "stayTime", label: "Tempo de permanência na emergência", hint: "Contador desde a entrada (TPS)", area: "cabeçalho", group: HEADER },
@@ -63,7 +63,7 @@ const EMERGENCY_FIELDS: FieldOption[] = [
 const inpatientFields = (ward: boolean): FieldOption[] => [
   { key: "diagnoses", label: "Hipóteses | Diagnósticos", locked: true, area: "coluna", group: COLUMNS },
   { key: "medicalHistory", label: "Antecedentes | Comorbidades", area: "coluna", group: COLUMNS },
-  { key: "relevantExams", label: "Exames", area: "coluna", group: COLUMNS },
+  { key: "relevantExams", label: "Exames Complementares", area: "coluna", group: COLUMNS },
   { key: "dailyConducts", label: "Plano Terapêutico", area: "coluna", group: COLUMNS },
   { key: "pendencies", label: "Programações | Pendências", area: "coluna", group: COLUMNS },
   { key: "stayTime", label: ward ? "Dias de internação" : "Dias de internação na UTI", hint: "Contador DIH", area: "cabeçalho", group: HEADER },
