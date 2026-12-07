@@ -8,10 +8,10 @@ import { z } from "npm:zod@4";
 
 // IA: Claude (Anthropic), chamado direto pela API de mensagens. A chave fica só no servidor,
 // no segredo ANTHROPIC_API_KEY da função. O modelo pode ser trocado pelo segredo
-// ADMISSION_AI_MODEL (ex.: claude-opus-5-5) sem publicar código de novo.
+// ADMISSION_AI_MODEL (ex.: claude-sonnet-5-5, mais preciso e mais caro) sem publicar código de novo.
 const API_URL = "https://api.anthropic.com/v1/messages";
 const API_VERSION = Deno.env.get("ANTHROPIC_VERSION") || "2026-10-21";
-const MODEL = Deno.env.get("ADMISSION_AI_MODEL") || "claude-sonnet-5-5";
+const MODEL = Deno.env.get("ADMISSION_AI_MODEL") || "claude-haiku-5-5";
 
 const MAX_TEXT = 60_000;
 const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB em base64 por imagem
