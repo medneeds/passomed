@@ -123,13 +123,20 @@ export async function readAttachment(file: File): Promise<AdmissionAttachment> {
   throw new Error(`${name}: formato não aceito. Use print, foto, PDF ou texto.`);
 }
 
+const ADMISSION_FUNCTIONS = ["swift-handler", "extract-admission-data"] as const;
+/** Endereço inexistente: 404, ou falha de rede (o 404 do servidor vem sem liberação para o navegador). */
+const isMissingFunction = (error: unknown) =>
+  (error as any)?.context?.status === 404 || (error as Error)?.name === "FunctionsFetchError";
+
 /** Junta o texto colado e os anexos e pede à IA a sugestão de preenchimento. */
 export async function suggestAdmission(input: { text: string; attachments: AdmissionAttachment[] }): Promise<AdmissionSuggestion> {
   const blocks = [input.text.trim(), ...input.attachments.filter((a) => a.text).map((a) => `--- ${a.name} ---\n${a.text}`)].filter(Boolean);
   const images = input.attachments.flatMap((a) => a.images ?? []).slice(0, MAX_IMAGES);
-  const { data, error } = await supabase.functions.invoke("extract-admission-data", {
-    body: { text: blocks.join("\n\n").slice(0, MAX_TEXT) || null, images },
-  });
+  const body = { text: blocks.join("\n\n").slice(0, MAX_TEXT) || null, images };
+  // A função foi publicada no painel do Supabase com o endereço "swift-handler" (o nome exibido é
+  // extract-admission-data, mas o endereço é fixado na criação). Tenta os dois, nessa ordem.
+  let { data, error } = await supabase.functions.invoke(ADMISSION_FUNCTIONS[0], { body });
+  if (error && isMissingFunction(error)) ({ data, error } = await supabase.functions.invoke(ADMISSION_FUNCTIONS[1], { body }));
   if (error) {
     let message = "Não foi possível organizar a admissão. Tente novamente.";
     // Sem mensagem própria da função, mostra o motivo técnico para o suporte localizar a causa.
