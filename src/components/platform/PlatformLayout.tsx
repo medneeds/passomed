@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { HospitalUnit, useHospital } from "@/contexts/HospitalContext";
 import { MainLayout } from "@/components/MainLayout";
 import { remember } from "@/lib/institutionSlug";
+import { useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,12 +39,14 @@ export const usePlatformInstitution = () => useContext(ScopeContext);
 export function PlatformLayout({ children, institution }: { children: ReactNode; institution?: HospitalUnit | null }) {
   const { user, signOut } = useAuth();
   const username = (user?.email || "").split("@")[0].toUpperCase();
+  const { summary: leads } = useLeadsSummary({ notify: true });
+  const newLeads = leads?.new ?? 0;
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `${institution ? `${institution.name} · ` : ""}Gestão · PassoMed`;
+    document.title = `${newLeads ? `(${newLeads}) ` : ""}${institution ? `${institution.name} · ` : ""}Gestão · PassoMed`;
     return () => { document.title = previous; };
-  }, [institution]);
+  }, [institution, newLeads]);
 
   return (
     <div className="min-h-screen bg-background font-landing-sans text-foreground">
@@ -74,6 +77,11 @@ export function PlatformLayout({ children, institution }: { children: ReactNode;
               )}
             >
               {item.label}
+              {item.to === "/admin/leads" && newLeads > 0 && (
+                <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-[#d9b84a] px-1.5 text-[0.65rem] font-bold leading-5 text-[#0c2244]" aria-label={`${newLeads} cadastro(s) novo(s)`}>
+                  {newLeads}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

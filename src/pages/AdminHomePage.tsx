@@ -150,7 +150,7 @@ interface OverviewRow {
 function AdminHub() {
   const { hospitals } = useHospital();
   const { user, signOut } = useAuth();
-  const { summary } = useLeadsSummary();
+  const { summary } = useLeadsSummary({ notify: true });
   const [rows, setRows] = useState<OverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);

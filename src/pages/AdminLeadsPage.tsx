@@ -5,11 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronDown, Inbox, Loader2, Mail, MessageCircle, RefreshCw } from "lucide-react";
+import { Bell, BellRing, ChevronDown, Inbox, Loader2, Mail, MessageCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/untyped";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLeadsSummary } from "@/hooks/useLeadsSummary";
+import { browserAlertsState, enableBrowserAlerts, useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { LEAD_STATUSES, LeadStatus, cycleLabel, formatPhone, sectorLabel, statusLabel, whatsappLink } from "@/lib/leads";
 import { PRICE_PER_BED_CENTS, formatBRL } from "@/lib/billing";
 
@@ -53,6 +53,7 @@ export default function AdminLeadsPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState(browserAlertsState);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -103,9 +104,28 @@ export default function AdminLeadsPage() {
               <p className="text-sm text-muted-foreground">Instituições que pediram demonstração pelo site.</p>
             </div>
           </div>
-          <Button variant="outline" onClick={() => { load(); refreshSummary(); }} disabled={loading}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Atualizar
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {alerts === "granted" ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-xs text-muted-foreground">
+                <BellRing className="h-3.5 w-3.5 text-primary" /> Avisos ativos neste navegador
+              </span>
+            ) : alerts !== "unsupported" && (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const state = await enableBrowserAlerts();
+                  setAlerts(state);
+                  if (state === "denied") toast.error("O navegador bloqueou os avisos. Libere nas permissões do site.");
+                  if (state === "granted") toast.success("Avisos ativados: você será avisado com a gestão aberta, mesmo em outra aba.");
+                }}
+              >
+                <Bell className="mr-2 h-4 w-4" /> Ativar avisos
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => { load(); refreshSummary(); }} disabled={loading}>
+              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Atualizar
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
