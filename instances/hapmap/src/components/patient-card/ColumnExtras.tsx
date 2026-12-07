@@ -169,7 +169,7 @@ export function ComorbidityTemplates({ items, onChange }: { items: string[]; onC
 const FIELD_LABELS: Record<string, string> = {
   name: "Nome", age: "Idade", birth_date: "Nascimento", bed_number: "Leito", sector: "Setor", department: "Setor",
   is_vacant: "Ocupação do leito", diagnoses: "Hipóteses | diagnósticos", medical_history: "Antecedentes",
-  relevant_exams: "Exames", uti_daily_conducts: "Plano terapêutico", pendencies: "Programações | pendências",
+  relevant_exams: "Exames complementares", uti_daily_conducts: "Plano terapêutico", pendencies: "Programações | pendências",
   admission_history: "História admissional", admission_date: "Data de admissão", highlighted_pendencies: "Destaques",
   medical_record: "Prontuário", attendance_number: "Atendimento",
 };

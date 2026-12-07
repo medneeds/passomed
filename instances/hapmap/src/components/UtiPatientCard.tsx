@@ -548,7 +548,7 @@ export function UtiPatientCard({
                     type="button"
                     onClick={() => setInfoOpen(true)}
                     className="shrink-0 -ml-1 h-5 w-5 inline-flex items-center justify-center rounded card-mini-action text-muted-foreground/70 transition-colors print:hidden"
-                    title="Ver informações administrativas"
+                    title="Admissão inteligente e dados administrativos"
                   >
                     <Info className="h-3 w-3" />
                   </button>
@@ -722,7 +722,7 @@ export function UtiPatientCard({
                     <InlineEditableArray
                       items={exames}
                       onUpdate={(items) => handleUpdateField("relevantExams", items)}
-                      label="Exames"
+                      label="Exames Complementares"
                       headerActions={<QuickTemplates title="Exames frequentes" groups={QUICK_EXAMS} items={exames} onChange={(items) => handleUpdateField("relevantExams", items)} />}
                       renderItemActions={(item, index) => (
                         <ItemStatusButton item={item} pendingLabel="Solicitado" doneLabel="Realizado"
