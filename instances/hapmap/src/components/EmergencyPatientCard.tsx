@@ -567,36 +567,40 @@ export function EmergencyPatientCard({
                     </div>
                   </div>
                   </div>
-                  <div className="shrink-0 flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground">
-                    <span className="font-semibold opacity-70">DN:</span>
-                    <InlineEditableField
-                      value={patient.birthDate || ""}
-                      onUpdate={(v) => update({ birthDate: v })}
-                      placeholder="DD/MM/AAAA"
-                      className="w-[78px] text-center"
-                      colorVariant={sector}
-                    />
-                    <CopyMini text={patient.birthDate || ""} label="Data de nascimento" onCopy={copyText} />
+                  {/* DN, idade, PRONT. e ATEND. andam juntos: ou cabem na linha do nome, ou descem inteiros
+                      para uma segunda linha (nunca metade em cada), para o cabeçalho não quebrar torto. */}
+                  <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 md:gap-x-3">
+  <div className="shrink-0 flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground">
+                      <span className="font-semibold opacity-70">DN:</span>
+                      <InlineEditableField
+                        value={patient.birthDate || ""}
+                        onUpdate={(v) => update({ birthDate: v })}
+                        placeholder="DD/MM/AAAA"
+                        className="w-[78px] text-center"
+                        colorVariant={sector}
+                      />
+                      <CopyMini text={patient.birthDate || ""} label="Data de nascimento" onCopy={copyText} />
+                    </div>
+                    <div className="shrink-0 flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground">
+                      {patient.birthDate ? (
+                        <span className="font-semibold tabular-nums">{getPatientAgeDisplay(patient)}</span>
+                      ) : (
+                        <>
+                          <InlineEditableField
+                            value={String(patient.age || "").replace(/\s*anos?\s*$/i, "")}
+                            onUpdate={(v) => update({ age: v })}
+                            placeholder="IDADE"
+                            className="w-10 text-center"
+                            colorVariant={sector}
+                          />
+                          {/^\d+$/.test(String(patient.age || "").replace(/\s*anos?\s*$/i, "").trim()) && <span>anos</span>}
+                        </>
+                      )}
+                      <CopyMini text={getPatientAgeDisplay(patient)} label="Idade" onCopy={copyText} />
+                    </div>
+                    {/* PRONT. / ATEND. — logo após a idade, clique para copiar */}
+                    <AdminIdentifiers patient={patient} onCopy={copyText} />
                   </div>
-                  <div className="shrink-0 flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground">
-                    {patient.birthDate ? (
-                      <span className="font-semibold tabular-nums">{getPatientAgeDisplay(patient)}</span>
-                    ) : (
-                      <>
-                        <InlineEditableField
-                          value={String(patient.age || "").replace(/\s*anos?\s*$/i, "")}
-                          onUpdate={(v) => update({ age: v })}
-                          placeholder="IDADE"
-                          className="w-10 text-center"
-                          colorVariant={sector}
-                        />
-                        {/^\d+$/.test(String(patient.age || "").replace(/\s*anos?\s*$/i, "").trim()) && <span>anos</span>}
-                      </>
-                    )}
-                    <CopyMini text={getPatientAgeDisplay(patient)} label="Idade" onCopy={copyText} />
-                  </div>
-                  {/* PRONT. / ATEND. — logo após a idade, clique para copiar */}
-                  <AdminIdentifiers patient={patient} onCopy={copyText} />
                 </div>
                 {/* Ações (celular): no canto da linha do paciente */}
                 <div className="md:hidden ml-auto flex items-center gap-0.5 shrink-0 print:hidden">
