@@ -3,7 +3,7 @@ import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Patient } from "@/types/patient";
+import { MedicalResponsibility, Patient, PatientCategory } from "@/types/patient";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -34,7 +34,8 @@ import { isPalliativePatient } from "@/utils/palliative";
 import { BedRequestField, PsmStatusMenu } from "@/components/patient-card/PsmStatusMenu";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { HemoRequestDialog } from "./HemoRequestDialog";
-import { MedicalResponsibilityDialog } from "./MedicalResponsibilityDialog";
+import { ResponsibilityPopover } from "./patient-card/ResponsibilityPopover";
+import { responsibilityLabels } from "@/utils/medicalResponsibility";
 import { PatientReallocationSheet } from "./PatientReallocationSheet";
 import { DietReleaseDialog } from "./DietReleaseDialog";
 import { RequestBedAllocationDialog } from "./RequestBedAllocationDialog";
@@ -143,15 +144,6 @@ const SECTION_GLASS: Record<Sector, string> = {
 /** Fields whose changes are written to the conduct history (same set as before). */
 const TRACKED_LIST_FIELDS = ["diagnoses", "medicalHistory", "relevantExams", "pendencies", "schedule"] as const;
 
-const RESPONSIBILITY_LABEL: Record<string, string> = {
-  porta: "PRT",
-  lider: "LDR",
-  conjunto: "CONJUNTO",
-  obstetra: "OBS",
-  cirurgiao_geral: "CIR",
-  traumatologista: "ORTOP",
-};
-
 const updateClinicalGlassPointer = (event: React.PointerEvent<HTMLDivElement>) => {
   if (event.pointerType === "touch") return;
   const bounds = event.currentTarget.getBoundingClientRect();
@@ -176,14 +168,17 @@ const toLocalInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
 const formatAdmission = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 /** Bed square + doctor-responsible pill sharing the same width (pill without icon). */
-function BedResponsibilityChip({ patient, onOpenResponsibility }: { patient: Patient; onOpenResponsibility: () => void }) {
+function BedResponsibilityChip({ patient, canEdit, onSave }: {
+  patient: Patient;
+  canEdit: boolean;
+  onSave: (value: MedicalResponsibility, suggested: PatientCategory) => void;
+}) {
   const tone = CARD_TONE[patient.sector] || CARD_TONE.blue;
   const color = SECTOR_HEX[patient.sector] || SECTOR_HEX.blue;
+  const glassTone = ({ red: "var(--critical)", yellow: "var(--warning)", blue: "var(--stable)" } as Record<string, string>)[patient.sector] || "var(--primary)";
   const resp = patient.medicalResponsibility;
   const office = resp?.officeNumber ? `C${resp.officeNumber}` : "";
-  const labels = resp?.type === "conjunto" && resp.conjuntoWith?.length
-    ? resp.conjuntoWith.map((t) => RESPONSIBILITY_LABEL[t] || t.toUpperCase())
-    : resp?.type ? [RESPONSIBILITY_LABEL[resp.type] || resp.type.toUpperCase()] : [];
+  const labels = responsibilityLabels(resp);
 
   return (
     <div className="flex items-stretch gap-1 shrink-0">
@@ -194,27 +189,30 @@ function BedResponsibilityChip({ patient, onOpenResponsibility }: { patient: Pat
       >
         <span className="text-xs font-bold tabular-nums leading-none inline-block min-w-8">{patient.bedNumber}</span>
       </div>
-      {labels.length === 0 ? (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onOpenResponsibility(); }}
-          className="min-w-[22px] inline-flex items-center justify-center rounded border border-dashed border-muted-foreground/25 px-1 py-0.5 text-[9px] font-medium leading-none text-muted-foreground/60 hover:border-muted-foreground/50 hover:text-muted-foreground transition-colors print:hidden"
-          title="Definir responsabilidade médica"
-        >
-          +
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onOpenResponsibility(); }}
-          className="inline-flex flex-col items-center justify-center rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide leading-none transition-colors print:hidden"
-          style={{ color, borderColor: `${color}40` }}
-          title={`Responsabilidade: ${labels.join(" + ")}${office ? ` • ${office}` : ""} — clique para alterar`}
-        >
-          <span className="leading-none">{labels.join(" + ")}</span>
-          {office && <span className="opacity-60 text-[8px] leading-none mt-0.5">{office}</span>}
-        </button>
-      )}
+      <ResponsibilityPopover value={resp} tone={glassTone} disabled={!canEdit} onSave={onSave}>
+        {labels.length === 0 ? (
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="min-w-[22px] inline-flex items-center justify-center rounded border border-dashed border-muted-foreground/25 px-1 py-0.5 text-[9px] font-medium leading-none text-muted-foreground/60 hover:border-muted-foreground/50 hover:text-muted-foreground transition-colors print:hidden"
+            title="Definir responsabilidade médica"
+            aria-label="Definir responsabilidade médica"
+          >
+            +
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex flex-col items-center justify-center rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide leading-none transition-colors print:hidden"
+            style={{ color, borderColor: `${color}40` }}
+            title={`Responsabilidade: ${labels.join(" + ")}${office ? ` • ${office}` : ""} — clique para alterar`}
+          >
+            <span className="leading-none">{labels.join(" + ")}</span>
+            {office && <span className="opacity-60 text-[8px] leading-none mt-0.5">{office}</span>}
+          </button>
+        )}
+      </ResponsibilityPopover>
     </div>
   );
 }
@@ -264,7 +262,6 @@ export function EmergencyPatientCard({
   const [hemoOpen, setHemoOpen] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
   const [movementSheetOpen, setMovementSheetOpen] = useState(false);
-  const [responsibilityOpen, setResponsibilityOpen] = useState(false);
   const [reallocationOpen, setReallocationOpen] = useState(false);
   const [dietOpen, setDietOpen] = useState(false);
   const [bedRequestOpen, setBedRequestOpen] = useState(false);
@@ -531,7 +528,15 @@ export function EmergencyPatientCard({
                   {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </Button>
 
-                {show("responsibility") && <BedResponsibilityChip patient={patient} onOpenResponsibility={() => canEdit && setResponsibilityOpen(true)} />}
+                {show("responsibility") && <BedResponsibilityChip
+                  patient={patient}
+                  canEdit={canEdit}
+                  onSave={(responsibility, suggested) => {
+                    const changes: Partial<Patient> = { medicalResponsibility: responsibility };
+                    if (suggested && !patient.patientCategory) changes.patientCategory = suggested;
+                    update(changes);
+                  }}
+                />}
 
                 {/* Nome + DN + idade */}
                 <div className="flex-1 max-md:basis-full max-md:order-1 flex items-center gap-x-2 gap-y-0.5 md:gap-3 min-w-0 flex-wrap">
@@ -966,18 +971,6 @@ export function EmergencyPatientCard({
           onTransferred={onRefetch}
         />
       )}
-
-      <MedicalResponsibilityDialog
-        open={responsibilityOpen}
-        onOpenChange={setResponsibilityOpen}
-        currentResponsibility={patient.medicalResponsibility}
-        onSave={(responsibility, suggestedCategory) => {
-          const changes: Partial<Patient> = { medicalResponsibility: responsibility };
-          if (suggestedCategory && !patient.patientCategory) changes.patientCategory = suggestedCategory;
-          update(changes);
-        }}
-        sectorColor={SECTOR_HEX[sector]}
-      />
 
       {onTransfer && canEdit && (
         <PatientReallocationSheet open={reallocationOpen} onOpenChange={setReallocationOpen} patient={patient} sectorLabels={SECTOR_LABELS} onTransfer={onTransfer} onRefetch={onRefetch} />
