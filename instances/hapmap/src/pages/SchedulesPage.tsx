@@ -1,75 +1,482 @@
-import { useEffect } from "react";
-import { CalendarClock, CalendarDays, LockKeyhole, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { AlertTriangle, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
-import { canAccessSchedules } from "@/lib/schedulesAccess";
+import { canAccessSchedules, scheduleUsername } from "@/lib/schedulesAccess";
+import { useToast } from "@/hooks/use-toast";
+import { whitelabel } from "@/config/whitelabel";
+import { cn } from "@/lib/utils";
+import { GlassAction, GlassField, GlassPanel, GlassSegmented } from "@/components/app/GlassToolbar";
+import { GlassSidePanel } from "@/components/app/GlassSidePanel";
+import { addMonths, holidayName, weeksOfCalendar, type Shift, type Slot } from "@/escalas/engine";
+import {
+  acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
+  setSlot, shortName, swapSlots, uid, warningText, weekNumber, type MonthSchedule, type SectorConfig, type WeekNo,
+} from "@/escalas/model";
+import { useEscalas } from "@/escalas/useEscalas";
+import { exportSchedulePdf } from "@/escalas/pdf";
 
-const PROFILES = [
-  { icon: ShieldCheck, title: "Gestor da escala", text: "Monta e publica a escala do setor, aprova trocas e define quem enxerga o quê." },
-  { icon: UserCheck, title: "Profissional escalado", text: "Consulta os próprios plantões, confirma presença e pede troca." },
-  { icon: Users, title: "Equipe do setor", text: "Vê quem está de plantão hoje e nos próximos dias." },
-];
+type Tab = "mes" | "padrao" | "equipe" | "ausencias" | "regras";
+type Drag = { kind: "member"; id: string } | { kind: "slot"; id: string } | { kind: "cell"; week: WeekNo; key: string };
+const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
+const INPUT = "h-10 w-full rounded-xl border border-border/60 bg-background/70 px-3 text-sm outline-none transition-colors focus:border-primary/55 focus:ring-2 focus:ring-primary/15";
+const monthLabel = (m: string) => { const [y, mo] = m.split("-").map(Number); const t = new Date(y, mo - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const br = (d: string) => d.split("-").reverse().join("/");
+const setDrag = (e: DragEvent, d: Drag) => { e.dataTransfer.setData("text/plain", JSON.stringify(d)); e.dataTransfer.effectAllowed = "move"; };
+const getDrag = (e: DragEvent): Drag | null => { try { return JSON.parse(e.dataTransfer.getData("text/plain")); } catch { return null; } };
 
-/** Ambiente de Escalas: entrada do recurso, com cadeado. O conteúdo ainda será construído. */
+/** Uma célula da grade (mês ou padrão): mostra o médico e aceita arrastar e soltar. */
+function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, drag, muted }: {
+  name: string; tone: "fixo" | "manual" | "vazio" | "fora"; title?: string; badge?: string; warn?: boolean; selected?: boolean; muted?: string;
+  onClick?: () => void; onDropItem?: (d: Drag) => void; drag?: Drag;
+}) {
+  const [over, setOver] = useState(false);
+  if (tone === "fora") return <div className="h-8 rounded-lg bg-muted/30" />;
+  return (
+    <button
+      type="button"
+      title={title}
+      draggable={!!drag && !!name}
+      onDragStart={drag ? (e) => setDrag(e, drag) : undefined}
+      onDragOver={onDropItem ? (e) => { e.preventDefault(); setOver(true); } : undefined}
+      onDragLeave={() => setOver(false)}
+      onDrop={onDropItem ? (e) => { e.preventDefault(); setOver(false); const d = getDrag(e); if (d) onDropItem(d); } : undefined}
+      onClick={onClick}
+      className={cn(
+        "relative flex h-8 w-full items-center justify-center overflow-hidden rounded-lg border px-1.5 text-[11px] font-semibold leading-none transition-all duration-150",
+        tone === "fixo" && "border-primary/15 bg-primary/[0.07] text-foreground hover:border-primary/40",
+        tone === "manual" && "border-amber-500/30 bg-amber-500/10 text-foreground hover:border-amber-500/60",
+        tone === "vazio" && "border-dashed border-border/70 bg-transparent font-normal italic text-muted-foreground/70 hover:border-primary/40",
+        over && "scale-[1.04] border-primary bg-primary/15 shadow-md",
+        selected && "ring-2 ring-primary",
+      )}
+    >
+      <span className="truncate">{name || muted || "—"}</span>
+      {badge && <span className="absolute left-1 top-0.5 text-[8px] font-bold text-primary">{badge}</span>}
+      {warn && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-destructive" />}
+    </button>
+  );
+}
+
+/** Bloco de uma semana no formato da planilha: turnos nas linhas, dias nas colunas. */
+function WeekBlock({ title, subtitle, shifts, headers, renderCell }: {
+  title: string; subtitle?: string; shifts: Shift[]; headers: { label: string; sub?: string; dim?: boolean; accent?: boolean }[];
+  renderCell: (shift: Shift, positionKey: string, column: number) => ReactNode;
+}) {
+  return (
+    <GlassPanel className="p-3">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <p className="text-sm font-bold tracking-tight">{title}</p>
+        {subtitle && <p className="text-[11px] text-muted-foreground">{subtitle}</p>}
+      </div>
+      <div className="notes-scroll overflow-x-auto">
+        <div className="grid min-w-[720px] grid-cols-[78px_26px_repeat(7,minmax(0,1fr))] gap-1">
+          <span /><span />
+          {headers.map((h, i) => (
+            <div key={i} className={cn("pb-0.5 text-center text-[10px] font-semibold uppercase tracking-wide", h.dim ? "text-muted-foreground/40" : h.accent ? "text-primary" : "text-muted-foreground")}>
+              {h.label}{h.sub && <span className="ml-1 text-[12px] font-bold tabular-nums text-foreground">{h.sub}</span>}
+            </div>
+          ))}
+          {shifts.map((sh) => sh.positions.map((pos, pi) => (
+            <div key={sh.id + pos.key} className={cn("contents", pi === 0 && "[&>*]:mt-1.5")}>
+              <div className="flex items-center text-[10px] font-semibold tabular-nums text-muted-foreground">{pi === 0 ? `${sh.startTime}–${sh.endTime}` : ""}</div>
+              <div className="flex items-center justify-center text-[10px] font-bold text-muted-foreground">{pos.name}</div>
+              {headers.map((_, col) => <div key={col}>{renderCell(sh, pos.key, col)}</div>)}
+            </div>
+          )))}
+        </div>
+      </div>
+    </GlassPanel>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block"><span className={cn(LABEL, "mb-1 block")}>{label}</span>{children}</label>;
+}
+
 export default function SchedulesPage() {
   const { user } = useAuth();
+  const { currentHospital } = useHospital();
   const { currentDepartment } = useDepartment();
+  const { toast } = useToast();
   const released = canAccessSchedules(user);
+  const by = scheduleUsername(user) || "gestor";
+  const [month, setMonth] = useState(thisMonth);
+  const [tab, setTab] = useState<Tab>("mes");
+  const { config, schedule, previous, loading, shared, setConfig, setSchedule } = useEscalas(released ? currentHospital?.id : undefined, currentDepartment, month);
 
-  useEffect(() => {
-    const previous = document.title;
-    document.title = "Escalas | HAPMAP";
-    return () => { document.title = previous; };
-  }, []);
+  const [editing, setEditing] = useState<{ slot: Slot; profileId: string | null; swapWith?: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const [genOpen, setGenOpen] = useState(false);
+  const [pubOpen, setPubOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [abs, setAbs] = useState({ profileId: "", kind: "férias", from: "", to: "" });
+
+  useEffect(() => { const previousTitle = document.title; document.title = "Escalas | HAPMAP"; return () => { document.title = previousTitle; }; }, []);
+
+  const shifts = useMemo(() => activeShifts(config), [config]);
+  const members = useMemo(() => config.team.filter((m) => m.active !== false), [config]);
+  const warnings = useMemo(() => activeWarnings(schedule, config), [schedule, config]);
+  const flagged = useMemo(() => new Set(warnings.flatMap((w) => w.slotIds)), [warnings]);
+  const weeks = useMemo(() => weeksOfCalendar(month), [month]);
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of schedule?.slots ?? []) if (s.profileId) map.set(s.profileId, (map.get(s.profileId) ?? 0) + 1);
+    return map;
+  }, [schedule]);
+
+  const run = (fn: () => void) => { try { fn(); } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível concluir.", variant: "destructive" }); } };
 
   if (!released) {
     return (
       <div className="app-glass-scope container mx-auto grid min-h-[60vh] max-w-md place-items-center px-4 py-10 text-center">
         <div>
           <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><LockKeyhole className="h-6 w-6" /></span>
-          <h1 className="text-xl font-bold tracking-tight">Escalas</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Este ambiente é um recurso adicional, com acesso por senha. A liberação é feita pelo gestor da escala e ainda não está disponível para o seu usuário.
-          </p>
+          <h1 className="text-xl font-bold tracking-tight">Escalas (MedNeeds)</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Recurso adicional, com acesso restrito. Ainda não está liberado para o seu usuário.</p>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="app-glass-scope container mx-auto max-w-5xl px-3 py-4 md:px-4 md:py-6">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Escalas</p>
-          <h1 className="text-xl font-bold tracking-tight md:text-2xl">{getDepartmentLabel(currentDepartment)}</h1>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
-          <LockKeyhole className="h-3.5 w-3.5 text-primary" /> Acesso liberado para o seu usuário
-        </span>
-      </header>
+  // ----- escala do mês -----
+  const slotAt = (date: string, shiftId: string, positionKey: string) => schedule?.slots.find((s) => s.date === date && s.shiftId === shiftId && s.positionKey === positionKey);
+  const apply = (slot: Slot, profileId: string | null, why = "") => run(() => { if (schedule) setSchedule(setSlot(schedule, config, slot.id, profileId, why, by)); });
+  const dropOnSlot = (slot: Slot, d: Drag) => {
+    if (!schedule) return;
+    if (d.kind === "member") {
+      // Publicada: a troca pede motivo, então abre o painel já com o médico escolhido.
+      if (schedule.version > 0) { setReason(""); setEditing({ slot, profileId: d.id }); } else apply(slot, d.id);
+    } else if (d.kind === "slot" && d.id !== slot.id) {
+      if (schedule.version > 0) { setReason(""); setEditing({ slot, profileId: schedule.slots.find((s) => s.id === d.id)?.profileId ?? null, swapWith: d.id }); }
+      else run(() => setSchedule(swapSlots(schedule, config, d.id, slot.id, "", by)));
+    }
+  };
+  const saveEditing = () => run(() => {
+    if (!schedule || !editing) return;
+    setSchedule(editing.swapWith ? swapSlots(schedule, config, editing.swapWith, editing.slot.id, reason, by) : setSlot(schedule, config, editing.slot.id, editing.profileId, reason, by));
+    setEditing(null);
+  });
 
-      <section className="app-glass-surface overflow-hidden rounded-2xl border border-dashed border-border px-5 py-10 text-center">
-        <CalendarClock className="mx-auto mb-3 h-9 w-9 text-primary/70" />
-        <h2 className="text-base font-semibold">Ambiente em construção</h2>
-        <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
-          A entrada do ambiente já está no menu, com cadeado. A escala do setor, as permissões e a senha de acesso entram aqui nas próximas etapas.
-        </p>
-      </section>
+  // ----- padrão de duas semanas -----
+  const setTemplate = (week: WeekNo, key: string, profileId: string | null) => {
+    const next = { ...config.template[week] };
+    if (profileId) next[key] = profileId; else delete next[key];
+    setConfig({ ...config, template: { ...config.template, [week]: next } });
+  };
+  const dropOnTemplate = (week: WeekNo, key: string, d: Drag) => {
+    if (d.kind === "member") setTemplate(week, key, d.id);
+    if (d.kind === "cell") {
+      const a = config.template[d.week][d.key] ?? null, b = config.template[week][key] ?? null;
+      const t = { "1": { ...config.template["1"] }, "2": { ...config.template["2"] } };
+      if (a) t[week][key] = a; else delete t[week][key];
+      if (b) t[d.week][d.key] = b; else delete t[d.week][d.key];
+      setConfig({ ...config, template: t });
+    }
+  };
+  const copyWeek = () => setConfig({ ...config, template: { ...config.template, "2": { ...config.template["1"] } } });
 
-      <section className="mt-6">
-        <h2 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          <CalendarDays className="h-3.5 w-3.5" /> Perfis de acesso previstos
-        </h2>
-        <ul className="grid gap-3 md:grid-cols-3">
-          {PROFILES.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="rounded-xl border border-border/60 bg-card p-4 transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg">
-              <Icon className="mb-2 h-5 w-5 text-primary" />
-              <p className="text-sm font-semibold">{title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{text}</p>
+  const preview = genOpen ? previewMonth(config, month, schedule, previous, false) : null;
+  const filled = schedule?.slots.filter((s) => s.profileId).length ?? 0;
+  const total = schedule?.slots.length ?? 0;
+  const pending = schedule?.version ? members.map((m) => ({ m, p: schedule.slots.filter((s) => s.publishedProfileId === m.id && s.ackStatus === "pending").length, a: schedule.slots.filter((s) => s.publishedProfileId === m.id && s.ackStatus === "acknowledged").length })).filter((r) => r.p + r.a > 0) : [];
+  const status = !schedule ? "Sem escala" : schedule.version ? `Publicada v${schedule.version}${schedule.hasUnpublishedChanges ? " · alterações não publicadas" : ""}` : "Rascunho";
+
+  const teamRail = (
+    <GlassPanel className="p-3">
+      <p className={LABEL}>Equipe · arraste para a grade</p>
+      {members.length === 0 ? (
+        <p className="mt-2 text-xs text-muted-foreground">Cadastre os médicos na aba Equipe.</p>
+      ) : (
+        <ul className="mt-2 flex flex-wrap gap-1.5 lg:flex-col lg:flex-nowrap">
+          {members.map((m) => (
+            <li key={m.id} draggable onDragStart={(e) => setDrag(e, { kind: "member", id: m.id })}
+              className="flex cursor-grab items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 text-xs font-semibold transition-all hover:-translate-y-px hover:border-primary/45 hover:shadow-sm active:cursor-grabbing">
+              <UserRound className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+              <span className="min-w-0 flex-1 truncate">{m.name}</span>
+              {tab === "mes" && <span className="tabular-nums text-[10px] font-normal text-muted-foreground">{counts.get(m.id) ?? 0}</span>}
             </li>
           ))}
         </ul>
-      </section>
+      )}
+    </GlassPanel>
+  );
+
+  return (
+    <div className="app-glass-scope mx-auto max-w-[1500px] px-3 py-4 md:px-5 md:py-6">
+      <header className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="mr-auto min-w-0">
+          <p className={LABEL}>Escalas (MedNeeds)</p>
+          <h1 className="truncate text-xl font-bold tracking-tight md:text-2xl">{getDepartmentLabel(currentDepartment)}</h1>
+        </div>
+        <div className="app-glass-surface flex h-10 items-center overflow-hidden rounded-xl border border-border/60">
+          <button type="button" aria-label="Mês anterior" onClick={() => setMonth(addMonths(month, -1))} className="grid h-10 w-9 place-items-center text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" /></button>
+          <span className="min-w-[9.5rem] text-center text-sm font-semibold">{monthLabel(month)}</span>
+          <button type="button" aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))} className="grid h-10 w-9 place-items-center text-muted-foreground hover:text-foreground"><ChevronRight className="h-4 w-4" /></button>
+        </div>
+        <span className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", schedule?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{status}</span>
+        <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>
+        <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), monthLabel: monthLabel(month) })}>PDF</GlassAction>
+        <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>
+      </header>
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
+        {!shared && !loading && <p className="text-[11px] text-muted-foreground">Salvo só neste navegador, por enquanto.</p>}
+      </div>
+
+      {loading ? (
+        <GlassPanel className="p-10 text-center text-sm text-muted-foreground">Carregando…</GlassPanel>
+      ) : tab === "mes" ? (
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[[total, "posições no mês"], [total ? `${Math.round((filled / total) * 100)}%` : "—", "cobertura"], [total - filled, "furos"], [warnings.length, "avisos"]].map(([v, l]) => (
+              <GlassPanel key={String(l)} className="px-4 py-3"><p className="text-2xl font-bold tabular-nums tracking-tight">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
+            ))}
+          </div>
+          {!total ? (
+            <GlassPanel className="px-6 py-12 text-center">
+              <CalendarClock className="mx-auto mb-3 h-9 w-9 text-primary/70" />
+              <p className="text-base font-semibold">Nenhuma escala em {monthLabel(month).toLowerCase()}</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Monte o Padrão uma vez e gere o mês: a grade já nasce preenchida, e você só ajusta as exceções.</p>
+              <GlassAction primary icon={CalendarPlus} className="mx-auto mt-4" onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>
+            </GlassPanel>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
+              <div className="space-y-3">
+                {weeks.map((week) => {
+                  const ref = week.find(Boolean)!;
+                  return (
+                    <WeekBlock key={ref} title={`Semana ${weekNumber(config, ref)}`} subtitle={`${br(week.find(Boolean)!).slice(0, 5)} a ${br([...week].reverse().find(Boolean)!).slice(0, 5)}`} shifts={shifts}
+                      headers={week.map((d, i) => ({ label: DAYS[i], sub: d ? d.slice(8) : undefined, dim: !d, accent: !!d && (i === 0 || i === 6 || !!holidayName(d)) }))}
+                      renderCell={(sh, pk, col) => {
+                        const date = week[col]; const slot = date ? slotAt(date, sh.id, pk) : undefined;
+                        if (!date || !slot) return <Cell name="" tone="fora" />;
+                        return (
+                          <Cell
+                            name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : "vazio"}
+                            muted={slot.emptyReason === "ausencia" ? "ausência" : "furo"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
+                            warn={flagged.has(slot.id)} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
+                            drag={{ kind: "slot", id: slot.id }} onDropItem={(d) => dropOnSlot(slot, d)} onClick={() => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
+                          />
+                        );
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <aside className="space-y-3 self-start lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto notes-scroll">
+                {teamRail}
+                <GlassPanel className="p-3">
+                  <p className={LABEL}>Avisos · não bloqueiam</p>
+                  {warnings.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">Nenhum aviso.</p> : (
+                    <ul className="mt-2 space-y-2">
+                      {warnings.slice(0, 30).map((w, i) => (
+                        <li key={i} className="text-xs leading-snug">
+                          <p><AlertTriangle className="mr-1 inline h-3 w-3 text-destructive" /><strong>{memberName(config, w.profileId)}</strong>: {warningText(w)}{w.slotIds[0] ? ` · dia ${w.slotIds[0].slice(8, 10)}` : ""}</p>
+                          <button type="button" className="text-[11px] text-primary hover:underline" onClick={() => { const why = window.prompt("Justificativa para manter este aviso:"); if (why !== null) run(() => setSchedule(keepWarning(schedule!, w, why, by))); }}>Manter com justificativa</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </GlassPanel>
+                {schedule!.version > 0 && (
+                  <GlassPanel className="p-3">
+                    <p className={LABEL}>Ciência · prazo {new Date(schedule!.ackDeadline!).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {pending.map(({ m, p }) => (
+                        <li key={m.id} className="flex items-center gap-2 text-xs">
+                          <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                          {p ? <button type="button" onClick={() => run(() => setSchedule(acknowledge(schedule!, m.id, by)))} className="rounded-md border border-border/60 px-1.5 py-0.5 text-[10px] font-semibold hover:border-primary/50">{p} pend. · registrar</button> : <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><Check className="h-3 w-3" />ciente</span>}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className={cn(LABEL, "mt-3")}>Versões</p>
+                    <ul className="mt-1 space-y-1 text-[11px] text-muted-foreground">
+                      {schedule!.versions.map((v) => <li key={v.version}><strong className="text-foreground">v{v.version}</strong> · {new Date(v.at).toLocaleDateString("pt-BR")} · {v.changed} alterados{v.reason ? ` · ${v.reason}` : ""}</li>)}
+                    </ul>
+                  </GlassPanel>
+                )}
+              </aside>
+            </div>
+          )}
+        </>
+      ) : tab === "padrao" ? (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">O padrão vale para todo mês gerado e alterna Semana 1, Semana 2, sem reiniciar na virada do mês. Arraste os médicos para as posições; o que for exceção do mês você ajusta na grade.</p>
+            {(["1", "2"] as WeekNo[]).map((week) => (
+              <div key={week}>
+                <WeekBlock title={`Semana ${week}`} shifts={shifts} headers={DAYS.map((d) => ({ label: d }))}
+                  subtitle={week === "2" ? undefined : "semana sim"}
+                  renderCell={(sh, pk, col) => {
+                    const key = cellKey(sh.id, pk, col); const id = config.template[week][key] ?? null;
+                    if (!sh.weekdays.includes(col as 0)) return <Cell name="" tone="fora" />;
+                    return <Cell name={shortName(config, id)} tone={id ? "fixo" : "vazio"} muted="livre" title={id ? `${memberName(config, id)} · clique para tirar` : "Arraste um médico"}
+                      drag={{ kind: "cell", week, key }} onDropItem={(d) => dropOnTemplate(week, key, d)} onClick={() => id && setTemplate(week, key, null)} />;
+                  }}
+                />
+                {week === "1" && <div className="mt-2 flex justify-end"><GlassAction className="h-8 px-3 text-xs" onClick={copyWeek}>Copiar Semana 1 para a Semana 2</GlassAction></div>}
+              </div>
+            ))}
+          </div>
+          <aside className="self-start lg:sticky lg:top-20">{teamRail}</aside>
+        </div>
+      ) : tab === "equipe" ? (
+        <div className="mx-auto max-w-xl space-y-3">
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const names = newName.split(/[\n;]+/).map((n) => n.trim().toUpperCase()).filter(Boolean); if (!names.length) return; setConfig({ ...config, team: [...config.team, ...names.map((name) => ({ id: uid(), name }))] }); setNewName(""); }}>
+            <GlassField wrapperClassName="flex-1" placeholder="Nome do médico (vários: separe com ponto e vírgula)" aria-label="Nome do médico" className="uppercase placeholder:normal-case" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <GlassAction primary icon={Plus} type="submit" disabled={!newName.trim()}>Adicionar</GlassAction>
+          </form>
+          <GlassPanel>
+            {members.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Nenhum médico na equipe deste setor.</p> : (
+              <ul className="divide-y divide-border/50">
+                {members.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <UserRound className="h-4 w-4 text-primary/70" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{m.name}</span>
+                    <span className="text-[11px] text-muted-foreground">{counts.get(m.id) ?? 0} no mês</span>
+                    <button type="button" aria-label={`Tirar ${m.name} da equipe`} title="Tirar da equipe: os fixos dele deixam de entrar nas próximas gerações" onClick={() => setConfig({ ...config, team: config.team.map((x) => (x.id === m.id ? { ...x, active: false } : x)) })} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </GlassPanel>
+        </div>
+      ) : tab === "ausencias" ? (
+        <div className="mx-auto max-w-xl space-y-3">
+          <GlassPanel className="p-4">
+            <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); if (!abs.profileId || !abs.from || !abs.to) return; if (abs.to < abs.from) { toast({ title: "A data final vem antes da inicial.", variant: "destructive" }); return; } setConfig({ ...config, absences: [...config.absences, { id: uid(), ...abs }] }); setAbs({ ...abs, from: "", to: "" }); }}>
+              <Field label="Médico"><select className={INPUT} value={abs.profileId} onChange={(e) => setAbs({ ...abs, profileId: e.target.value })}><option value="">Selecione</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+              <Field label="Tipo"><select className={INPUT} value={abs.kind} onChange={(e) => setAbs({ ...abs, kind: e.target.value })}>{["férias", "licença", "afastamento", "congresso", "outro"].map((k) => <option key={k}>{k}</option>)}</select></Field>
+              <Field label="De"><input type="date" className={INPUT} value={abs.from} onChange={(e) => setAbs({ ...abs, from: e.target.value })} /></Field>
+              <Field label="Até"><input type="date" className={INPUT} value={abs.to} onChange={(e) => setAbs({ ...abs, to: e.target.value })} /></Field>
+              <div className="col-span-2 flex items-center justify-between gap-3"><p className="text-[11px] text-muted-foreground">Vale na próxima geração: o fixo daqueles dias vira furo.</p><GlassAction primary icon={Plus} type="submit" disabled={!abs.profileId || !abs.from || !abs.to}>Registrar</GlassAction></div>
+            </form>
+          </GlassPanel>
+          <GlassPanel>
+            {config.absences.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Nenhuma ausência registrada.</p> : (
+              <ul className="divide-y divide-border/50">
+                {config.absences.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{memberName(config, a.profileId)}</span><span className="text-[11px] text-muted-foreground">{a.kind} · {br(a.from)} a {br(a.to)}</span></span>
+                    <button type="button" aria-label="Remover ausência" onClick={() => setConfig({ ...config, absences: config.absences.filter((x) => x.id !== a.id) })} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </GlassPanel>
+        </div>
+      ) : (
+        <div className="mx-auto grid max-w-3xl gap-3 md:grid-cols-2">
+          <GlassPanel className="space-y-3 p-4">
+            <p className={LABEL}>Turnos</p>
+            {config.shifts.map((sh) => {
+              const patch = (p: Partial<Shift>) => setConfig({ ...config, shifts: config.shifts.map((x) => (x.id === sh.id ? { ...x, ...p } : x)) });
+              return (
+                <div key={sh.id} className="grid grid-cols-[1fr_86px_86px_58px] items-end gap-2">
+                  <Field label="Nome"><input className={INPUT} value={sh.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
+                  <Field label="Início"><input type="time" className={INPUT} value={sh.startTime} onChange={(e) => e.target.value && patch({ startTime: e.target.value })} /></Field>
+                  <Field label="Fim"><input type="time" className={INPUT} value={sh.endTime} onChange={(e) => e.target.value && patch({ endTime: e.target.value })} /></Field>
+                  <Field label="Posições"><input type="number" min={1} max={8} className={INPUT} value={sh.positions.length} onChange={(e) => { const n = Math.max(1, Math.min(8, Number(e.target.value) || 1)); patch({ positions: Array.from({ length: n }, (_, i) => ({ key: `p${i + 1}`, name: `${i + 1}º` })) }); }} /></Field>
+                </div>
+              );
+            })}
+            <p className="text-[11px] text-muted-foreground">Mudar turnos vale para os próximos meses gerados.</p>
+          </GlassPanel>
+          <GlassPanel className="space-y-3 p-4">
+            <p className={LABEL}>Regras do setor · 0 desliga</p>
+            {([["monthlyShiftLimit", "Limite de plantões no mês"], ["minRestHours", "Descanso mínimo entre plantões (h)"], ["maxConsecutiveHours", "Máximo de horas seguidas"], ["ackDeadlineHours", "Prazo da ciência (h)"]] as const).map(([k, l]) => (
+              <Field key={k} label={l}><input type="number" min={0} className={INPUT} value={config.rules[k]} onChange={(e) => setConfig({ ...config, rules: { ...config.rules, [k]: Math.max(0, Number(e.target.value) || 0) } })} /></Field>
+            ))}
+            <div>
+              <p className={cn(LABEL, "mb-1")}>Esta semana é</p>
+              <GlassSegmented label="Semana atual" value={String(weekNumber(config, new Date().toISOString().slice(0, 10)))} onChange={(v) => { if (v !== String(weekNumber(config, new Date().toISOString().slice(0, 10)))) setConfig({ ...config, anchor: addDaysIso(config.anchor, 7) }); }} options={[["1", "Semana 1"], ["2", "Semana 2"]]} />
+            </div>
+          </GlassPanel>
+        </div>
+      )}
+
+      {/* Plantão: painel lateral */}
+      <GlassSidePanel open={!!editing} onOpenChange={(o) => !o && setEditing(null)} icon={CalendarClock} title="Plantão"
+        description={editing ? `${br(editing.slot.date)} · ${shifts.find((s) => s.id === editing.slot.shiftId)?.name ?? ""} ${shifts.find((s) => s.id === editing.slot.shiftId)?.startTime ?? ""}–${shifts.find((s) => s.id === editing.slot.shiftId)?.endTime ?? ""} · ${shifts.find((s) => s.id === editing.slot.shiftId)?.positions.find((p) => p.key === editing.slot.positionKey)?.name ?? ""}` : undefined}
+        footer={<><GlassAction icon={X} onClick={() => setEditing(null)}>Fechar</GlassAction><GlassAction primary icon={Check} onClick={saveEditing}>Salvar</GlassAction></>}>
+        {editing && (
+          <div className="space-y-4">
+            {editing.swapWith && <p className="rounded-xl bg-primary/[0.07] px-3 py-2 text-xs">Troca entre dois plantões: os médicos mudam de lugar.</p>}
+            {!editing.swapWith && (
+              <div>
+                <p className={cn(LABEL, "mb-1.5")}>Médico</p>
+                <ul className="space-y-1">
+                  {[{ id: null as string | null, name: "Deixar vazio (furo)" }, ...members].map((m) => {
+                    const away = !!m.id && isAbsent(config.absences, m.id, editing.slot.date);
+                    return (
+                      <li key={m.id ?? "vazio"}>
+                        <button type="button" onClick={() => setEditing({ ...editing, profileId: m.id })} className={cn("flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors", editing.profileId === m.id ? "border-primary/60 bg-primary/10 font-semibold" : "border-border/60 hover:border-primary/35")}>
+                          <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                          {away && <span className="text-[10px] font-semibold text-destructive">ausente</span>}
+                          {m.id && <span className="text-[10px] tabular-nums text-muted-foreground">{counts.get(m.id) ?? 0}</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            <Field label={schedule?.version ? "Motivo (obrigatório: escala publicada)" : "Motivo (opcional no rascunho)"}><input className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: troca por atestado" /></Field>
+            {schedule?.version ? <p className="text-[11px] text-muted-foreground">A mudança só vale para a equipe depois de republicar.</p> : null}
+          </div>
+        )}
+      </GlassSidePanel>
+
+      {/* Gerar mês: prévia, nada é gravado até confirmar */}
+      <GlassSidePanel open={genOpen} onOpenChange={setGenOpen} icon={CalendarPlus} title={`Gerar ${monthLabel(month).toLowerCase()}`} description="Prévia a partir do padrão, das ausências e da equipe. Nada é gravado até você confirmar." width="lg"
+        footer={<><GlassAction icon={X} onClick={() => setGenOpen(false)}>Cancelar</GlassAction>
+          <GlassAction primary icon={CalendarPlus} disabled={preview?.status === "published" || !preview?.total} onClick={() => run(() => { setSchedule(generateMonth(config, month, schedule, { by, replace: true })); setGenOpen(false); setTab("mes"); toast({ title: "Mês gerado", description: "Agora é só cobrir os furos e ajustar as exceções." }); })}>
+            {preview?.status === "draft" ? "Substituir rascunho" : "Gerar"}</GlassAction></>}>
+        {preview && (
+          <div className="space-y-4 text-sm">
+            {preview.status === "published" && <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">Já publicada: ajuste os plantões na grade.</p>}
+            {preview.status === "draft" && <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs">Existe um rascunho com {preview.currentSlots} plantões. Gerar de novo apaga os ajustes feitos nele.</p>}
+            <div className="grid grid-cols-2 gap-2">
+              {[[preview.total, "plantões"], [preview.filled, "preenchidos pelo padrão"], [preview.noPattern, "furos sem fixo"], [preview.byAbsence, "furos por ausência"]].map(([v, l]) => (
+                <GlassPanel key={String(l)} className="px-3 py-2.5"><p className="text-xl font-bold tabular-nums">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
+              ))}
+            </div>
+            {preview.previous && <p className="text-xs text-muted-foreground">No mês anterior foram {preview.previous.total} plantões ({preview.previous.published ? "publicada" : "rascunho"}).</p>}
+            {preview.absences.length > 0 && (
+              <div><p className={LABEL}>Ausências no mês</p><ul className="mt-1 space-y-1 text-xs">{preview.absences.map(({ absence, emptied }) => <li key={absence.id}><strong>{memberName(config, absence.profileId)}</strong> · {absence.kind} · {br(absence.from).slice(0, 5)} a {br(absence.to).slice(0, 5)} · esvazia {emptied}</li>)}</ul></div>
+            )}
+            {preview.gone.length > 0 && <p className="text-xs text-muted-foreground">{preview.gone.length} posições do padrão são de quem saiu da equipe e não entram.</p>}
+            {preview.perDoctor.length > 0 && (
+              <div><p className={LABEL}>Por médico</p>
+                <ul className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">{preview.perDoctor.map((r) => <li key={r.member.id} className="flex justify-between gap-2"><span className="truncate">{r.member.name}</span><span className={cn("tabular-nums", r.over && "font-bold text-destructive")}>{r.count} · {r.hours} h</span></li>)}</ul></div>
+            )}
+            {preview.total === 0 && <p className="text-xs text-muted-foreground">Cadastre ao menos um turno com posição.</p>}
+          </div>
+        )}
+      </GlassSidePanel>
+
+      {/* Publicar */}
+      <GlassSidePanel open={pubOpen} onOpenChange={setPubOpen} icon={Send} title={schedule?.version ? "Republicar a escala" : "Publicar a escala"} description={`${monthLabel(month)} · ${getDepartmentLabel(currentDepartment)}`}
+        footer={<><GlassAction icon={X} onClick={() => setPubOpen(false)}>Cancelar</GlassAction><GlassAction primary icon={Send} onClick={() => run(() => { setSchedule(publish(schedule!, config.rules, reason, by)); setPubOpen(false); toast({ title: "Escala publicada" }); })}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction></>}>
+        {schedule && (
+          <div className="space-y-4 text-sm">
+            <p>{schedule.slots.filter((s) => s.publishedProfileId !== s.profileId).length} plantões novos ou alterados nesta versão. Quem teve mudança volta a dar ciência; o prazo é de {config.rules.ackDeadlineHours} h.</p>
+            {total - filled > 0 && <p className="text-xs text-muted-foreground">{total - filled} furos seguem em aberto.</p>}
+            {warnings.length > 0 && <p className="text-xs text-muted-foreground">{warnings.length} avisos em aberto. Eles não impedem a publicação.</p>}
+            {schedule.version > 0 && <Field label="Motivo (obrigatório)"><input className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: troca por atestado" /></Field>}
+          </div>
+        )}
+      </GlassSidePanel>
     </div>
   );
+}
+
+function addDaysIso(date: string, n: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }

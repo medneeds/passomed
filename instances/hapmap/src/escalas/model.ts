@@ -1,0 +1,194 @@
+import {
+  ackStatusAfterPublish, addDays, addMonths, alternateWeekOn, buildMonthSlots, isAbsent, isFortnightly, patternApplies, patternsCollide, scheduleWarnings, shiftDatesInMonth, shiftDurationMinutes,
+  warningKey, type Absence, type FixedPattern, type Rules, type Shift, type Slot, type Warning, type Weekday,
+} from "./engine";
+
+export interface Member { id: string; name: string; crm?: string | null; active?: boolean }
+/** O que é permanente no setor: vale para todo mês gerado. */
+export type WeekNo = "1" | "2";
+/** Padrão de duas semanas: chave "turno|posição|dia da semana" -> médico. */
+export type Template = Record<WeekNo, Record<string, string>>;
+export interface SectorConfig {
+  team: Member[]; shifts: Shift[]; patterns: FixedPattern[]; absences: Absence[]; rules: Rules;
+  /** Domingo de uma "Semana 1". As semanas alternam 1, 2, 1, 2 a partir daí, sem reiniciar no mês. */
+  anchor: string;
+  template: Template;
+}
+export const cellKey = (shiftId: string, positionKey: string, weekday: number) => `${shiftId}|${positionKey}|${weekday}`;
+export const weekNumber = (c: Pick<SectorConfig, "anchor">, date: string): 1 | 2 => (alternateWeekOn(c.anchor, date) ? 1 : 2);
+/** O padrão de duas semanas vira fixos "semana sim, semana não" para o motor. */
+export function allPatterns(c: SectorConfig): FixedPattern[] {
+  const out: FixedPattern[] = [...c.patterns];
+  for (const week of ["1", "2"] as WeekNo[])
+    for (const [key, profileId] of Object.entries(c.template?.[week] ?? {})) {
+      const [shiftId, positionKey, wd] = key.split("|");
+      if (profileId) out.push({ id: `t${week}|${key}`, shiftId, positionKey, profileId, weekdays: [Number(wd) as Weekday], alternateWeeks: true, cycleStart: week === "1" ? c.anchor : addDays(c.anchor, 7) });
+    }
+  return out;
+}
+export interface VersionEntry { version: number; at: string; by: string; reason: string; changed: number; changes: { slotId: string; from: string | null; to: string | null }[] }
+export interface AuditEntry { at: string; by: string; action: string; reason?: string; details?: Record<string, unknown> }
+/** O que é do mês: não passa adiante. */
+export interface MonthSchedule {
+  month: string; status: "draft" | "published"; version: number; hasUnpublishedChanges: boolean;
+  generatedAt: string; publishedAt: string | null; ackDeadline: string | null;
+  slots: Slot[]; versions: VersionEntry[]; audit: AuditEntry[]; keptWarnings: { key: string; reason: string; by: string; at: string }[];
+}
+
+/** Limite mensal e descanso mínimo começam desligados (0): com turnos de 6 h, dobras no mesmo dia são rotina. */
+export const DEFAULT_RULES: Rules = { monthlyShiftLimit: 0, minRestHours: 0, maxConsecutiveHours: 24, ackDeadlineHours: 48 };
+const ALL: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
+const trio = () => [{ key: "p1", name: "1º" }, { key: "p2", name: "2º" }, { key: "p3", name: "3º" }];
+export const emptyConfig = (): SectorConfig => ({
+  team: [],
+  shifts: [
+    { id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: ALL, positions: trio() },
+    { id: "t", name: "Tarde", startTime: "13:00", endTime: "19:00", weekdays: ALL, positions: trio() },
+    { id: "n", name: "Noite", startTime: "19:00", endTime: "07:00", weekdays: ALL, positions: trio() },
+  ],
+  patterns: [], absences: [], rules: { ...DEFAULT_RULES }, anchor: "2026-11-08", template: { "1": {}, "2": {} },
+});
+
+export class EscalaError extends Error {
+  constructor(public code: string, message: string) { super(message); }
+}
+const now = () => new Date().toISOString();
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const activeMembers = (c: SectorConfig) => new Set(c.team.filter((m) => m.active !== false).map((m) => m.id));
+export const activeShifts = (c: SectorConfig) => c.shifts.filter((s) => s.active !== false);
+
+export function generateMonth(config: SectorConfig, month: string, current: MonthSchedule | null, opts: { replace?: boolean; skipFortnightly?: boolean; by: string }): MonthSchedule {
+  if (!activeShifts(config).some((s) => s.positions.length)) throw new EscalaError("NO_SHIFTS", "Cadastre ao menos um turno com posição no setor.");
+  if (current && current.version > 0) throw new EscalaError("ALREADY_PUBLISHED", "Escala já publicada: ajuste os plantões na grade.");
+  if (current && current.slots.length && !opts.replace) throw new EscalaError("DRAFT_EXISTS", "Já existe um rascunho deste mês.");
+  const slots = buildMonthSlots({ month, shifts: config.shifts, patterns: allPatterns(config), absences: config.absences, members: activeMembers(config), skipFortnightly: opts.skipFortnightly });
+  return {
+    month, status: "draft", version: 0, hasUnpublishedChanges: true, generatedAt: now(), publishedAt: null, ackDeadline: null, slots, versions: [], keptWarnings: [],
+    audit: [{ at: now(), by: opts.by, action: "generate", details: { total: slots.length, vaziosPorAusencia: slots.filter((s) => s.emptyReason === "ausencia").length, pulouQuinzenais: !!opts.skipFortnightly } }],
+  };
+}
+
+export function setSlot(s: MonthSchedule, config: SectorConfig, slotId: string, profileId: string | null, reason: string, by: string): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot) throw new EscalaError("NOT_FOUND", "Plantão não encontrado.");
+  if (profileId && !activeMembers(config).has(profileId)) throw new EscalaError("NOT_IN_TEAM", "Só médico da equipe do setor pode ser escalado.");
+  if (slot.profileId === profileId) return s;
+  if (s.version > 0 && reason.trim().length < 3) throw new EscalaError("REASON_REQUIRED", "Escala publicada: informe o motivo da alteração.");
+  return {
+    ...s, hasUnpublishedChanges: true,
+    slots: s.slots.map((x) => (x.id === slotId ? { ...x, profileId, origin: profileId ? "manual" : "vazio", emptyReason: profileId ? null : "retirado", patternId: null } : x)),
+    audit: [...s.audit, { at: now(), by, action: "slot_change", reason: reason.trim() || undefined, details: { slotId, from: slot.profileId, to: profileId } }],
+  };
+}
+
+/** Arrastar um plantão sobre outro troca os dois médicos de lugar. */
+export function swapSlots(s: MonthSchedule, config: SectorConfig, a: string, b: string, reason: string, by: string): MonthSchedule {
+  const sa = s.slots.find((x) => x.id === a), sb = s.slots.find((x) => x.id === b);
+  if (!sa || !sb || a === b) return s;
+  const first = setSlot(s, config, a, sb.profileId, reason, by);
+  return setSlot(first, config, b, sa.profileId, reason, by);
+}
+
+export function publish(s: MonthSchedule, rules: Rules, reason: string, by: string): MonthSchedule {
+  if (!s.slots.length) throw new EscalaError("EMPTY_SCHEDULE", "Gere a escala antes de publicar.");
+  const version = s.version + 1;
+  if (version > 1 && !s.hasUnpublishedChanges) throw new EscalaError("NOTHING_TO_PUBLISH", "Não há alterações desde a última publicação.");
+  if (version > 1 && reason.trim().length < 3) throw new EscalaError("REASON_REQUIRED", "Republicar exige motivo.");
+  const changes: VersionEntry["changes"] = [];
+  const slots = s.slots.map((x) => {
+    const changed = x.publishedProfileId !== x.profileId;
+    if (changed) changes.push({ slotId: x.id, from: x.publishedProfileId, to: x.profileId });
+    return { ...x, ackStatus: ackStatusAfterPublish(x.publishedProfileId, x.profileId, x.ackStatus), changedInVersion: changed ? version : x.changedInVersion, publishedProfileId: x.profileId };
+  });
+  const at = now();
+  return {
+    ...s, slots, version, status: "published", hasUnpublishedChanges: false, publishedAt: at,
+    ackDeadline: new Date(Date.now() + rules.ackDeadlineHours * 3600000).toISOString(),
+    versions: [{ version, at, by, reason: reason.trim(), changed: changes.length, changes }, ...s.versions],
+    audit: [...s.audit, { at, by, action: "publish", reason: reason.trim() || undefined, details: { version, changed: changes.length } }],
+  };
+}
+
+export function acknowledge(s: MonthSchedule, profileId: string, by: string): MonthSchedule {
+  if (!s.version) throw new EscalaError("NOT_PUBLISHED", "A ciência começa na publicação.");
+  return {
+    ...s, slots: s.slots.map((x) => (x.publishedProfileId === profileId && x.ackStatus === "pending" ? { ...x, ackStatus: "acknowledged" } : x)),
+    audit: [...s.audit, { at: now(), by, action: "acknowledge", details: { profileId } }],
+  };
+}
+
+export function keepWarning(s: MonthSchedule, w: Warning, reason: string, by: string): MonthSchedule {
+  if (reason.trim().length < 3) throw new EscalaError("REASON_REQUIRED", "Informe a justificativa.");
+  return {
+    ...s, keptWarnings: [...s.keptWarnings, { key: warningKey(w), reason: reason.trim(), by, at: now() }],
+    audit: [...s.audit, { at: now(), by, action: "keep-warning", reason: reason.trim(), details: { key: warningKey(w) } }],
+  };
+}
+
+export function activeWarnings(s: MonthSchedule | null, config: SectorConfig): Warning[] {
+  if (!s) return [];
+  const kept = new Set(s.keptWarnings.map((k) => k.key));
+  return scheduleWarnings(s.slots, config.rules, config.absences).filter((w) => !kept.has(warningKey(w)));
+}
+
+export function addPattern(config: SectorConfig, p: FixedPattern): SectorConfig {
+  const clash = config.patterns.find((x) => x.id !== p.id && patternsCollideSafe(x, p));
+  if (clash) {
+    const who = config.team.find((m) => m.id === clash.profileId)?.name ?? "Outro médico";
+    throw new EscalaError("PATTERN_CONFLICT", `${who} já é fixo nessa posição em dia em comum. Remova o anterior ou use semana sim, semana não em semanas opostas.`);
+  }
+  return { ...config, patterns: [...config.patterns.filter((x) => x.id !== p.id), p] };
+}
+const patternsCollideSafe = (a: FixedPattern, b: FixedPattern) => patternsCollide(a, b);
+
+/** Prévia do assistente "Gerar mês": nada é gravado. */
+export function previewMonth(config: SectorConfig, month: string, current: MonthSchedule | null, previous: MonthSchedule | null, skipFortnightly: boolean) {
+  const members = activeMembers(config);
+  const slots = buildMonthSlots({ month, shifts: config.shifts, patterns: allPatterns(config), absences: config.absences, members, skipFortnightly });
+  const filled = slots.filter((s) => s.profileId);
+  const perDoctor = config.team.filter((m) => members.has(m.id)).map((m) => {
+    const mine = filled.filter((s) => s.profileId === m.id);
+    const hours = mine.reduce((a, s) => a + (new Date(s.endsAt).getTime() - new Date(s.startsAt).getTime()) / 3600000, 0);
+    return { member: m, count: mine.length, hours, over: mine.length > config.rules.monthlyShiftLimit };
+  }).filter((r) => r.count > 0).sort((a, b) => b.count - a.count);
+  const byPosition = activeShifts(config).flatMap((sh) => sh.positions.map((p) => {
+    const list = slots.filter((s) => s.shiftId === sh.id && s.positionKey === p.key);
+    return { shift: sh, position: p, total: list.length, covered: list.filter((s) => s.profileId).length };
+  }));
+  const fortnightly = allPatterns(config).filter((p) => members.has(p.profileId) && isFortnightly(p)).map((p) => {
+    const sh = config.shifts.find((s) => s.id === p.shiftId);
+    const dates = sh ? shiftDatesInMonth(month, sh.weekdays).filter((d) => patternApplies(p, d)) : [];
+    return { pattern: p, dates };
+  });
+  const gone = allPatterns(config).filter((p) => !members.has(p.profileId));
+  const [first, last] = [`${month}-01`, `${month}-31`];
+  const absences = config.absences.filter((a) => a.from <= last && a.to >= first).map((a) => ({
+    absence: a,
+    emptied: buildMonthSlots({ month, shifts: config.shifts, patterns: allPatterns(config).filter((p) => p.profileId === a.profileId), absences: [a], members, skipFortnightly }).filter((s) => s.emptyReason === "ausencia").length,
+  }));
+  const warnings = scheduleWarnings(slots, config.rules, config.absences);
+  return {
+    status: !current ? "none" as const : current.version > 0 ? "published" as const : "draft" as const,
+    currentSlots: current?.slots.length ?? 0,
+    previous: previous ? { month: addMonths(month, -1), total: previous.slots.length, published: previous.version > 0 } : null,
+    total: slots.length, filled: filled.length, noPattern: slots.filter((s) => s.emptyReason === "sem_fixo").length, byAbsence: slots.filter((s) => s.emptyReason === "ausencia").length,
+    byPosition, fortnightly, gone, absences, perDoctor,
+    warnings: { limit: warnings.filter((w) => w.code === "MONTHLY_LIMIT").length, rest: warnings.filter((w) => w.code === "MIN_REST").length, total: warnings.length },
+  };
+}
+
+export const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export const memberName = (c: SectorConfig, id: string | null) => (id ? c.team.find((m) => m.id === id)?.name ?? "Fora da equipe" : "");
+export function shortName(c: SectorConfig, id: string | null) {
+  const parts = memberName(c, id).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+}
+export const shiftHours = (s: Shift) => shiftDurationMinutes(s.startTime, s.endTime) / 60;
+export const warningText = (w: Warning) =>
+  w.code === "MONTHLY_LIMIT" ? `${w.count} plantões no mês (limite ${w.limit})`
+  : w.code === "OVERLAP" ? "dois plantões ao mesmo tempo"
+  : w.code === "MIN_REST" ? `descanso de ${w.restHours} h (mínimo ${w.minRestHours} h)`
+  : w.code === "CONSECUTIVE_HOURS" ? `${w.hours} h seguidas (máximo ${w.maxConsecutiveHours} h)`
+  : `escalado durante ${w.kind}`;
+export { isAbsent };
