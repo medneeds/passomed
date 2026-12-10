@@ -76,8 +76,7 @@ export function PendingApprovalScreen({ status = "pending", isLegacyUser = false
               </span>
             </div>
             <p className="text-sm text-blue-200/80 italic">
-              Tecnologia que valoriza seu tempo.<br />
-              Inteligência que salva vidas.
+              Tecnologia que valoriza a sua prática médica.
             </p>
           </motion.div>
 

@@ -27,7 +27,7 @@ export const whitelabel = {
     /** Nome completo para documentos e títulos */
     fullName: "HapMap 3.0",
     /** Slogan principal exibido na tela de login e loading */
-    slogan: "Tecnologia que valoriza seu tempo. Inteligência que salva vidas.",
+    slogan: "Tecnologia que valoriza a sua prática médica.",
     /** Texto de carregamento */
     loadingText: "Carregando",
   },
