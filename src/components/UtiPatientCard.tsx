@@ -1,6 +1,6 @@
 import { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
-import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DEVICES, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN, QUICK_SPECIALTIES } from "@/components/patient-card/ColumnExtras";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_ALLERGIES, QUICK_DEVICES, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN, QUICK_SPECIALTIES } from "@/components/patient-card/ColumnExtras";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
@@ -838,6 +838,7 @@ export function UtiPatientCard({
                     items={alergias}
                     onUpdate={(items) => handleUpdateField("utiAllergies", items)}
                     label="ALERGIAS"
+                    headerActions={<QuickTemplates title="Alergias frequentes" groups={QUICK_ALLERGIES} items={alergias} onChange={(items) => handleUpdateField("utiAllergies", items)} loose />}
                     colorClass="bg-red-50/50 dark:bg-red-900/10 border border-red-200/30 dark:border-red-800/20"
                     alwaysShowAll
                     highlightColorVariant={colorVariant}
