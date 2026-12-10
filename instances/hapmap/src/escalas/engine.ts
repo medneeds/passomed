@@ -31,7 +31,10 @@ export interface Slot {
   offer?: SlotOffer | null;
   /** Pedido de permuta feito pelo dono deste plantão: troca com o plantão `withSlotId`, de um colega. */
   swap?: SlotSwap | null;
+  /** Passagem direta: o dono quer passar este plantão para um colega específico. */
+  handoff?: SlotHandoff | null;
 }
+export interface SlotHandoff { by: string; to: string; at: string; note?: string; status: "pedida" | "aceita" }
 export interface SlotSwap { by: string; withSlotId: string; at: string; note?: string; status: "pedida" | "aceita" }
 export interface SlotOffer { by: string; at: string; note?: string; candidates: string[] }
 export interface SlotCheck { status: "feito" | "faltou" | "coberto"; coveredBy?: string | null; at: string; by: string }

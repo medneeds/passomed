@@ -7,7 +7,7 @@ import { exportReportPdf } from "./reportPdf";
 import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { holidayName, weeksOfCalendar } from "./engine";
 import { coverage, type MonthSchedule, type SectorConfig } from "./model";
-import { adherenceReport, facts, furoHeat, hasRealChecks, hoursReport, illustrate, memberStats, rank, rankValue, RANK_LABEL, readings, type Adherence, type HoursCell, type MemberStats, type RankMetric } from "./indicators";
+import { offersReport, adherenceReport, facts, furoHeat, hasRealChecks, hoursReport, illustrate, memberStats, rank, rankValue, RANK_LABEL, readings, type Adherence, type HoursCell, type MemberStats, type RankMetric } from "./indicators";
 
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 const DAY = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -73,6 +73,7 @@ export function IndicatorsView({ config, schedule, month, monthLabel, groupName,
   const heat = useMemo(() => furoHeat(config, data), [config, data]);
   const notes = useMemo(() => readings(config, data, now), [config, data, now]);
   const cov = useMemo(() => coverage(config, data), [config, data]);
+  const offers = useMemo(() => offersReport(data), [data]);
   const cells = gran === "dia" ? hours.byDay : gran === "semana" ? hours.byWeek : hours.byFortnight;
   const maxRank = Math.max(1, ...ranked.map((s) => rankValue(s, metric) ?? 0));
   const low = useMemo(() => rank(stats.filter((s) => s.adherence.rate !== null && s.adherence.due >= 3), "adesao").reverse().filter((s) => s.adherence.rate! < goal).slice(0, 3), [stats, goal]);
@@ -162,6 +163,13 @@ export function IndicatorsView({ config, schedule, month, monthLabel, groupName,
         </GlassPanel>
 
         <div className="space-y-4">
+          <GlassPanel className="p-4">
+            <p className={cn(LABEL, "flex items-center gap-2")}>Ofertas e aceites{sim}</p>
+            <div className="mt-2 grid grid-cols-4 gap-2 text-center">
+              {([[offers.offered, "ofertados"], [offers.accepted, "aceitos"], [offers.rate === null ? "—" : `${offers.rate}%`, "aceitação"], [offers.offered - offers.accepted, "sem aceite"]] as const).map(([v, l]) => <div key={l} className="rounded-xl border border-border/50 px-1 py-2"><p className="text-xl font-bold tabular-nums">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></div>)}
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">Oferta sem aceite: o titular assume o plantão ou ele vira furo. Use os critérios "Ofertados" e "Aceitos" no ranking para ver quem passa e quem assume.</p>
+          </GlassPanel>
           {low.length > 0 && (
             <GlassPanel className="border-destructive/35 p-4">
               <p className={cn(LABEL, "flex items-center gap-1.5 text-destructive")}><AlertTriangle className="h-3.5 w-3.5" />Pedem atenção · abaixo da meta{sim}</p>

@@ -473,6 +473,7 @@ const patchSlot = (s: MonthSchedule, slotId: string, patch: Partial<Slot>, entry
 export function offerSlot(s: MonthSchedule, slotId: string, memberId: string, on: boolean, note = ""): MonthSchedule {
   const slot = ownSlot(s, slotId, memberId);
   if (on && slot.check) throw new EscalaError("OFFER_DONE", "Plantão já conferido não pode ser ofertado.");
+  if (on && (slot.swap || slot.handoff)) throw new EscalaError("OFFER_BUSY", "Este plantão já tem permuta ou passagem em aberto.");
   return patchSlot(s, slotId, { offer: on ? { by: memberId, at: now(), note: note.trim() || undefined, candidates: [] } : null }, { by: memberId, action: on ? "offer_open" : "offer_cancel", details: { slotId } });
 }
 /** Um colega se candidata (ou desiste) a assumir um plantão ofertado. */
@@ -506,7 +507,7 @@ export function requestSwap(s: MonthSchedule, slotId: string, memberId: string, 
   const other = s.slots.find((x) => x.id === withSlotId);
   if (!other?.publishedProfileId || other.publishedProfileId === memberId) throw new EscalaError("SWAP_TARGET", "Escolha o plantão de um colega para permutar.");
   if (mine.check || other.check) throw new EscalaError("SWAP_DONE", "Plantão já conferido não pode ser permutado.");
-  if (mine.offer) throw new EscalaError("SWAP_OFFERED", "Este plantão está em oferta. Cancele a oferta antes de pedir permuta.");
+  if (mine.offer || mine.handoff) throw new EscalaError("SWAP_OFFERED", "Este plantão já tem oferta ou passagem em aberto. Cancele antes de pedir permuta.");
   return patchSlot(s, slotId, { swap: { by: memberId, withSlotId, at: now(), note: note.trim() || undefined, status: "pedida" } }, { by: memberId, action: "swap_request", details: { slotId, withSlotId } });
 }
 /** O colega dono do outro plantão aceita ou recusa. Aceita: fica aguardando a gestão. Recusada: o pedido some. */
@@ -532,3 +533,30 @@ export function approveSwap(s: MonthSchedule, config: SectorConfig, slotId: stri
 }
 /** Permutas em aberto do mês (pedidas ou aceitas), para o colega e para a gestão. */
 export const openSwaps = (s: MonthSchedule | null) => (s?.slots ?? []).filter((x) => x.swap && x.publishedProfileId === x.swap.by).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+
+// ----- passagem de plantão direta: dono passa para um colega, que aceita; a gestão aprova -----
+export function requestHandoff(s: MonthSchedule, config: SectorConfig, slotId: string, memberId: string, toId: string, note = ""): MonthSchedule {
+  const slot = ownSlot(s, slotId, memberId);
+  if (toId === memberId || !activeMembers(config).has(toId)) throw new EscalaError("HANDOFF_TARGET", "Escolha um colega da equipe para receber o plantão.");
+  if (slot.check) throw new EscalaError("HANDOFF_DONE", "Plantão já conferido não pode ser passado.");
+  if (slot.offer || slot.swap) throw new EscalaError("HANDOFF_BUSY", "Este plantão já tem oferta ou permuta em aberto.");
+  return patchSlot(s, slotId, { handoff: { by: memberId, to: toId, at: now(), note: note.trim() || undefined, status: "pedida" } }, { by: memberId, action: "handoff_request", details: { slotId, to: toId } });
+}
+export function answerHandoff(s: MonthSchedule, slotId: string, memberId: string, accept: boolean): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot?.handoff) throw new EscalaError("NO_HANDOFF", "Esta passagem de plantão não existe mais.");
+  if (slot.handoff.to !== memberId) throw new EscalaError("NOT_OWNER", "Só o colega indicado responde à passagem.");
+  return patchSlot(s, slotId, { handoff: accept ? { ...slot.handoff, status: "aceita" } : null }, { by: memberId, action: accept ? "handoff_accept" : "handoff_decline", details: { slotId } });
+}
+export function cancelHandoff(s: MonthSchedule, slotId: string, memberId: string): MonthSchedule {
+  const slot = ownSlot(s, slotId, memberId);
+  return slot.handoff ? patchSlot(s, slotId, { handoff: null }, { by: memberId, action: "handoff_cancel", details: { slotId } }) : s;
+}
+/** A gestão aprova a passagem já aceita: o plantão vai para o colega (alteração a republicar). */
+export function approveHandoff(s: MonthSchedule, config: SectorConfig, slotId: string, by: string): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot?.handoff || slot.handoff.status !== "aceita") throw new EscalaError("NO_HANDOFF", "A passagem ainda não foi aceita pelo colega.");
+  const moved = setSlot(s, config, slotId, slot.handoff.to, `Passagem de plantão de ${memberName(config, slot.handoff.by)}`, by);
+  return { ...moved, slots: moved.slots.map((x) => (x.id === slotId ? { ...x, handoff: null } : x)) };
+}
+export const openHandoffs = (s: MonthSchedule | null) => (s?.slots ?? []).filter((x) => x.handoff && x.publishedProfileId === x.handoff.by).sort((a, b) => a.startsAt.localeCompare(b.startsAt));

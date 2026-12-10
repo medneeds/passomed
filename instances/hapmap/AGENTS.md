@@ -42,3 +42,5 @@
 - IA do PassoMed nas Escalas (`assistant.ts`) é demonstração: reconhece a intenção por palavras-chave e responde só com os indicadores calculados, sem serviço externo. Não apresentar como modelo de linguagem.
 - Relatório mensal (`reportPdf.ts`) usa os mesmos cálculos do painel; em demonstração, toda página leva o aviso de conferência simulada.
 - Permuta pedida pelo profissional (`slot.swap`): dono pede, colega aceita, gestão aprova (`approveSwap`); a escala só muda na aprovação e vira alteração a republicar.
+- Passagem direta (`slot.handoff`) segue o mesmo caminho da permuta: dono indica o colega, colega aceita, gestão aprova (`approveHandoff`). Um plantão só pode ter um pedido em aberto por vez (oferta, permuta ou passagem).
+- `offersReport`: oferta aceita é a que terminou com outro médico no plantão. No modo ilustrativo, `illustrate` acrescenta ofertas simuladas só na cópia de tela.

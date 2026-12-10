@@ -170,6 +170,10 @@ export function slotHistory(config: SectorConfig, schedule: MonthSchedule | null
     else if (a.action === "swap_accept") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} aceitou a permuta` });
     else if (a.action === "swap_decline") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} recusou a permuta` });
     else if (a.action === "swap_cancel") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} cancelou o pedido de permuta` });
+    else if (a.action === "handoff_request") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} quis passar o plantão para ${name(a.details.to)}` });
+    else if (a.action === "handoff_accept") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} aceitou receber o plantão` });
+    else if (a.action === "handoff_decline") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} recusou receber o plantão` });
+    else if (a.action === "handoff_cancel") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} cancelou a passagem` });
     else if (a.action === "self_check") out.push({ at: a.at, by: a.by, kind: "conferencia", text: `${a.by} fez o check-in` });
     else if (a.action === "self_uncheck") out.push({ at: a.at, by: a.by, kind: "conferencia", text: `${a.by} desfez o check-in` });
     else if (a.action === "slot_check") out.push({ at: a.at, by: a.by, kind: "conferencia", text: a.details.status === "feito" ? "Conferido: feito pelo titular" : a.details.status === "faltou" ? "Conferido: falta" : a.details.status === "coberto" ? `Conferido: coberto por ${name(a.details.coveredBy)}` : "Conferência desfeita" });
@@ -201,6 +205,19 @@ export function readings(config: SectorConfig, schedule: MonthSchedule | null, n
   return out;
 }
 
+// ----- ofertas e aceites -----
+export interface OffersReport { offered: number; accepted: number; open: number; rate: number | null }
+/** Ofertas do mês: aceita é a que terminou com outro médico no plantão (aceite da gestão ou cobertura conferida). */
+export function offersReport(schedule: MonthSchedule | null): OffersReport {
+  if (!schedule) return { offered: 0, accepted: 0, open: 0, rate: null };
+  const byId = new Map(schedule.slots.map((s) => [s.id, s]));
+  const ids = [...new Set(schedule.audit.filter((a) => a.action === "offer_open").map((a) => a.details?.slotId as string))].filter((id) => byId.has(id));
+  const who = (id: string) => schedule.audit.find((a) => a.action === "offer_open" && a.details?.slotId === id)!.by;
+  const accepted = ids.filter((id) => { const s = byId.get(id)!; return (s.profileId && s.profileId !== who(id)) || (s.check?.status === "coberto" && !!s.check.coveredBy); }).length;
+  const open = ids.filter((id) => !!byId.get(id)!.offer).length;
+  return { offered: ids.length, accepted, open, rate: ids.length ? Math.round((accepted / ids.length) * 100) : null };
+}
+
 // ----- dados ilustrativos (beta): conferência simulada para mostrar o painel antes do uso real -----
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
 /**
@@ -224,7 +241,15 @@ export function illustrate(config: SectorConfig, schedule: MonthSchedule | null,
     const cover = others.length && hash(s.id + "c") < 0.6 ? others[Math.floor(Math.pow(hash(s.id + "w"), 2.2) * others.length)] : null;
     return { ...s, check: cover ? { status: "coberto" as const, coveredBy: cover, at: s.endsAt, by: "ilustrativo" } : { status: "faltou" as const, coveredBy: null, at: s.endsAt, by: "ilustrativo" } };
   });
-  return { ...schedule, slots };
+  // Movimentação ilustrativa: parte das coberturas nasceu de uma oferta, e algumas ofertas ficaram sem aceite.
+  const audit = [...schedule.audit];
+  for (const x of slots) {
+    const owner = ownerOf(schedule, x);
+    if (!owner || x.check?.by !== "ilustrativo") continue;
+    const r = hash(x.id + "o");
+    if ((x.check.status === "coberto" && r < 0.7) || (x.check.status === "feito" && r < 0.025)) audit.push({ at: x.startsAt, by: owner, action: "offer_open", details: { slotId: x.id, ilustrativo: true } });
+  }
+  return { ...schedule, slots, audit };
 }
 export const hasRealChecks = (schedule: MonthSchedule | null) => !!schedule?.slots.some((s) => s.check && s.check.by !== "ilustrativo");
 export { addDays };

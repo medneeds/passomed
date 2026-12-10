@@ -176,3 +176,40 @@ describe("IA do PassoMed (demonstração)", () => {
     expect(suggestions(c)[2]).toBe("Quantas horas de noite foram ofertadas?");
   });
 });
+
+import { requestHandoff, answerHandoff, approveHandoff, cancelHandoff, openHandoffs } from "./model";
+import { offersReport } from "./indicators";
+
+describe("passagem de plantão e ofertas", () => {
+  const code = (fn: () => unknown) => { try { fn(); return null; } catch (e) { return (e as { code: string }).code; } };
+  it("passagem direta: dono indica o colega, colega aceita, gestão aprova", () => {
+    const { c, s } = setup();
+    const id = "2026-12-22_m_p1";
+    expect(code(() => requestHandoff(s, c, id, "bru", "caio"))).toBe("NOT_OWNER");
+    expect(code(() => requestHandoff(s, c, id, "ana", "ana"))).toBe("HANDOFF_TARGET");
+    const asked = requestHandoff(s, c, id, "ana", "caio", "viagem");
+    expect(openHandoffs(asked).map((x) => x.id)).toEqual([id]);
+    expect(code(() => requestSwap(asked, id, "ana", "2026-12-21_n_p1"))).toBe("SWAP_OFFERED");
+    expect(code(() => answerHandoff(asked, id, "bru", true))).toBe("NOT_OWNER");
+    expect(code(() => approveHandoff(asked, c, id, "g"))).toBe("NO_HANDOFF");
+    expect(openHandoffs(cancelHandoff(asked, id, "ana"))).toHaveLength(0);
+    expect(openHandoffs(answerHandoff(asked, id, "caio", false))).toHaveLength(0);
+    const done = approveHandoff(answerHandoff(asked, id, "caio", true), c, id, "gestor");
+    expect(done.slots.find((x) => x.id === id)).toMatchObject({ profileId: "caio", publishedProfileId: "ana", handoff: null });
+    expect(done.hasUnpublishedChanges).toBe(true);
+    expect(slotHistory(c, done, id).map((e) => e.text)).toEqual(["Escala publicada, versão 1", "Ana Lima quis passar o plantão para Caio Reis", "Caio Reis aceitou receber o plantão", "Ana Lima → Caio Reis"]);
+  });
+  it("ofertas e aceites: aceita é a que terminou com outro médico no plantão", () => {
+    const { c, s } = setup();
+    expect(offersReport(s)).toEqual({ offered: 0, accepted: 0, open: 0, rate: null });
+    let x = offerSlot(s, "2026-12-20_m_p1", "ana", true);
+    x = offerSlot(x, "2026-12-21_m_p1", "ana", true);
+    x = acceptOffer(applyToOffer(x, c, "2026-12-20_m_p1", "caio", true), c, "2026-12-20_m_p1", "caio", "g");
+    expect(offersReport(x)).toEqual({ offered: 2, accepted: 1, open: 1, rate: 50 });
+    const demo = illustrate(c, s, END)!;
+    const rep = offersReport(demo);
+    expect(rep.offered).toBeGreaterThan(0);
+    expect(rep.accepted).toBeLessThanOrEqual(rep.offered);
+    expect(s.audit.some((a) => a.action === "offer_open")).toBe(false);
+  });
+});
