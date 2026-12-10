@@ -190,7 +190,7 @@ export function LoadingScreen({ onComplete, duration = 1400 }: LoadingScreenProp
 
 
               {/* Losango */}
-              <HmGlassTile className="h-[66%] w-[66%]" />
+              <HmGlassTile className="h-[50%] w-[50%]" />
             </div>
 
             {/* Wordmark */}

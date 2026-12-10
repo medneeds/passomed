@@ -506,7 +506,7 @@ export function AppTopNav() {
         >
           <Tooltip>
             <TooltipTrigger asChild>
-              <button onClick={toggleRail} aria-label={railOpen ? "Recolher menu" : "Expandir menu"} aria-expanded={railOpen} className={cn(RAIL_HANDLE, "-right-3")}>
+              <button onClick={toggleRail} aria-label={railOpen ? "Recolher menu" : "Expandir menu"} aria-expanded={railOpen} className={cn(RAIL_HANDLE, "-right-3", !railOpen && "top-[70px]")}>
                 {railOpen ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </button>
             </TooltipTrigger>

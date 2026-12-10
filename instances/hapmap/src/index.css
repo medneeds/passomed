@@ -1729,35 +1729,44 @@ div:has(+ .side-flow) { background: hsl(0 0% 0% / 0.1) !important; -webkit-backd
 html[data-bed-dragging] :is(.bed-row-vacant, .bed-tile-vacant) { border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6); }
 
 /* ===== Glass 4.0: entrada (login) e carregamento ===== */
-.hm-glass-tile {
-  position: relative;
+.hm-diamond { transform: rotate(45deg); margin: 0 9%; }
+.hm-diamond-glass, .hm-diamond-echo { position: absolute; border-radius: 27%; pointer-events: none; }
+.hm-diamond-glass {
+  inset: 0;
   overflow: hidden;
-  border-radius: 28%;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.14));
-  -webkit-backdrop-filter: blur(22px) saturate(1.7);
-  backdrop-filter: blur(22px) saturate(1.7);
-  box-shadow: 0 24px 60px -20px rgba(0, 14, 60, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -10px 24px -14px rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.02) 42%, rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.12));
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.55), inset -10px -10px 26px -14px rgba(255, 255, 255, 0.28), 0 26px 60px -22px rgba(0, 12, 56, 0.7);
 }
-.hm-glass-tile::after {
+.hm-diamond-glass::after {
   content: "";
   position: absolute;
-  inset: -40%;
-  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.42) 50%, transparent 58%);
-  transform: translateX(-70%);
-  animation: hmSheen 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.8s;
-  pointer-events: none;
+  inset: -50%;
+  background: linear-gradient(90deg, transparent 44%, rgba(255, 255, 255, 0.34) 50%, transparent 56%);
+  transform: translateX(-75%);
+  animation: hmSheen 6s cubic-bezier(0.4, 0, 0.2, 1) infinite 1s;
+}
+.hm-diamond-echo {
+  inset: -14%;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.06), transparent 60%);
+  animation: hmEcho 6s ease-in-out infinite;
 }
 @keyframes hmSheen {
-  0%, 55% { transform: translateX(-70%); }
-  85%, 100% { transform: translateX(70%); }
+  0%, 55% { transform: translateX(-75%); }
+  85%, 100% { transform: translateX(75%); }
+}
+@keyframes hmEcho {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.05); opacity: 0.45; }
 }
 
 .auth-glass-card {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.72);
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.58));
   -webkit-backdrop-filter: blur(30px) saturate(1.8);
   backdrop-filter: blur(30px) saturate(1.8);
   box-shadow: 0 40px 90px -30px rgba(0, 14, 60, 0.65), 0 2px 6px rgba(0, 14, 60, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -1779,6 +1788,10 @@ html[data-bed-dragging] :is(.bed-row-vacant, .bed-tile-vacant) { border-color: h
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(1, 30, 90, 0.06);
   transition: border-color 0.2s, box-shadow 0.25s, background 0.2s;
 }
+/* O cartão é sempre claro: o texto digitado não pode herdar o branco do tema escuro. */
+.auth-glass-input, .dark .auth-glass-input { color: #0f172a !important; -webkit-text-fill-color: #0f172a; caret-color: #0152d4; }
+.auth-glass-input::placeholder, .dark .auth-glass-input::placeholder { color: #64748b !important; -webkit-text-fill-color: #64748b; opacity: 1; }
+.auth-glass-input[type="password"]:not(:placeholder-shown) { font-size: 1.15rem; letter-spacing: 0.28em; }
 .auth-glass-input:hover { border-color: rgba(1, 59, 166, 0.3) !important; }
 .auth-glass-input:focus, .auth-glass-input:focus-visible, .auth-glass-input[data-state="open"] {
   outline: none;
@@ -1794,5 +1807,13 @@ html[data-bed-dragging] :is(.bed-row-vacant, .bed-tile-vacant) { border-color: h
 .auth-glass-button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 .auth-glass-button:active:not(:disabled) { transform: translateY(0) scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
-  .hm-glass-tile::after { animation: none; }
+  .hm-diamond-glass::after, .hm-diamond-echo { animation: none; }
 }
+
+/* Luz por trás do vidro: dá o que refratar e movimento lento ao fundo do login. */
+.auth-aurora { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; animation: authAurora 16s ease-in-out infinite; }
+@keyframes authAurora {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-36px, 28px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) { .auth-aurora { animation: none; } }

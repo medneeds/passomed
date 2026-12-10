@@ -285,7 +285,7 @@ export default function AuthPage() {
               
               {/* Brand Name - Logo Style - smaller */}
               <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-3 flex items-center justify-center gap-4">
-                <HmGlassTile className="h-20 w-20 xl:h-24 xl:w-24" />
+                <HmGlassTile className="h-[68px] w-[68px] xl:h-20 xl:w-20" />
                 <div className="relative flex flex-col items-start leading-[0.85]">
                   <h1 className="font-brand text-5xl xl:text-6xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                     hap
@@ -342,6 +342,8 @@ export default function AuthPage() {
           
           {/* Right Panel - Form - perfectly centered with breathing room */}
           <div className="w-[55%] xl:w-1/2 flex items-center justify-center p-8 xl:p-12 relative">
+            <div aria-hidden className="auth-aurora right-[14%] top-[18%] h-72 w-72 bg-[#5fc8ff]/40" />
+            <div aria-hidden className="auth-aurora bottom-[14%] left-[16%] h-80 w-80 bg-[#8a7dff]/30 [animation-delay:-8s]" />
             {/* Subtle background pattern for form panel */}
             <div className="absolute inset-0 opacity-[0.015]" style={{
               backgroundImage: `radial-gradient(circle at 1px 1px, #013ba6 1px, transparent 0)`,
@@ -585,7 +587,7 @@ export default function AuthPage() {
             {/* Logo da rede removida a pedido */}
             
             <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 flex items-center justify-center gap-3">
-              <HmGlassTile className="h-14 w-14" />
+              <HmGlassTile className="h-12 w-12" />
               <div className="relative flex flex-col items-start leading-[0.85]">
                 <h1 className="font-brand text-4xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                   hap

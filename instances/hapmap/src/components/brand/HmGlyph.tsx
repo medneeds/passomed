@@ -47,11 +47,19 @@ export function BrandMarks({ version, className, onDark = false }: { version: st
   );
 }
 
-/** Peça de vidro que abriga o símbolo sobre o fundo azul (login e carregamento). */
+/**
+ * Losango de vidro que abriga o símbolo sobre o fundo azul (login e carregamento):
+ * quase transparente, com borda de luz, um eco externo para dar profundidade e brilho que atravessa.
+ * `className` define o lado do losango (ex.: "h-16 w-16"); a peça ocupa ~1,4x isso na diagonal.
+ */
 export function HmGlassTile({ className }: { className?: string }) {
   return (
-    <div className={cn("hm-glass-tile flex shrink-0 items-center justify-center", className)}>
-      <HmGlyph className="w-[62%] text-white drop-shadow-[0_2px_10px_rgba(0,20,80,0.35)]" />
+    <div className={cn("hm-diamond relative shrink-0", className)}>
+      <span aria-hidden className="hm-diamond-echo" />
+      <span aria-hidden className="hm-diamond-glass" />
+      <span className="absolute inset-0 flex items-center justify-center" style={{ transform: "rotate(-45deg)" }}>
+        <HmGlyph className="w-[70%] text-white drop-shadow-[0_2px_12px_rgba(0,20,80,0.45)]" />
+      </span>
     </div>
   );
 }
