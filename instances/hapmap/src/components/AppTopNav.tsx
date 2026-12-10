@@ -315,7 +315,7 @@ export function AppTopNav() {
     });
 
   const logo = (
-    <HmGlyph tone="brand" className={cn("transition-all duration-200", railOpen ? "w-[58px]" : "w-8")} />
+    <HmGlyph tone="brand" registered={railOpen} className={cn("transition-all duration-200", railOpen ? "w-[62px]" : "w-8")} />
   );
 
   const renderGroupButton = (g: NavGroup) => {
