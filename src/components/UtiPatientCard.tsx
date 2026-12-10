@@ -1,6 +1,6 @@
 import { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
-import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN } from "@/components/patient-card/ColumnExtras";
+import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_DEVICES, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN, QUICK_SPECIALTIES } from "@/components/patient-card/ColumnExtras";
 import { PatientDocumentsDialog } from "./PatientDocumentsDialog";
 import { PatientMovementSheet } from "./PatientMovementSheet";
 import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
@@ -829,6 +829,7 @@ export function UtiPatientCard({
                     items={dispositivos}
                     onUpdate={(items) => handleUpdateField("utiDevices", items)}
                     label="DISPOSITIVOS"
+                    headerActions={<QuickTemplates title="Dispositivos frequentes" groups={QUICK_DEVICES} items={dispositivos} onChange={(items) => handleUpdateField("utiDevices", items)} loose />}
                     colorClass="bg-red-50/50 dark:bg-red-900/10 border border-red-200/30 dark:border-red-800/20"
                     alwaysShowAll
                     highlightColorVariant={colorVariant}
@@ -864,6 +865,7 @@ export function UtiPatientCard({
                     items={especialidades}
                     onUpdate={(items) => handleUpdateField("utiSpecialties", items)}
                     label="ESPECIALIDADES"
+                    headerActions={<QuickTemplates title="Especialidades em acompanhamento" groups={QUICK_SPECIALTIES} items={especialidades} onChange={(items) => handleUpdateField("utiSpecialties", items)} wide />}
                     colorClass="bg-muted/50 border border-border/50"
                     alwaysShowAll
                     highlightColorVariant={colorVariant}
