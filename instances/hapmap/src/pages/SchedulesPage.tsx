@@ -14,7 +14,7 @@ import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
   setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
-import { ensureDemo, saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
+import { ensureDemo, setEscalasScope, saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
 
 type Tab = "painel" | "mes" | "padrao" | "equipe" | "ausencias" | "regras";
@@ -112,7 +112,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 export default function SchedulesPage() {
   const { user } = useAuth();
-  const { currentHospital } = useHospital();
+  const { currentHospital, currentState } = useHospital();
+  setEscalasScope(currentState?.id);
   const { currentDepartment } = useDepartment();
   const { toast } = useToast();
   const released = canAccessSchedules(user);
@@ -135,7 +136,7 @@ export default function SchedulesPage() {
     let alive = true;
     void ensureDemo(currentHospital.id, currentDepartment, "demonstração").then((loaded) => { if (alive && loaded) { setMonth("2026-12"); setSeed((n) => n + 1); } }).catch(() => undefined);
     return () => { alive = false; };
-  }, [mode, currentHospital, currentDepartment]);
+  }, [mode, currentHospital, currentDepartment, currentState]);
   const { config, schedule: stored, previous, loading, shared, groups, setConfig, setSchedule, setGroups } = useEscalas(mode ? currentHospital?.id : undefined, currentDepartment, month, group, seed);
   // O profissional vê só o que foi publicado: nunca o rascunho nem as alterações ainda não publicadas.
   const schedule = useMemo(() => (readOnly && stored ? (stored.version > 0 ? { ...stored, slots: stored.slots.map((x) => ({ ...x, profileId: x.publishedProfileId })) } : null) : stored), [stored, readOnly]);
@@ -359,7 +360,7 @@ export default function SchedulesPage() {
       )}
       <div className={cn("mb-4 flex flex-wrap items-center gap-3", readOnly && "hidden")}>
         <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
-        {!shared && !loading && <p className="text-[11px] text-muted-foreground">Salvo só neste navegador, por enquanto.</p>}
+        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className={cn("h-1.5 w-1.5 rounded-full", shared ? "bg-emerald-500" : "bg-amber-500")} />{loading ? "" : shared ? "Sincronizado entre aparelhos" : "Salvo só neste navegador"}</p>
       </div>
 
       {loading ? (

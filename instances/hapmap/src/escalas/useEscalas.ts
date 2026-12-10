@@ -15,16 +15,43 @@ const localKey = (unit: string, dept: string, key: string) => `escalas.${unit}.$
 // A tabela ainda não está nos tipos gerados.
 const table = () => (supabase as unknown as { from: (t: string) => any }).from(TABLE);
 
+/**
+ * Guarda compartilhada entre aparelhos. Enquanto a tabela própria (`esc_state`) não existe, usa
+ * linhas reservadas da tabela de anotações da unidade, que já existe: o campo `department` leva
+ * o prefixo "ESCALAS::" e o conteúdo é o JSON. As anotações do setor não enxergam essas linhas.
+ */
+const NOTES = "unit_shared_notes";
+const notesTable = () => (supabase as unknown as { from: (t: string) => any }).from(NOTES);
+const noteKey = (dept: string, key: string) => `ESCALAS::${dept}::${key}`;
+let backend: "esc" | "notes" | "none" | null = null;
+let stateId = "";
+export const setEscalasScope = (state: string | undefined) => { if (state && state !== stateId) { stateId = state; if (backend === "none") backend = null; } };
+
 async function remoteLoad(unit: string, dept: string, key: string): Promise<{ ok: boolean; data: Stored | null }> {
+  if (backend === null || backend === "esc") {
+    try {
+      const { data, error } = await table().select("data").eq("hospital_unit_id", unit).eq("department", dept).eq("key", key).maybeSingle();
+      if (!error) { backend = "esc"; return { ok: true, data: (data?.data as Stored) ?? null }; }
+    } catch { /* tenta a guarda reserva */ }
+    if (backend === "esc") return { ok: false, data: null };
+  }
+  if (backend === "none" || !stateId) return { ok: false, data: null };
   try {
-    const { data, error } = await table().select("data").eq("hospital_unit_id", unit).eq("department", dept).eq("key", key).maybeSingle();
-    if (error) return { ok: false, data: null };
-    return { ok: true, data: (data?.data as Stored) ?? null };
-  } catch { return { ok: false, data: null }; }
+    const { data, error } = await notesTable().select("content").eq("hospital_unit_id", unit).eq("state_id", stateId).eq("department", noteKey(dept, key)).maybeSingle();
+    if (error) { backend = "none"; return { ok: false, data: null }; }
+    backend = "notes";
+    return { ok: true, data: data?.content ? (JSON.parse(data.content) as Stored) : null };
+  } catch { backend = "none"; return { ok: false, data: null }; }
 }
 async function remoteSave(unit: string, dept: string, key: string, value: Stored): Promise<boolean> {
   try {
-    const { error } = await table().upsert({ hospital_unit_id: unit, department: dept, key, data: value, updated_at: new Date().toISOString() }, { onConflict: "hospital_unit_id,department,key" });
+    if (backend === "esc") {
+      const { error } = await table().upsert({ hospital_unit_id: unit, department: dept, key, data: value, updated_at: new Date().toISOString() }, { onConflict: "hospital_unit_id,department,key" });
+      return !error;
+    }
+    if (backend === null) await remoteLoad(unit, dept, key);
+    if (backend !== "notes" || !stateId) return false;
+    const { error } = await notesTable().upsert({ hospital_unit_id: unit, state_id: stateId, department: noteKey(dept, key), content: JSON.stringify(value), updated_at: new Date().toISOString() }, { onConflict: "hospital_unit_id,state_id,department" });
     return !error;
   } catch { return false; }
 }
@@ -61,26 +88,33 @@ export function useEscalas(unitId: string | undefined, department: string, month
     let alive = true;
     scope.current = { unit: unitId, dept: department, month, prefix };
     setLoading(true);
-    (async () => {
+    const pull = async () => {
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const keep = <T,>(next: T) => (prev: T) => (same(prev, next) ? prev : next);
       const load = async (key: string) => {
         const remote = await remoteLoad(unitId, department, key);
         return { remoteOk: remote.ok, value: remote.ok ? remote.data ?? localLoad(localKey(unitId, department, key)) : localLoad(localKey(unitId, department, key)) };
       };
       const [c, s, p, g] = await Promise.all([load(prefix + "config"), load(prefix + month), load(prefix + addMonths(month, -1)), load("groups")]);
       if (!alive) return;
-      setGroupsState(Array.isArray(g.value) && g.value.length ? (g.value as EscalaGroup[]) : defaultGroups(department));
+      setGroupsState(keep<EscalaGroup[]>(Array.isArray(g.value) && g.value.length ? (g.value as EscalaGroup[]) : defaultGroups(department)));
       setShared(c.remoteOk);
-      setConfigState({ ...(group === "porta" ? portaConfig() : emptyConfig()), ...((c.value as SectorConfig) ?? {}) });
-      setScheduleState((s.value as MonthSchedule) ?? null);
-      setPrevious((p.value as MonthSchedule) ?? null);
+      setConfigState(keep<SectorConfig>({ ...(group === "porta" ? portaConfig() : emptyConfig()), ...((c.value as SectorConfig) ?? {}) }));
+      setScheduleState(keep<MonthSchedule | null>((s.value as MonthSchedule) ?? null));
+      setPrevious(keep<MonthSchedule | null>((p.value as MonthSchedule) ?? null));
       setLoading(false);
-    })();
-    return () => { alive = false; };
+    };
+    void pull();
+    // Atualização entre aparelhos: confere o que mudou a cada 12 s, com a aba visível.
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible" && Date.now() - lastWrite.current > 4000) void pull(); }, 12000);
+    return () => { alive = false; window.clearInterval(timer); };
   }, [unitId, department, month, prefix, group, reloadKey]);
 
+  const lastWrite = useRef(0);
   const persist = useCallback((key: string, value: Stored) => {
     const { unit, dept } = scope.current;
     if (!unit) return;
+    lastWrite.current = Date.now();
     localSave(localKey(unit, dept, key), value);
     void remoteSave(unit, dept, key, value).then((ok) => setShared(ok));
   }, []);
@@ -99,16 +133,18 @@ export function useEscalasOverview(unitId: string | undefined, department: strin
   useEffect(() => {
     if (!unitId) return;
     let alive = true;
-    (async () => {
+    const pull = async () => {
       const out = await Promise.all(groups.map(async (group) => {
         const prefix = group.id ? `${group.id}:` : "";
         const get = async (key: string) => { const r = await remoteLoad(unitId, department, key); return (r.ok ? r.data : null) ?? localLoad(localKey(unitId, department, key)); };
         const [c, s] = await Promise.all([get(prefix + "config"), get(prefix + month)]);
         return { group, config: { ...(group.id === "porta" ? portaConfig() : emptyConfig()), ...((c as SectorConfig) ?? {}) }, schedule: (s as MonthSchedule) ?? null };
       }));
-      if (alive) setData(out);
-    })();
-    return () => { alive = false; };
+      if (alive) setData((prev) => (JSON.stringify(prev) === JSON.stringify(out) ? prev : out));
+    };
+    void pull();
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void pull(); }, 15000);
+    return () => { alive = false; window.clearInterval(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unitId, department, month, ids, refreshKey]);
   return data;
@@ -117,8 +153,8 @@ export function useEscalasOverview(unitId: string | undefined, department: strin
 /** Grava de uma vez os grupos, o padrão e a escala importados de um arquivo. */
 export async function saveImported(unit: string, department: string, month: string, entries: { group: EscalaGroup; config: SectorConfig; schedule: MonthSchedule }[]) {
   const put = async (key: string, value: Stored) => { localSave(localKey(unit, department, key), value); await remoteSave(unit, department, key, value); };
-  await put("groups", entries.map((e) => e.group));
   for (const e of entries) { const prefix = e.group.id ? `${e.group.id}:` : ""; await put(prefix + "config", e.config); await put(prefix + month, e.schedule); }
+  await put("groups", entries.map((e) => e.group));
 }
 
 /**
@@ -128,13 +164,25 @@ export async function saveImported(unit: string, department: string, month: stri
  */
 export async function ensureDemo(unit: string, department: string, by: string): Promise<boolean> {
   if (!(/URG|EMERG/i.test(department) && /ADULT/i.test(department))) return false;
-  const marker = `escalas.demo.${unit}.${department}`;
-  try { if (localStorage.getItem(marker)) return false; } catch { return false; }
-  const has = async (key: string) => !!localLoad(localKey(unit, department, key)) || !!(await remoteLoad(unit, department, key)).data;
-  if ((await has("config")) || (await has("porta:config")) || (await has("groups"))) { try { localStorage.setItem(marker, "tinha-dados"); } catch { /* segue */ } return false; }
+  const marker = `escalas.demo2.${unit}.${department}`;
+  const old = `escalas.demo.${unit}.${department}`;
+  let state: string | null = null, loadedHere = false;
+  try { state = localStorage.getItem(marker); loadedHere = localStorage.getItem(old) === "carregada"; } catch { return false; }
+  if (state) return false;
+  const mark = (v: string) => { try { localStorage.setItem(marker, v); } catch { /* segue */ } };
+  const probe = await remoteLoad(unit, department, "groups");
+  if (probe.ok && probe.data) { mark("compartilhada"); return true; }
+  const prefix = `escalas.${unit}.${department}.`;
+  if (probe.ok && loadedHere) {
+    // Este aparelho já tinha a demonstração: sobe o que está aqui para os outros aparelhos enxergarem.
+    const keys: string[] = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(prefix)) keys.push(k.slice(prefix.length)); } } catch { /* segue */ }
+    for (const k of keys.sort((a, b) => (a === "groups" ? 1 : b === "groups" ? -1 : 0))) { const v = localLoad(prefix + k); if (v) await remoteSave(unit, department, k, v); }
+    mark("enviada"); return true;
+  }
   const [{ default: file }, { importFile }] = await Promise.all([import("./demo-dez-2026.json"), import("./model")]);
   const entries = importFile(file as unknown as Parameters<typeof importFile>[0], by);
   await saveImported(unit, department, (file as { month: string }).month, entries);
-  try { localStorage.setItem(marker, "carregada"); } catch { /* segue */ }
+  mark("carregada");
   return true;
 }
