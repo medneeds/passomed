@@ -308,66 +308,32 @@ export default function AuthPage() {
             <div className="absolute top-[10%] left-[5%] w-48 h-48 bg-gradient-radial from-white/10 to-transparent rounded-full blur-2xl animate-[float_10s_ease-in-out_infinite]" />
             <div className="absolute bottom-[15%] right-[10%] w-64 h-64 bg-gradient-radial from-white/8 to-transparent rounded-full blur-3xl animate-[float_12s_ease-in-out_infinite_2s]" />
             
-            <div className="auth-copy relative z-10 text-center max-w-md animate-in fade-in-0 slide-in-from-left-8 duration-1000">
+            <div className="auth-copy relative z-10 text-center max-w-xl animate-in fade-in-0 slide-in-from-left-8 duration-1000">
               {/* Logo da rede removida a pedido */}
               
               {/* Brand Name - Logo Style - smaller */}
-              <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-5 flex items-center justify-center gap-6">
-                <HmGlassTile className="h-[104px] w-[104px] xl:h-[120px] xl:w-[120px]" />
+              <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-8 flex items-center justify-center gap-9 xl:gap-11">
+                <HmGlassTile className="h-[136px] w-[136px] xl:h-[160px] xl:w-[160px]" />
                 <div className="relative flex flex-col items-start leading-[0.85]">
-                  <h1 className="font-brand text-5xl xl:text-6xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
+                  <h1 className="font-brand text-7xl xl:text-[5.5rem] tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                     hap
                   </h1>
-                  <h1 className="font-brand text-5xl xl:text-6xl tracking-[0.08em] lowercase text-white/95 drop-shadow-lg" style={{ fontWeight: 100 }}>
+                  <h1 className="font-brand text-7xl xl:text-[5.5rem] tracking-[0.08em] lowercase text-white/95 drop-shadow-lg" style={{ fontWeight: 100 }}>
                     map
                   </h1>
-                  <BrandMarks onDark version={whitelabel.platform.version} className="absolute left-full top-0 ml-1.5 text-[11px]" />
+                  <BrandMarks onDark version={whitelabel.platform.version} className="absolute left-full top-1 ml-2 text-[13px]" />
                 </div>
               </div>
 
               
               {/* Slogan - smaller */}
-              <p className="text-white/60 text-sm xl:text-base font-light tracking-wide animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-300 mb-6 italic">
+              <p className="text-white/75 text-base xl:text-lg font-light tracking-wide animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-300 italic">
                 {whitelabel.platform.slogan}
               </p>
               
-              {/* Elegant divider - smaller */}
-              <div className="flex items-center justify-center gap-3 mb-5 animate-in fade-in-0 duration-1000 delay-400">
-                <div className="h-px w-12 bg-gradient-to-r from-transparent to-white/30" />
-                <Sparkles className="h-3 w-3 text-white/40" />
-                <div className="h-px w-12 bg-gradient-to-l from-transparent to-white/30" />
-              </div>
-              
-              {/* Feature highlights - more compact */}
-              <div className="space-y-3 text-left animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-500">
-                {whitelabel.loginFeatures.map((feature, idx) => (
-                  <div key={idx} className="flex items-center gap-3 text-white/60 hover:text-white/90 transition-colors duration-300 group">
-                    <div className="h-8 w-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-white/10 group-hover:border-white/20 transition-all duration-300">
-                      {idx === 0 ? <Building2 className="h-4 w-4" /> : idx === 1 ? <User className="h-4 w-4" /> : idx === 2 ? <Sparkles className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-                    </div>
-                    <span className="text-xs font-light tracking-wide">{feature}</span>
-                  </div>
-                ))}
-              </div>
-              
-            </div>
-
-            {/* Unified footer: credits + LGPD compliance in one line */}
-            <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-3 px-4 animate-in fade-in-0 duration-1000 delay-700">
-              <FileCheck className="h-3 w-3 text-green-400 shrink-0" />
-              <p className="text-[9px] text-white/50 tracking-wide truncate">
-                <span className="text-white/70 font-semibold">{whitelabel.compliance.complianceBadgeTitle}</span>
-                <span className="mx-1.5 text-white/25">·</span>
-                {whitelabel.compliance.legalReferences}
-              </p>
-              <span className="h-3 w-px bg-white/20 shrink-0" />
-              <p className="text-[9px] text-white/40 tracking-wide shrink-0">
-                <span className="uppercase tracking-[0.15em] text-white/30">{whitelabel.credits.developerLabel}</span>{" "}
-                <span className="font-semibold text-white/60">{whitelabel.credits.developerName}</span>
-              </p>
             </div>
           </div>
-          
+
           {/* Right Panel - Form - perfectly centered with breathing room */}
           <div className="w-[55%] xl:w-1/2 flex items-center justify-center p-8 xl:p-12 relative">
             <div aria-hidden className="auth-aurora right-[14%] top-[18%] h-72 w-72 bg-[#5fc8ff]/40" />
@@ -598,6 +564,27 @@ export default function AuthPage() {
               </form>
             </div>
           </div>
+          {/* Rodapé: o que a plataforma entrega e os créditos, em duas linhas discretas. */}
+          <footer className="auth-footer absolute inset-x-0 bottom-0 z-10 px-8 pb-5 pt-10 animate-in fade-in-0 duration-1000 delay-700">
+            <ul className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
+              {whitelabel.loginFeatures.map((feature, idx) => (
+                <li key={idx} className="flex items-center gap-2 text-[12px] font-light tracking-wide text-white/75">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-white/[0.07]">
+                    {idx === 0 ? <Building2 className="h-3.5 w-3.5" /> : idx === 1 ? <User className="h-3.5 w-3.5" /> : idx === 2 ? <Sparkles className="h-3.5 w-3.5" /> : <Shield className="h-3.5 w-3.5" />}
+                  </span>
+                  {feature}
+                </li>
+              ))}
+            </ul>
+            <div className="mx-auto mt-3 h-px w-full max-w-3xl bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+            <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] tracking-wide text-white/55">
+              <span>© {new Date().getFullYear()} {whitelabel.platform.name}. Todos os direitos reservados.</span>
+              <span className="h-3 w-px bg-white/20" />
+              <span>{whitelabel.credits.developerLabel} <strong className="font-semibold text-white/80">{whitelabel.credits.developerName}</strong></span>
+              <span className="h-3 w-px bg-white/20" />
+              <span className="flex items-center gap-1.5"><FileCheck className="h-3 w-3 text-green-400" />{whitelabel.compliance.complianceBadgeTitle} · {whitelabel.compliance.legalReferences}</span>
+            </p>
+          </footer>
         </div>
         )}
 
@@ -615,7 +602,7 @@ export default function AuthPage() {
             {/* Logo da rede removida a pedido */}
             
             <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 flex items-center justify-center gap-3">
-              <HmGlassTile className="h-[72px] w-[72px]" />
+              <HmGlassTile className="h-[84px] w-[84px]" />
               <div className="relative flex flex-col items-start leading-[0.85]">
                 <h1 className="font-brand text-4xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                   hap

@@ -75,7 +75,7 @@ export const whitelabel = {
   // ── Créditos / Rodapé ──
   credits: {
     /** Nome do desenvolvedor/empresa */
-    developerName: "Medneeds",
+    developerName: "MedNeeds",
     /** Texto completo do rodapé de desenvolvimento */
     developerLabel: "Desenvolvido por",
     /** Assinatura do autor (usada em documentos impressos) */
