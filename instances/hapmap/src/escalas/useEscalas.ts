@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { addMonths } from "./engine";
-import { emptyConfig, type MonthSchedule, type SectorConfig } from "./model";
+import { emptyConfig, portaConfig, type MonthSchedule, type SectorConfig } from "./model";
 
 /**
  * Guarda das Escalas: uma linha por setor para o que é permanente ("config") e uma por mês.
@@ -9,7 +9,7 @@ import { emptyConfig, type MonthSchedule, type SectorConfig } from "./model";
  * neste navegador, para o gestor já poder montar a escala.
  */
 const TABLE = "esc_state";
-type Stored = SectorConfig | MonthSchedule;
+type Stored = SectorConfig | MonthSchedule | EscalaGroup[];
 const localKey = (unit: string, dept: string, key: string) => `escalas.${unit}.${dept}.${key}`;
 
 // A tabela ainda não está nos tipos gerados.
@@ -31,35 +31,52 @@ async function remoteSave(unit: string, dept: string, key: string, value: Stored
 const localLoad = (k: string): Stored | null => { try { const raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : null; } catch { return null; } };
 const localSave = (k: string, v: Stored) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço: segue em memória */ } };
 
-export function useEscalas(unitId: string | undefined, department: string, month: string) {
+export interface EscalaGroup { id: string; name: string }
+/** Grupos de escala dentro do setor (ex.: Líderes e Porta). O primeiro usa as chaves sem prefixo. */
+export const defaultGroups = (department: string): EscalaGroup[] =>
+  /URG|EMERG/i.test(department) && /ADULT/i.test(department) ? [{ id: "", name: "Líderes" }, { id: "porta", name: "Porta" }] : [{ id: "", name: "Escala do setor" }];
+
+export type UnlockResult = "ok" | "errada" | "sem_senha" | "indisponivel";
+const rpc = (fn: string, args: Record<string, unknown>) => (supabase as unknown as { rpc: (f: string, a: unknown) => Promise<{ data: unknown; error: unknown }> }).rpc(fn, args);
+export async function unlockEscalas(unit: string, kind: "gestao" | "profissional", password: string): Promise<UnlockResult> {
+  try { const { data, error } = await rpc("esc_unlock", { p_unit: unit, p_kind: kind, p_password: password }); return !error && (data === "ok" || data === "errada" || data === "sem_senha") ? data : "indisponivel"; } catch { return "indisponivel"; }
+}
+export async function setEscalasPassword(unit: string, kind: "gestao" | "profissional", password: string): Promise<boolean> {
+  try { const { error } = await rpc("esc_set_password", { p_unit: unit, p_kind: kind, p_password: password }); return !error; } catch { return false; }
+}
+
+export function useEscalas(unitId: string | undefined, department: string, month: string, group = "") {
+  const prefix = group ? `${group}:` : "";
+  const [groups, setGroupsState] = useState<EscalaGroup[]>(() => defaultGroups(department));
   const [config, setConfigState] = useState<SectorConfig>(emptyConfig);
   const [schedule, setScheduleState] = useState<MonthSchedule | null>(null);
   const [previous, setPrevious] = useState<MonthSchedule | null>(null);
   const [loading, setLoading] = useState(true);
   /** true = salvo no banco da unidade; false = só neste navegador. */
   const [shared, setShared] = useState(false);
-  const scope = useRef({ unit: "", dept: "", month: "" });
+  const scope = useRef({ unit: "", dept: "", month: "", prefix: "" });
 
   useEffect(() => {
     if (!unitId) return;
     let alive = true;
-    scope.current = { unit: unitId, dept: department, month };
+    scope.current = { unit: unitId, dept: department, month, prefix };
     setLoading(true);
     (async () => {
       const load = async (key: string) => {
         const remote = await remoteLoad(unitId, department, key);
         return { remoteOk: remote.ok, value: remote.ok ? remote.data ?? localLoad(localKey(unitId, department, key)) : localLoad(localKey(unitId, department, key)) };
       };
-      const [c, s, p] = await Promise.all([load("config"), load(month), load(addMonths(month, -1))]);
+      const [c, s, p, g] = await Promise.all([load(prefix + "config"), load(prefix + month), load(prefix + addMonths(month, -1)), load("groups")]);
       if (!alive) return;
+      setGroupsState(Array.isArray(g.value) && g.value.length ? (g.value as EscalaGroup[]) : defaultGroups(department));
       setShared(c.remoteOk);
-      setConfigState({ ...emptyConfig(), ...((c.value as SectorConfig) ?? {}) });
+      setConfigState({ ...(group === "porta" ? portaConfig() : emptyConfig()), ...((c.value as SectorConfig) ?? {}) });
       setScheduleState((s.value as MonthSchedule) ?? null);
       setPrevious((p.value as MonthSchedule) ?? null);
       setLoading(false);
     })();
     return () => { alive = false; };
-  }, [unitId, department, month]);
+  }, [unitId, department, month, prefix, group]);
 
   const persist = useCallback((key: string, value: Stored) => {
     const { unit, dept } = scope.current;
@@ -68,8 +85,9 @@ export function useEscalas(unitId: string | undefined, department: string, month
     void remoteSave(unit, dept, key, value).then((ok) => setShared(ok));
   }, []);
 
-  const setConfig = useCallback((next: SectorConfig) => { setConfigState(next); persist("config", next); }, [persist]);
-  const setSchedule = useCallback((next: MonthSchedule) => { setScheduleState(next); persist(scope.current.month, next); }, [persist]);
+  const setConfig = useCallback((next: SectorConfig) => { setConfigState(next); persist(scope.current.prefix + "config", next); }, [persist]);
+  const setSchedule = useCallback((next: MonthSchedule) => { setScheduleState(next); persist(scope.current.prefix + scope.current.month, next); }, [persist]);
+  const setGroups = useCallback((next: EscalaGroup[]) => { setGroupsState(next); persist("groups", next); }, [persist]);
 
-  return { config, schedule, previous, loading, shared, setConfig, setSchedule };
+  return { config, schedule, previous, loading, shared, groups, setConfig, setSchedule, setGroups };
 }

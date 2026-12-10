@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { AlertTriangle, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
@@ -14,7 +14,7 @@ import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
   setSlot, shortName, swapSlots, uid, warningText, weekNumber, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
-import { useEscalas } from "@/escalas/useEscalas";
+import { setEscalasPassword, unlockEscalas, useEscalas } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
 
 type Tab = "mes" | "padrao" | "equipe" | "ausencias" | "regras";
@@ -62,9 +62,11 @@ function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, d
 }
 
 /** Bloco de uma semana no formato da planilha: turnos nas linhas, dias nas colunas. */
-function WeekBlock({ title, subtitle, shifts, headers, renderCell }: {
+function WeekBlock({ title, subtitle, shifts, headers, renderCell, count }: {
   title: string; subtitle?: string; shifts: Shift[]; headers: { label: string; sub?: string; dim?: boolean; accent?: boolean }[];
   renderCell: (shift: Shift, positionKey: string, column: number) => ReactNode;
+  /** Quantos médicos há no turno em cada coluna (linha de contagem, como "09 médicos" da planilha). */
+  count?: (shift: Shift, column: number) => number | null;
 }) {
   return (
     <GlassPanel className="p-3">
@@ -73,20 +75,29 @@ function WeekBlock({ title, subtitle, shifts, headers, renderCell }: {
         {subtitle && <p className="text-[11px] text-muted-foreground">{subtitle}</p>}
       </div>
       <div className="notes-scroll overflow-x-auto">
-        <div className="grid min-w-[720px] grid-cols-[78px_26px_repeat(7,minmax(0,1fr))] gap-1">
+        <div className="grid min-w-[720px] grid-cols-[52px_26px_repeat(7,minmax(0,1fr))] gap-1">
           <span /><span />
           {headers.map((h, i) => (
             <div key={i} className={cn("pb-0.5 text-center text-[10px] font-semibold uppercase tracking-wide", h.dim ? "text-muted-foreground/40" : h.accent ? "text-primary" : "text-muted-foreground")}>
               {h.label}{h.sub && <span className="ml-1 text-[12px] font-bold tabular-nums text-foreground">{h.sub}</span>}
             </div>
           ))}
-          {shifts.map((sh) => sh.positions.map((pos, pi) => (
-            <div key={sh.id + pos.key} className={cn("contents", pi === 0 && "[&>*]:mt-1.5")}>
-              <div className="flex items-center text-[10px] font-semibold tabular-nums text-muted-foreground">{pi === 0 ? `${sh.startTime}–${sh.endTime}` : ""}</div>
-              <div className="flex items-center justify-center text-[10px] font-bold text-muted-foreground">{pos.name}</div>
-              {headers.map((_, col) => <div key={col}>{renderCell(sh, pos.key, col)}</div>)}
+          {shifts.map((sh) => (
+            <div key={sh.id} className="contents">
+              <div className="col-span-2 mt-2 flex items-center text-[10.5px] font-bold tabular-nums text-foreground">{sh.startTime}–{sh.endTime}</div>
+              {headers.map((_, col) => {
+                const n = count?.(sh, col);
+                return <div key={col} className="mt-2 flex items-center justify-center text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground">{n == null ? "" : `${n} ${n === 1 ? "médico" : "médicos"}`}</div>;
+              })}
+              {sh.positions.map((pos) => (
+                <div key={pos.key} className="contents">
+                  <div />
+                  <div className="flex items-center justify-center text-[10px] font-bold text-muted-foreground">{pos.name}</div>
+                  {headers.map((_, col) => <div key={col}>{renderCell(sh, pos.key, col)}</div>)}
+                </div>
+              ))}
             </div>
-          )))}
+          ))}
         </div>
       </div>
     </GlassPanel>
@@ -106,7 +117,18 @@ export default function SchedulesPage() {
   const by = scheduleUsername(user) || "gestor";
   const [month, setMonth] = useState(thisMonth);
   const [tab, setTab] = useState<Tab>("mes");
-  const { config, schedule, previous, loading, shared, setConfig, setSchedule } = useEscalas(released ? currentHospital?.id : undefined, currentDepartment, month);
+  // Entrada do ambiente: gestão (monta e publica) ou profissional (consulta a escala publicada).
+  const [mode, setModeState] = useState<"gestao" | "profissional" | null>(() => { try { return (sessionStorage.getItem("escalas.modo") as "gestao" | "profissional" | null) || null; } catch { return null; } });
+  const setMode = (m: "gestao" | "profissional" | null) => { setModeState(m); try { if (m) sessionStorage.setItem("escalas.modo", m); else sessionStorage.removeItem("escalas.modo"); } catch { /* segue sem lembrar */ } };
+  const [asking, setAsking] = useState<"gestao" | "profissional" | null>(null);
+  const [password, setPassword] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [gate, setGate] = useState("");
+  const [group, setGroup] = useState("");
+  const readOnly = mode === "profissional";
+  const { config, schedule: stored, previous, loading, shared, groups, setConfig, setSchedule, setGroups } = useEscalas(mode ? currentHospital?.id : undefined, currentDepartment, month, group);
+  // O profissional vê só o que foi publicado: nunca o rascunho nem as alterações ainda não publicadas.
+  const schedule = useMemo(() => (readOnly && stored ? (stored.version > 0 ? { ...stored, slots: stored.slots.map((x) => ({ ...x, profileId: x.publishedProfileId })) } : null) : stored), [stored, readOnly]);
 
   const [editing, setEditing] = useState<{ slot: Slot; profileId: string | null; swapWith?: string } | null>(null);
   const [reason, setReason] = useState("");
@@ -130,13 +152,44 @@ export default function SchedulesPage() {
 
   const run = (fn: () => void) => { try { fn(); } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível concluir.", variant: "destructive" }); } };
 
-  if (!released) {
+  const enter = async (kind: "gestao" | "profissional") => {
+    if (!currentHospital) return;
+    setChecking(true); setGate("");
+    const result = await unlockEscalas(currentHospital.id, kind, password);
+    setChecking(false);
+    // Enquanto a senha não existe no banco, a gestão segue restrita aos usuários liberados.
+    if (result === "ok" || ((result === "sem_senha" || result === "indisponivel") && (kind === "profissional" || released))) { setPassword(""); setAsking(null); setMode(kind); return; }
+    setGate(result === "errada" ? "Senha incorreta." : "Acesso ainda não liberado para o seu usuário.");
+  };
+
+  if (!mode) {
+    const options = [
+      { kind: "gestao" as const, icon: ShieldCheck, title: "Gestão", text: "Monta o padrão, gera o mês, ajusta e publica a escala." },
+      { kind: "profissional" as const, icon: Stethoscope, title: "Profissional", text: "Consulta a escala publicada do setor." },
+    ];
     return (
-      <div className="app-glass-scope container mx-auto grid min-h-[60vh] max-w-md place-items-center px-4 py-10 text-center">
-        <div>
-          <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><LockKeyhole className="h-6 w-6" /></span>
-          <h1 className="text-xl font-bold tracking-tight">Escalas (MedNeeds)</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Recurso adicional, com acesso restrito. Ainda não está liberado para o seu usuário.</p>
+      <div className="app-glass-scope mx-auto grid min-h-[70vh] max-w-2xl place-items-center px-4 py-10">
+        <div className="w-full">
+          <p className={cn(LABEL, "text-center")}>Escalas (MedNeeds)</p>
+          <h1 className="mt-1 text-center text-2xl font-bold tracking-tight">Como você quer entrar?</h1>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {options.map(({ kind, icon: Icon, title, text }) => (
+              <GlassPanel key={kind} className={cn("p-5 transition-all duration-200", asking === kind ? "border-primary/50 shadow-lg" : "hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg")}>
+                <button type="button" className="block w-full text-left" onClick={() => { setAsking(kind); setPassword(""); setGate(""); }}>
+                  <span className="mb-3 grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>
+                  <span className="flex items-center gap-1.5 text-base font-bold">{title}<LockKeyhole className="h-3.5 w-3.5 text-muted-foreground" /></span>
+                  <span className="mt-1 block text-xs leading-snug text-muted-foreground">{text}</span>
+                </button>
+                {asking === kind && (
+                  <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault(); void enter(kind); }}>
+                    <GlassField icon={KeyRound} type="password" autoFocus autoComplete="off" placeholder="Senha" aria-label={`Senha de ${title}`} value={password} onChange={(e) => setPassword(e.target.value)} />
+                    {gate && <p role="alert" className="text-xs font-medium text-destructive">{gate}</p>}
+                    <GlassAction primary type="submit" disabled={checking} className="w-full justify-center">{checking ? "Conferindo…" : "Entrar"}</GlassAction>
+                  </form>
+                )}
+              </GlassPanel>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -208,32 +261,41 @@ export default function SchedulesPage() {
   return (
     <div className="app-glass-scope mx-auto max-w-[1500px] px-3 py-4 md:px-5 md:py-6">
       <header className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="mr-auto min-w-0">
-          <p className={LABEL}>Escalas (MedNeeds)</p>
-          <h1 className="truncate text-xl font-bold tracking-tight md:text-2xl">{getDepartmentLabel(currentDepartment)}</h1>
+        <div className="mr-auto flex min-w-0 items-center gap-2">
+          <button type="button" aria-label="Trocar de perfil" title="Trocar de perfil" onClick={() => setMode(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border/60 text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"><ArrowLeft className="h-4 w-4" /></button>
+          <div className="min-w-0">
+            <p className={LABEL}>Escalas (MedNeeds) · {readOnly ? "Profissional" : "Gestão"}</p>
+            <h1 className="truncate text-xl font-bold tracking-tight md:text-2xl">{getDepartmentLabel(currentDepartment)}</h1>
+          </div>
         </div>
+        {(groups.length > 1 || !readOnly) && (
+          <div className="flex items-center gap-1.5">
+            <GlassSegmented label="Grupo de escala" value={group} onChange={setGroup} options={groups.map((g) => [g.id, g.name] as const)} className="max-w-full !overflow-x-auto" />
+            {!readOnly && <button type="button" title="Novo grupo de escala neste setor" aria-label="Novo grupo de escala" onClick={() => { const name = window.prompt("Nome do novo grupo de escala (ex.: Porta, Líderes, Rotina):")?.trim(); if (name) { const id = uid(); setGroups([...groups, { id, name }]); setGroup(id); } }} className="grid h-10 w-9 place-items-center rounded-xl border border-border/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"><Plus className="h-4 w-4" /></button>}
+          </div>
+        )}
         <div className="app-glass-surface flex h-10 items-center overflow-hidden rounded-xl border border-border/60">
           <button type="button" aria-label="Mês anterior" onClick={() => setMonth(addMonths(month, -1))} className="grid h-10 w-9 place-items-center text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" /></button>
           <span className="min-w-[9.5rem] text-center text-sm font-semibold">{monthLabel(month)}</span>
           <button type="button" aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))} className="grid h-10 w-9 place-items-center text-muted-foreground hover:text-foreground"><ChevronRight className="h-4 w-4" /></button>
         </div>
         <span className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", schedule?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{status}</span>
-        <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>
+        {!readOnly && <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>}
         <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), monthLabel: monthLabel(month) })}>PDF</GlassAction>
-        <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>
+        {!readOnly && <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>}
       </header>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className={cn("mb-4 flex flex-wrap items-center gap-3", readOnly && "hidden")}>
         <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
         {!shared && !loading && <p className="text-[11px] text-muted-foreground">Salvo só neste navegador, por enquanto.</p>}
       </div>
 
       {loading ? (
         <GlassPanel className="p-10 text-center text-sm text-muted-foreground">Carregando…</GlassPanel>
-      ) : tab === "mes" ? (
+      ) : tab === "mes" || readOnly ? (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[[total, "posições no mês"], [total ? `${Math.round((filled / total) * 100)}%` : "—", "cobertura"], [total - filled, "furos"], [warnings.length, "avisos"]].map(([v, l]) => (
+          <div className={cn("mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4", readOnly && "hidden")}>
+            {[[total, "posições no mês"], [total ? `${Math.round((filled / total) * 100)}%` : "—", "cobertura"], [total - filled, "vagas em aberto"], [warnings.length, "avisos"]].map(([v, l]) => (
               <GlassPanel key={String(l)} className="px-4 py-3"><p className="text-2xl font-bold tabular-nums tracking-tight">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
             ))}
           </div>
@@ -241,26 +303,27 @@ export default function SchedulesPage() {
             <GlassPanel className="px-6 py-12 text-center">
               <CalendarClock className="mx-auto mb-3 h-9 w-9 text-primary/70" />
               <p className="text-base font-semibold">Nenhuma escala em {monthLabel(month).toLowerCase()}</p>
-              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Monte o Padrão uma vez e gere o mês: a grade já nasce preenchida, e você só ajusta as exceções.</p>
-              <GlassAction primary icon={CalendarPlus} className="mx-auto mt-4" onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{readOnly ? "A escala deste mês ainda não foi publicada pela gestão." : "Monte o Padrão uma vez e gere o mês: a grade já nasce preenchida, e você só ajusta as exceções."}</p>
+              {!readOnly && <GlassAction primary icon={CalendarPlus} className="mx-auto mt-4" onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>}
             </GlassPanel>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
+            <div className={cn("grid gap-4", !readOnly && "lg:grid-cols-[minmax(0,1fr)_230px]")}>
               <div className="space-y-3">
                 {weeks.map((week) => {
                   const ref = week.find(Boolean)!;
                   return (
                     <WeekBlock key={ref} title={`Semana ${weekNumber(config, ref)}`} subtitle={`${br(week.find(Boolean)!).slice(0, 5)} a ${br([...week].reverse().find(Boolean)!).slice(0, 5)}`} shifts={shifts}
                       headers={week.map((d, i) => ({ label: DAYS[i], sub: d ? d.slice(8) : undefined, dim: !d, accent: !!d && (i === 0 || i === 6 || !!holidayName(d)) }))}
+                      count={(sh, col) => (week[col] ? schedule!.slots.filter((x) => x.date === week[col] && x.shiftId === sh.id && x.profileId).length : null)}
                       renderCell={(sh, pk, col) => {
                         const date = week[col]; const slot = date ? slotAt(date, sh.id, pk) : undefined;
                         if (!date || !slot) return <Cell name="" tone="fora" />;
                         return (
                           <Cell
                             name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : "vazio"}
-                            muted={slot.emptyReason === "ausencia" ? "ausência" : "furo"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
-                            warn={flagged.has(slot.id)} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
-                            drag={{ kind: "slot", id: slot.id }} onDropItem={(d) => dropOnSlot(slot, d)} onClick={() => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
+                            muted={readOnly ? "—" : slot.emptyReason === "ausencia" ? "ausência" : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
+                            warn={!readOnly && flagged.has(slot.id)} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
+                            drag={readOnly ? undefined : { kind: "slot", id: slot.id }} onDropItem={readOnly ? undefined : (d) => dropOnSlot(slot, d)} onClick={readOnly ? undefined : () => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
                           />
                         );
                       }}
@@ -268,7 +331,7 @@ export default function SchedulesPage() {
                   );
                 })}
               </div>
-              <aside className="space-y-3 self-start lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto notes-scroll">
+              <aside className={cn(readOnly && "hidden", "space-y-3 self-start lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto notes-scroll")}>
                 {teamRail}
                 <GlassPanel className="p-3">
                   <p className={LABEL}>Avisos · não bloqueiam</p>
@@ -311,6 +374,7 @@ export default function SchedulesPage() {
             {(["1", "2"] as WeekNo[]).map((week) => (
               <div key={week}>
                 <WeekBlock title={`Semana ${week}`} shifts={shifts} headers={DAYS.map((d) => ({ label: d }))}
+                  count={(sh, col) => sh.positions.filter((p) => config.template[week][cellKey(sh.id, p.key, col)]).length}
                   subtitle={week === "2" ? undefined : "semana sim"}
                   renderCell={(sh, pk, col) => {
                     const key = cellKey(sh.id, pk, col); const id = config.template[week][key] ?? null;
@@ -381,7 +445,7 @@ export default function SchedulesPage() {
                   <Field label="Nome"><input className={INPUT} value={sh.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
                   <Field label="Início"><input type="time" className={INPUT} value={sh.startTime} onChange={(e) => e.target.value && patch({ startTime: e.target.value })} /></Field>
                   <Field label="Fim"><input type="time" className={INPUT} value={sh.endTime} onChange={(e) => e.target.value && patch({ endTime: e.target.value })} /></Field>
-                  <Field label="Posições"><input type="number" min={1} max={8} className={INPUT} value={sh.positions.length} onChange={(e) => { const n = Math.max(1, Math.min(8, Number(e.target.value) || 1)); patch({ positions: Array.from({ length: n }, (_, i) => ({ key: `p${i + 1}`, name: `${i + 1}º` })) }); }} /></Field>
+                  <Field label="Posições"><input type="number" min={1} max={20} className={INPUT} value={sh.positions.length} onChange={(e) => { const n = Math.max(1, Math.min(20, Number(e.target.value) || 1)); patch({ positions: Array.from({ length: n }, (_, i) => sh.positions[i] ?? { key: `p${String(i + 1).padStart(2, "0")}x`, name: `${i + 1}` }) }); }} /></Field>
                 </div>
               );
             })}
@@ -392,6 +456,19 @@ export default function SchedulesPage() {
             {([["monthlyShiftLimit", "Limite de plantões no mês"], ["minRestHours", "Descanso mínimo entre plantões (h)"], ["maxConsecutiveHours", "Máximo de horas seguidas"], ["ackDeadlineHours", "Prazo da ciência (h)"]] as const).map(([k, l]) => (
               <Field key={k} label={l}><input type="number" min={0} className={INPUT} value={config.rules[k]} onChange={(e) => setConfig({ ...config, rules: { ...config.rules, [k]: Math.max(0, Number(e.target.value) || 0) } })} /></Field>
             ))}
+            <div>
+              <p className={cn(LABEL, "mb-1")}>Senhas do ambiente</p>
+              <div className="flex flex-wrap gap-2">
+                {(["gestao", "profissional"] as const).map((kind) => (
+                  <GlassAction key={kind} icon={KeyRound} className="h-9 px-3 text-xs" onClick={async () => {
+                    const pass = window.prompt(`Nova senha de ${kind === "gestao" ? "Gestão" : "Profissional"} (mínimo 4 caracteres):`);
+                    if (!pass || !currentHospital) return;
+                    const ok = await setEscalasPassword(currentHospital.id, kind, pass);
+                    toast(ok ? { title: "Senha definida" } : { title: "Não foi possível definir a senha", description: "A tabela de escalas ainda não foi criada no banco, ou o seu usuário não é administrador.", variant: "destructive" });
+                  }}>{kind === "gestao" ? "Senha da Gestão" : "Senha do Profissional"}</GlassAction>
+                ))}
+              </div>
+            </div>
             <div>
               <p className={cn(LABEL, "mb-1")}>Esta semana é</p>
               <GlassSegmented label="Semana atual" value={String(weekNumber(config, new Date().toISOString().slice(0, 10)))} onChange={(v) => { if (v !== String(weekNumber(config, new Date().toISOString().slice(0, 10)))) setConfig({ ...config, anchor: addDaysIso(config.anchor, 7) }); }} options={[["1", "Semana 1"], ["2", "Semana 2"]]} />

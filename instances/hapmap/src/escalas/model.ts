@@ -38,7 +38,19 @@ export interface MonthSchedule {
 /** Limite mensal e descanso mínimo começam desligados (0): com turnos de 6 h, dobras no mesmo dia são rotina. */
 export const DEFAULT_RULES: Rules = { monthlyShiftLimit: 0, minRestHours: 0, maxConsecutiveHours: 24, ackDeadlineHours: 48 };
 const ALL: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
+export const positions = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `p${String(i + 1).padStart(2, "0")}`, name: `${i + 1}` }));
 const trio = () => [{ key: "p1", name: "1º" }, { key: "p2", name: "2º" }, { key: "p3", name: "3º" }];
+/** Escala da porta (clínica médica da emergência): mais turnos e muitas posições por turno. */
+export const portaConfig = (): SectorConfig => ({
+  ...emptyConfig(),
+  shifts: [
+    { id: "a", name: "Madrugada/manhã", startTime: "06:00", endTime: "12:00", weekdays: ALL, positions: positions(1) },
+    { id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: ALL, positions: positions(11) },
+    { id: "i", name: "Intermediário", startTime: "09:00", endTime: "15:00", weekdays: ALL, positions: positions(2) },
+    { id: "t", name: "Tarde", startTime: "13:00", endTime: "19:00", weekdays: ALL, positions: positions(13) },
+    { id: "n", name: "Noite", startTime: "19:00", endTime: "07:00", weekdays: ALL, positions: positions(3) },
+  ],
+});
 export const emptyConfig = (): SectorConfig => ({
   team: [],
   shifts: [
