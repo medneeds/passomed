@@ -308,12 +308,12 @@ export default function AuthPage() {
             <div className="absolute top-[10%] left-[5%] w-48 h-48 bg-gradient-radial from-white/10 to-transparent rounded-full blur-2xl animate-[float_10s_ease-in-out_infinite]" />
             <div className="absolute bottom-[15%] right-[10%] w-64 h-64 bg-gradient-radial from-white/8 to-transparent rounded-full blur-3xl animate-[float_12s_ease-in-out_infinite_2s]" />
             
-            <div className="relative z-10 text-center max-w-md animate-in fade-in-0 slide-in-from-left-8 duration-1000">
+            <div className="auth-copy relative z-10 text-center max-w-md animate-in fade-in-0 slide-in-from-left-8 duration-1000">
               {/* Logo da rede removida a pedido */}
               
               {/* Brand Name - Logo Style - smaller */}
-              <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-3 flex items-center justify-center gap-4">
-                <HmGlassTile className="h-[84px] w-[84px] xl:h-24 xl:w-24" />
+              <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-5 flex items-center justify-center gap-6">
+                <HmGlassTile className="h-[104px] w-[104px] xl:h-[120px] xl:w-[120px]" />
                 <div className="relative flex flex-col items-start leading-[0.85]">
                   <h1 className="font-brand text-5xl xl:text-6xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                     hap
@@ -611,11 +611,11 @@ export default function AuthPage() {
           </div>
 
           {/* Logo Section */}
-          <div className="text-center mb-4 animate-in fade-in-0 slide-in-from-top-8 duration-1000">
+          <div className="auth-copy relative text-center mb-4 animate-in fade-in-0 slide-in-from-top-8 duration-1000">
             {/* Logo da rede removida a pedido */}
             
             <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 flex items-center justify-center gap-3">
-              <HmGlassTile className="h-[60px] w-[60px]" />
+              <HmGlassTile className="h-[72px] w-[72px]" />
               <div className="relative flex flex-col items-start leading-[0.85]">
                 <h1 className="font-brand text-4xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                   hap
