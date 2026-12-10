@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import { Trash2, Plus, ListChecks, Eraser } from "lucide-react";
+import { Eraser, ListChecks, Plus, Trash2 } from "lucide-react";
 import { useUnitChecklist } from "@/hooks/useUnitChecklist";
+import { GlassSidePanel } from "@/components/app/GlassSidePanel";
+import { GlassAction, GlassField, GlassPanel } from "@/components/app/GlassToolbar";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -14,6 +11,7 @@ interface Props {
   onOpenChange: (v: boolean) => void;
 }
 
+/** Checklist compartilhado da unidade, em painel lateral. */
 export function QuickChecklistDialog({ open, onOpenChange }: Props) {
   const { items, addItem, toggleItem, removeItem, clearCompleted, isLoading } = useUnitChecklist();
   const [text, setText] = useState("");
@@ -25,97 +23,63 @@ export function QuickChecklistDialog({ open, onOpenChange }: Props) {
   };
 
   const pending = items.filter((i) => !i.completed).length;
-  const done = items.filter((i) => i.completed).length;
+  const done = items.length - pending;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ListChecks className="h-5 w-5 text-primary" />
-            Checklist da Unidade
-          </DialogTitle>
-          <DialogDescription>
-            Lista compartilhada da equipe — visível a todos os plantonistas.
-          </DialogDescription>
-        </DialogHeader>
+    <GlassSidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={ListChecks}
+      title="Checklist da unidade"
+      description="Lista compartilhada da equipe, visível a todos os plantonistas."
+    >
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex items-center gap-2">
+        <GlassField value={text} onChange={(e) => setText(e.target.value)} placeholder="Novo item" className="uppercase placeholder:normal-case" wrapperClassName="flex-1" aria-label="Novo item do checklist" />
+        <GlassAction primary type="submit" disabled={!text.trim()} className="w-10 justify-center px-0" aria-label="Adicionar item"><Plus className="h-4 w-4" /></GlassAction>
+      </form>
 
-        <div className="flex items-center gap-2">
-          <Input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
-            placeholder="Novo item..."
-            className="uppercase"
-          />
-          <Button onClick={submit} size="icon" disabled={!text.trim()}>
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
+      <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <p>
+          <strong className="font-semibold text-foreground">{pending}</strong> {pending === 1 ? "pendente" : "pendentes"}
+          <span aria-hidden> · </span>
+          {done} {done === 1 ? "concluído" : "concluídos"}
+        </p>
+        {done > 0 && (
+          <button type="button" onClick={() => clearCompleted()} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 hover:text-foreground">
+            <Eraser className="h-3.5 w-3.5" /> Limpar concluídos
+          </button>
+        )}
+      </div>
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <div className="flex gap-2">
-            <Badge variant="secondary">{pending} pendente(s)</Badge>
-            <Badge variant="outline">{done} concluído(s)</Badge>
-          </div>
-          {done > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => clearCompleted()}
-              className="h-7 gap-1 text-xs"
-            >
-              <Eraser className="h-3.5 w-3.5" /> Limpar concluídos
-            </Button>
-          )}
-        </div>
-
-        <ScrollArea className="h-[320px] pr-3 border rounded-md">
-          {isLoading ? (
-            <div className="p-4 text-sm text-muted-foreground">Carregando...</div>
-          ) : items.length === 0 ? (
-            <div className="p-6 text-center text-sm text-muted-foreground">
-              Nenhum item ainda. Adicione o primeiro acima.
-            </div>
-          ) : (
-            <ul className="divide-y">
-              {items.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 p-2.5 group">
-                  <Checkbox
-                    checked={item.completed}
-                    onCheckedChange={() => toggleItem(item)}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={cn(
-                        "text-sm font-medium leading-snug",
-                        item.completed && "line-through text-muted-foreground",
-                      )}
-                    >
-                      {item.text}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground truncate">
-                      {item.completed && item.completed_by_email
-                        ? `✓ ${item.completed_by_email}`
-                        : item.created_by_email
-                          ? `+ ${item.created_by_email}`
-                          : ""}
-                    </p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeItem(item.id)}
-                    className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
+      <GlassPanel className="mt-3 flex-1">
+        {isLoading ? (
+          <p className="p-4 text-sm text-muted-foreground">Carregando...</p>
+        ) : items.length === 0 ? (
+          <p className="p-8 text-center text-sm text-muted-foreground">Nenhum item ainda. Adicione o primeiro no campo de cima.</p>
+        ) : (
+          <ul className="divide-y divide-border/50">
+            {items.map((item) => (
+              <li key={item.id} className="group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-primary/[0.04]">
+                <Checkbox checked={item.completed} onCheckedChange={() => toggleItem(item)} aria-label={item.text} />
+                <div className="min-w-0 flex-1">
+                  <p className={cn("text-sm font-medium leading-snug", item.completed && "text-muted-foreground line-through")}>{item.text}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">
+                    {item.completed && item.completed_by_email ? `Concluído por ${item.completed_by_email}` : item.created_by_email ? `Criado por ${item.created_by_email}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.id)}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 transition-opacity hover:text-destructive group-hover:opacity-100 md:opacity-0"
+                  aria-label={`Remover ${item.text}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </GlassPanel>
+    </GlassSidePanel>
   );
 }
