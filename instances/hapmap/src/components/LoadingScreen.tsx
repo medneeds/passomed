@@ -183,14 +183,14 @@ export function LoadingScreen({ onComplete, duration = 1400 }: LoadingScreenProp
                 style={{
                   inset: "12%",
                   background:
-                    "radial-gradient(circle, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0) 70%)",
+                    "radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%)",
                   animation: "haloPulse 4s ease-in-out infinite",
                 }}
               />
 
 
               {/* Losango */}
-              <HmGlassTile className="h-[50%] w-[50%]" />
+              <HmGlassTile className="h-[58%] w-[58%]" />
             </div>
 
             {/* Wordmark */}

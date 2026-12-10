@@ -58,7 +58,7 @@ export function HmGlassTile({ className }: { className?: string }) {
       <span aria-hidden className="hm-diamond-echo" />
       <span aria-hidden className="hm-diamond-glass" />
       <span className="absolute inset-0 flex items-center justify-center" style={{ transform: "rotate(-45deg)" }}>
-        <HmGlyph className="w-[70%] text-white drop-shadow-[0_2px_12px_rgba(0,20,80,0.45)]" />
+        <HmGlyph className="w-[78%] text-white drop-shadow-[0_2px_14px_rgba(0,20,80,0.5)]" />
       </span>
     </div>
   );

@@ -285,7 +285,7 @@ export default function AuthPage() {
               
               {/* Brand Name - Logo Style - smaller */}
               <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-3 flex items-center justify-center gap-4">
-                <HmGlassTile className="h-[68px] w-[68px] xl:h-20 xl:w-20" />
+                <HmGlassTile className="h-[84px] w-[84px] xl:h-24 xl:w-24" />
                 <div className="relative flex flex-col items-start leading-[0.85]">
                   <h1 className="font-brand text-5xl xl:text-6xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                     hap
@@ -587,7 +587,7 @@ export default function AuthPage() {
             {/* Logo da rede removida a pedido */}
             
             <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 flex items-center justify-center gap-3">
-              <HmGlassTile className="h-12 w-12" />
+              <HmGlassTile className="h-[60px] w-[60px]" />
               <div className="relative flex flex-col items-start leading-[0.85]">
                 <h1 className="font-brand text-4xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                   hap

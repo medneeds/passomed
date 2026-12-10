@@ -1,3 +1,4 @@
+import { BankBedPicker } from "@/components/BankBedPicker";
 import { useState, useEffect, useRef } from "react";
 import { SectorSection } from "@/components/SectorSection";
 import { SectorBedIcon } from "@/components/SectorBedIcon";
@@ -1783,6 +1784,7 @@ const Index = () => {
       />
 
       <GlobalSearchDialog externalOpen={searchOpen} onExternalOpenChange={setSearchOpen} />
+      <BankBedPicker patients={patients} onUpdatePatient={handleUpdatePatient} />
 
       <BedSelectionDialog
         open={bedSelectionOpen}

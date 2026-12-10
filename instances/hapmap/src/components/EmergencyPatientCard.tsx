@@ -1,3 +1,4 @@
+import { SMART_ADMISSION_EVENT } from "@/utils/patientBank";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { ClinicalNotesPanel } from "@/components/clinical-notes/ClinicalNotesPanel";
 import { useEffect, useMemo, useState } from "react";
@@ -255,6 +256,12 @@ export function EmergencyPatientCard({
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [examCurvesOpen, setExamCurvesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // Alocação vinda do banco de pacientes pode pedir a admissão inteligente deste leito.
+  useEffect(() => {
+    const onOpen = (e: Event) => { if ((e as CustomEvent<{ patientId: string }>).detail?.patientId === patient.id) setInfoOpen(true); };
+    window.addEventListener(SMART_ADMISSION_EVENT, onOpen);
+    return () => window.removeEventListener(SMART_ADMISSION_EVENT, onOpen);
+  }, [patient.id]);
   const [sepsisWizardOpen, setSepsisWizardOpen] = useState(false);
   const [strokeWizardOpen, setStrokeWizardOpen] = useState(false);
   const [chestPainWizardOpen, setChestPainWizardOpen] = useState(false);

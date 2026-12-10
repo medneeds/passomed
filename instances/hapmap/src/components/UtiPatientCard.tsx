@@ -1,3 +1,4 @@
+import { SMART_ADMISSION_EVENT } from "@/utils/patientBank";
 import { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
 import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_ALLERGIES, QUICK_DEVICES, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN, QUICK_SPECIALTIES } from "@/components/patient-card/ColumnExtras";
@@ -155,6 +156,12 @@ export function UtiPatientCard({
 }: UtiPatientCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // Alocação vinda do banco de pacientes pode pedir a admissão inteligente deste leito.
+  useEffect(() => {
+    const onOpen = (e: Event) => { if ((e as CustomEvent<{ patientId: string }>).detail?.patientId === patient.id) setInfoOpen(true); };
+    window.addEventListener(SMART_ADMISSION_EVENT, onOpen);
+    return () => window.removeEventListener(SMART_ADMISSION_EVENT, onOpen);
+  }, [patient.id]);
   const { toast } = useToast();
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);

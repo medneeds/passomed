@@ -19,3 +19,5 @@
 - Ação principal é vidro tingido (`GlassAction primary`), nunca `bg-primary` chapado: o reflexo que segue o mouse some em fundo sólido.
 - Recurso rápido (checklist, anotações, códigos, envios, edição) abre em `GlassSidePanel` (`src/components/app/GlassSidePanel.tsx`), da direita para a esquerda. Não criar pop-up central para fluxo de trabalho.
 - Não colocar ícone com `position: absolute` como filho direto de superfície glass (os filhos diretos viram `relative`).
+
+- Banco de pacientes sem tabela nova: na saída (alta, evasão ou transferência externa) o `PatientMovementDialog` exige a decisão "manter no banco" e marca `keepInBank` no retrato já gravado em `patient_movements.patient_snapshot`; busca, histórico e nova alocação leem só por `src/utils/patientBank.ts` / `usePatientBank` (painel `PatientBankPanel`, aberto pelo "Buscar paciente" do menu). A alocação é entregue ao mapa por evento (`BankBedPicker`), que preenche o leito vago com `releaseBedForFilling`; o número de atendimento nunca é reaproveitado. Por quê: o paciente pertence a ele mesmo, não ao leito, e o banco precisa funcionar no banco de dados como está.

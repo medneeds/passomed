@@ -1,3 +1,5 @@
+import { PatientBankPanel } from "@/components/PatientBankPanel";
+import { UserRoundSearch } from "lucide-react";
 import { HmGlyph, BrandMarks } from "@/components/brand/HmGlyph";
 import { whitelabel } from "@/config/whitelabel";
 import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight, Utensils, X as XIcon, CalendarClock, LockKeyhole } from "lucide-react";
@@ -113,6 +115,7 @@ export function AppTopNav() {
   const { pendingCount: pendingResets } = usePendingPasswordResets();
 
   const [showChecklist, setShowChecklist] = useState(false);
+  const [showBank, setShowBank] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [showCodes, setShowCodes] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -200,7 +203,7 @@ export function AppTopNav() {
     description: "Escala do setor, com acesso por senha",
     icon: CalendarClock,
     items: [
-      { name: "ESCALAS", description: "Escala do setor · acesso por senha", icon: CalendarClock, link: "/escalas", locked: true },
+      { name: "ESCALAS (MEDNEEDS)", description: "Escala do setor, com a lógica do MedNeeds · acesso por senha", icon: CalendarClock, link: "/escalas", locked: true },
     ],
   });
 
@@ -524,6 +527,25 @@ export function AppTopNav() {
           </div>
 
           <div className={cn("flex-1 overflow-y-auto overflow-x-hidden pb-2", !railOpen && "flex flex-col items-center gap-1.5 pt-2")}>
+            {railOpen ? (
+              <div className="px-3 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setShowBank(true)}
+                  className="app-glass-surface flex h-9 w-full items-center gap-2 overflow-hidden rounded-xl border border-border/60 px-3 text-left text-[13px] text-sidebar-foreground/55 transition-all duration-200 hover:border-primary/40 hover:text-sidebar-foreground"
+                >
+                  <UserRoundSearch className="h-4 w-4 shrink-0 text-primary/80" />
+                  <span className="truncate">Buscar paciente</span>
+                </button>
+              </div>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" onClick={() => setShowBank(true)} aria-label="Buscar paciente" className={RAIL_BUTTON}><UserRoundSearch className="h-[18px] w-[18px]" /></button>
+                </TooltipTrigger>
+                <TooltipContent side="right"><p className="text-xs">Buscar paciente</p></TooltipContent>
+              </Tooltip>
+            )}
             {groups.map((g) => {
               if (railOpen) return renderGroupSection(g);
               if (g.key !== "documentos") return renderGroupButton(g);
@@ -610,6 +632,7 @@ export function AppTopNav() {
       )}
 
       <QuickChecklistDialog open={showChecklist} onOpenChange={setShowChecklist} />
+      <PatientBankPanel open={showBank} onOpenChange={setShowBank} />
       <QuickNotesDialog open={showNotes} onOpenChange={setShowNotes} />
       <MedicalCodesDialog open={showCodes} onOpenChange={setShowCodes} />
       <ChangeOwnPasswordDialog open={showChangePassword} onOpenChange={setShowChangePassword} />
