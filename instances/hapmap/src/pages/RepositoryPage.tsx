@@ -28,6 +28,7 @@ import {
 import {
   buildTags, fileDay, filterFiles, folderCounts, formatDay, isoDay, knownPatients, presetRange, readMeta,
 } from "@/utils/repositoryMeta";
+import { GlassAction, GlassField, GlassPanel, GlassSegmented } from "@/components/app/GlassToolbar";
 import { cn } from "@/lib/utils";
 
 const BRAND = "HAPMAP";
@@ -291,21 +292,14 @@ export default function RepositoryPage() {
           <p className="mt-0.5 text-xs text-muted-foreground">Arquivos compartilhados pela equipe. Arraste, cole ou envie; até 25 MB por arquivo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-border p-0.5 text-xs" role="group" aria-label="Abrangência">
-            {[{ all: false, label: "Este setor" }, { all: true, label: "Todos" }].map((o) => (
-              <button
-                key={o.label}
-                type="button"
-                onClick={() => { setAllSectors(o.all); setFolder(undefined); }}
-                aria-pressed={allSectors === o.all}
-                className={cn("rounded-md px-2.5 py-1.5 font-medium transition-colors", allSectors === o.all ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <Button variant="outline" size="sm" className="h-9 md:hidden" onClick={() => cameraRef.current?.click()}><Camera className="mr-1.5 h-4 w-4" />Foto</Button>
-          <Button size="sm" className="h-9" onClick={() => inputRef.current?.click()}><Upload className="mr-1.5 h-4 w-4" />Enviar arquivos</Button>
+          <GlassSegmented
+            label="Abrangência"
+            value={allSectors ? "all" : "sector"}
+            onChange={(v) => { setAllSectors(v === "all"); setFolder(undefined); }}
+            options={[["sector", "Este setor"], ["all", "Todos"]] as const}
+          />
+          <GlassAction icon={Camera} className="md:hidden" onClick={() => cameraRef.current?.click()}>Foto</GlassAction>
+          <GlassAction primary icon={Upload} onClick={() => inputRef.current?.click()}>Enviar arquivos</GlassAction>
           <input ref={inputRef} type="file" className="hidden" multiple accept={ACCEPT} onChange={(e) => { if (e.target.files) addPending(e.target.files); e.target.value = ""; }} />
           <input ref={cameraRef} type="file" className="hidden" accept="image/*" capture="environment" onChange={(e) => { if (e.target.files) addPending(e.target.files); e.target.value = ""; }} />
         </div>
@@ -314,7 +308,7 @@ export default function RepositoryPage() {
       <div className="grid gap-4 md:grid-cols-[15rem_1fr]">
         {/* Pastas */}
         <aside className="min-w-0">
-          <div className="notes-scroll flex gap-1 overflow-x-auto rounded-xl border border-border/60 bg-card/60 p-1.5 md:flex-col md:overflow-visible">
+          <GlassPanel className="notes-scroll flex gap-1 !overflow-x-auto p-1.5 md:flex-col md:!overflow-hidden">
             {folderButton("all", "Todos os arquivos", counts.total, undefined, Inbox)}
             {folderNames.map((name) => folderButton(name, name, countOf(name), name))}
             {counts.loose > 0 && folderNames.length > 0 && folderButton("loose", "Sem pasta", counts.loose, "", FileArchive)}
@@ -327,34 +321,28 @@ export default function RepositoryPage() {
                 <Input autoFocus value={newFolder} onChange={(e) => setNewFolder(e.target.value)} onBlur={createFolder} onKeyDown={(e) => { if (e.key === "Escape") setNewFolder(null); }} placeholder="Nome da pasta" className="h-8 min-w-[9rem] text-sm uppercase" />
               </form>
             ))}
-          </div>
+          </GlassPanel>
         </aside>
 
         <section className="min-w-0">
           {/* Filtros */}
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[12rem] flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Buscar por nome, descrição ou etiqueta" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-9" aria-label="Buscar arquivos" />
-            </div>
-            <div className="relative w-full sm:w-52">
-              <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input list="repo-filter-patients" placeholder="Paciente" value={patient} onChange={(e) => setPatient(e.target.value)} className="h-9 pl-9 uppercase placeholder:normal-case" aria-label="Filtrar por paciente" />
-              <datalist id="repo-filter-patients">{patientOptions.map((p) => <option key={p} value={p} />)}</datalist>
-            </div>
-            <div className="flex items-center gap-1 rounded-lg border border-border p-0.5 text-xs" role="group" aria-label="Período">
-              <Calendar className="ml-1.5 h-3.5 w-3.5 text-muted-foreground" />
-              {([["any", "Qualquer data"], ["today", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["custom", "Período"]] as [Period, string][]).map(([value, label]) => (
-                <button key={value} type="button" onClick={() => setPeriod(value)} aria-pressed={period === value} className={cn("rounded-md px-2 py-1.5 font-medium transition-colors", period === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <GlassField icon={Search} wrapperClassName="min-w-[12rem] flex-1" placeholder="Buscar por nome, descrição ou etiqueta" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar arquivos" />
+            <GlassField icon={User} wrapperClassName="w-full sm:w-52" className="uppercase placeholder:normal-case" list="repo-filter-patients" placeholder="Paciente" value={patient} onChange={(e) => setPatient(e.target.value)} aria-label="Filtrar por paciente" />
+            <datalist id="repo-filter-patients">{patientOptions.map((p) => <option key={p} value={p} />)}</datalist>
+            <GlassSegmented<Period>
+              label="Período"
+              icon={Calendar}
+              value={period}
+              onChange={setPeriod}
+              className="max-w-full overflow-x-auto"
+              options={[["any", "Qualquer data"], ["today", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["custom", "Período"]] as const}
+            />
             {period === "custom" && (
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 w-[9.5rem]" aria-label="Data inicial" />
+                <GlassField type="date" wrapperClassName="w-[10.5rem]" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Data inicial" />
                 até
-                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 w-[9.5rem]" aria-label="Data final" />
+                <GlassField type="date" wrapperClassName="w-[10.5rem]" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Data final" />
               </div>
             )}
           </div>
@@ -374,7 +362,7 @@ export default function RepositoryPage() {
           {isLoading ? (
             <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : visible.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border px-4 py-14 text-center">
+            <div className="app-glass-surface overflow-hidden rounded-xl border border-dashed border-border px-4 py-14 text-center">
               <Inbox className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" />
               <p className="text-sm font-medium">{hasFilters ? "Nenhum arquivo com esses filtros" : folder ? "Pasta vazia" : "Nenhum arquivo ainda"}</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -389,7 +377,7 @@ export default function RepositoryPage() {
                 const isImg = !!f.mime_type?.startsWith("image/");
                 const isPdf = !!f.mime_type?.includes("pdf");
                 return (
-                  <li key={f.id} className="group overflow-hidden rounded-xl border border-border/60 bg-card transition-shadow hover:shadow-md">
+                  <li key={f.id} className="group overflow-hidden rounded-xl border border-border/60 bg-card transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg">
                     <button type="button" onClick={() => openPreview(f)} className="relative flex aspect-[3/2] w-full items-center justify-center bg-muted/30" title="Abrir">
                       {isImg ? <ThumbImg path={f.storage_path} getUrl={getSignedUrl} /> : <Icon className="h-10 w-10 text-muted-foreground/70" />}
                       {working === f.id && <span className="absolute inset-0 grid place-items-center bg-background/70"><Loader2 className="h-5 w-5 animate-spin" /></span>}

@@ -48,7 +48,7 @@ export default function SchedulesPage() {
         </span>
       </header>
 
-      <section className="rounded-2xl border border-dashed border-border px-5 py-10 text-center">
+      <section className="app-glass-surface overflow-hidden rounded-2xl border border-dashed border-border px-5 py-10 text-center">
         <CalendarClock className="mx-auto mb-3 h-9 w-9 text-primary/70" />
         <h2 className="text-base font-semibold">Ambiente em construção</h2>
         <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
@@ -62,7 +62,7 @@ export default function SchedulesPage() {
         </h2>
         <ul className="grid gap-3 md:grid-cols-3">
           {PROFILES.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="rounded-xl border border-border/60 bg-card p-4">
+            <li key={title} className="rounded-xl border border-border/60 bg-card p-4 transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg">
               <Icon className="mb-2 h-5 w-5 text-primary" />
               <p className="text-sm font-semibold">{title}</p>
               <p className="mt-1 text-xs text-muted-foreground">{text}</p>

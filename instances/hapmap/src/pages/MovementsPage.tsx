@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { GlassAction, GlassField, GlassSegmented } from "@/components/app/GlassToolbar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -420,7 +420,7 @@ export default function MovementsPage() {
   return (
     <>
       <AppPageHeader title="Histórico de Movimentações" icon={ArrowLeftRight} />
-      <div className="p-4 md:p-6 space-y-6">
+      <div className="app-glass-scope p-4 md:p-6 space-y-6">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -428,51 +428,26 @@ export default function MovementsPage() {
                 Registro de altas, óbitos e transferências de pacientes
               </p>
             </div>
-            <Button
-              onClick={handlePrintMovements}
-              disabled={filteredMovements.length === 0}
-              className="gap-2 shrink-0"
-            >
-              <Printer className="h-4 w-4" />
-              Gerar PDF
-            </Button>
+            <GlassAction primary icon={Printer} onClick={handlePrintMovements} disabled={filteredMovements.length === 0}>Gerar PDF</GlassAction>
           </div>
 
-
-          {/* Search Bar */}
+          {/* Busca */}
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por nome do paciente..."
-                value={pendingSearch}
-                onChange={(e) => {
-                  setPendingSearch(e.target.value);
-                  if (!e.target.value.trim()) {
-                    setSearchTerm("");
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && pendingSearch.trim()) {
-                    handleSearch();
-                  }
-                }}
-                className="pl-10 uppercase"
-              />
-            </div>
+            <GlassField
+              icon={Search}
+              wrapperClassName="flex-1"
+              className="uppercase placeholder:normal-case"
+              placeholder="Buscar por nome do paciente"
+              aria-label="Buscar por nome do paciente"
+              value={pendingSearch}
+              onChange={(e) => {
+                setPendingSearch(e.target.value);
+                if (!e.target.value.trim()) setSearchTerm("");
+              }}
+              onKeyDown={(e) => { if (e.key === "Enter" && pendingSearch.trim()) handleSearch(); }}
+            />
             {pendingSearch.trim() && (
-              <Button
-                onClick={handleSearch}
-                disabled={isSearching}
-                className="h-10 px-5 gap-2 shrink-0 shadow-sm transition-all duration-200"
-              >
-                {isSearching ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Search className="h-4 w-4" />
-                )}
-                <span className="text-sm font-medium uppercase">Buscar</span>
-              </Button>
+              <GlassAction primary icon={isSearching ? Loader2 : Search} onClick={handleSearch} disabled={isSearching} className={isSearching ? "[&>svg]:animate-spin" : undefined}>Buscar</GlassAction>
             )}
           </div>
 
@@ -485,49 +460,13 @@ export default function MovementsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Quick Period Buttons */}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant={selectedPeriod === "all" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handlePeriodChange("all")}
-                  className="uppercase text-xs"
-                >
-                  Todos
-                </Button>
-                <Button
-                  variant={selectedPeriod === "today" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handlePeriodChange("today")}
-                  className="uppercase text-xs"
-                >
-                  Hoje
-                </Button>
-                <Button
-                  variant={selectedPeriod === "week" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handlePeriodChange("week")}
-                  className="uppercase text-xs"
-                >
-                  Última Semana
-                </Button>
-                <Button
-                  variant={selectedPeriod === "month" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handlePeriodChange("month")}
-                  className="uppercase text-xs"
-                >
-                  Último Mês
-                </Button>
-                <Button
-                  variant={selectedPeriod === "quarter" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handlePeriodChange("quarter")}
-                  className="uppercase text-xs"
-                >
-                  Último Trimestre
-                </Button>
-              </div>
+              <GlassSegmented
+                label="Período"
+                value={selectedPeriod === "custom" ? "" : selectedPeriod}
+                onChange={(v) => handlePeriodChange(v as Parameters<typeof handlePeriodChange>[0])}
+                options={[["all", "Todos"], ["today", "Hoje"], ["week", "Última semana"], ["month", "Último mês"], ["quarter", "Último trimestre"]]}
+                className="max-w-full !overflow-x-auto [scrollbar-width:none]"
+              />
 
               {/* Date Pickers */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -538,7 +477,7 @@ export default function MovementsPage() {
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal uppercase",
+                          "app-glass-surface h-10 w-full justify-start overflow-hidden rounded-xl border-border/60 text-left font-normal uppercase",
                           !tempStartDate && "text-muted-foreground"
                         )}
                       >
@@ -568,7 +507,7 @@ export default function MovementsPage() {
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal uppercase",
+                          "app-glass-surface h-10 w-full justify-start overflow-hidden rounded-xl border-border/60 text-left font-normal uppercase",
                           !tempEndDate && "text-muted-foreground"
                         )}
                       >
@@ -592,31 +531,16 @@ export default function MovementsPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                <Button
-                  onClick={handleApplyFilters}
-                  className="w-full sm:flex-1 uppercase font-semibold"
-                  size="lg"
-                >
-                  <Filter className="mr-2 h-4 w-4" />
-                  Aplicar Filtro
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleClearFilters}
-                  className="w-full sm:flex-1 uppercase"
-                  size="lg"
-                >
-                  Limpar Filtro
-                </Button>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <GlassAction primary icon={Filter} onClick={handleApplyFilters}>Aplicar filtro</GlassAction>
+                <GlassAction onClick={handleClearFilters}>Limpar filtro</GlassAction>
               </div>
             </CardContent>
           </Card>
 
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="flex w-full justify-start overflow-x-auto md:grid md:grid-cols-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsList className="app-glass-surface flex h-11 w-full justify-start gap-0.5 overflow-x-auto overflow-y-hidden rounded-xl border border-border/60 bg-transparent p-1 md:grid md:grid-cols-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:rounded-lg [&>button]:font-semibold [&>button[data-state=active]]:bg-background [&>button[data-state=active]]:text-primary [&>button[data-state=active]]:shadow-sm [&>button[data-state=active]]:ring-1 [&>button[data-state=active]]:ring-primary/25">
               <TabsTrigger value="all" className="shrink-0 px-2.5 md:px-3">
                 Todas <Badge variant="secondary" className="ml-1.5 md:ml-2">{counts.all}</Badge>
               </TabsTrigger>

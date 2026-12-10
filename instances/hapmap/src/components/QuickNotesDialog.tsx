@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { StickyNote, Save } from "lucide-react";
+import { Save, StickyNote } from "lucide-react";
 import { useUnitSharedNotes } from "@/hooks/useUnitSharedNotes";
+import { GlassSidePanel } from "@/components/app/GlassSidePanel";
+import { GlassAction, GlassPanel } from "@/components/app/GlassToolbar";
+import { uppercaseKeepingCaret } from "@/utils/uppercaseInput";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }
 
+/** Bloco de anotações compartilhado da unidade, em painel lateral. */
 export function QuickNotesDialog({ open, onOpenChange }: Props) {
   const { content, updatedAt, updatedByEmail, saveNote, isSaving } = useUnitSharedNotes();
   const [draft, setDraft] = useState(content);
@@ -21,42 +22,35 @@ export function QuickNotesDialog({ open, onOpenChange }: Props) {
   const dirty = draft !== content;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <StickyNote className="h-5 w-5 text-primary" />
-            Anotações da Unidade
-          </DialogTitle>
-          <DialogDescription>
-            Bloco compartilhado de anotações da equipe (visível a todos).
-          </DialogDescription>
-        </DialogHeader>
-
-        <Textarea
+    <GlassSidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      icon={StickyNote}
+      title="Anotações da unidade"
+      description="Bloco compartilhado da equipe: recados de passagem, lembretes e observações gerais."
+      width="lg"
+      footer={
+        <>
+          <p className="min-w-0 text-[11px] text-muted-foreground">
+            {dirty
+              ? "Alterações ainda não salvas."
+              : updatedAt
+                ? `Salvo em ${new Date(updatedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}${updatedByEmail ? ` por ${updatedByEmail}` : ""}`
+                : "Nada salvo ainda."}
+          </p>
+          <GlassAction primary icon={Save} onClick={() => saveNote(draft)} disabled={!dirty || isSaving}>{isSaving ? "Salvando..." : "Salvar"}</GlassAction>
+        </>
+      }
+    >
+      <GlassPanel className="flex min-h-[16rem] flex-1 focus-within:border-primary/55">
+        <textarea
           value={draft}
-          onChange={(e) => setDraft(e.target.value.toUpperCase())}
-          placeholder="ESCREVA AQUI OBSERVAÇÕES GERAIS, RECADOS DE PASSAGEM, LEMBRETES..."
-          className="min-h-[320px] font-mono text-sm uppercase"
+          onChange={(e) => setDraft(uppercaseKeepingCaret(e.currentTarget, (e.nativeEvent as InputEvent).isComposing))}
+          placeholder="Escreva aqui"
+          aria-label="Anotações da unidade"
+          className="notes-scroll h-full min-h-[16rem] w-full flex-1 resize-none bg-transparent p-4 font-mono text-sm leading-relaxed outline-none placeholder:font-sans placeholder:text-muted-foreground/70"
         />
-
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <div>
-            {updatedAt
-              ? `Atualizado em ${new Date(updatedAt).toLocaleString("pt-BR")}${updatedByEmail ? ` por ${updatedByEmail}` : ""}`
-              : "Nenhuma alteração salva ainda."}
-          </div>
-          <Button
-            size="sm"
-            onClick={() => saveNote(draft)}
-            disabled={!dirty || isSaving}
-            className="gap-2"
-          >
-            <Save className="h-4 w-4" />
-            {isSaving ? "Salvando..." : "Salvar"}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </GlassPanel>
+    </GlassSidePanel>
   );
 }
