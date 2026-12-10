@@ -397,7 +397,7 @@ export default function SchedulesPage() {
             <h1 className="truncate text-xl font-bold tracking-tight md:text-2xl">{getDepartmentLabel(currentDepartment)}</h1>
           </div>
         </div>
-        {(groups.length > 1 || !readOnly) && (
+        {!readOnly && (
           <div className="flex items-center gap-1.5">
             <GlassSegmented label="Grupo de escala" value={group} onChange={setGroup} options={groups.map((g) => [g.id, g.name] as const)} className="max-w-full !overflow-x-auto" />
             {!readOnly && <button type="button" title="Novo grupo de escala neste setor" aria-label="Novo grupo de escala" onClick={() => { const name = window.prompt("Nome do novo grupo de escala (ex.: Porta, Líderes, Rotina):")?.trim(); if (name) { const id = uid(); setGroups([...groups, { id, name }]); setGroup(id); } }} className="grid h-10 w-9 place-items-center rounded-xl border border-border/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"><Plus className="h-4 w-4" /></button>}
@@ -531,7 +531,7 @@ export default function SchedulesPage() {
                     ))}
                   </div>
                   <GlassPanel className="p-3">
-                    <p className={LABEL}>Meus plantões · {monthLabel(month).toLowerCase()}</p>
+                    <p className={LABEL}>Meus plantões · {monthLabel(month).toLowerCase()}{groups.length > 1 ? ` · ${groups.map((g) => g.name).join(" + ")}` : ""}</p>
                     {mine.list.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nenhum plantão seu na escala publicada deste mês.</p> : (
                       <ul className="notes-scroll mt-2 grid max-h-80 gap-1.5 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
                         {mine.list.map((x) => {
@@ -584,6 +584,12 @@ export default function SchedulesPage() {
               <GlassPanel key={l} className={cn("px-4 py-3", bad && "border-destructive/40")}><p className={cn("text-2xl font-bold tabular-nums tracking-tight", bad && "text-destructive")}>{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
             ))}
           </div>
+          {readOnly && groups.length > 1 && (
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/50 pt-4">
+              <div className="mr-auto min-w-0"><p className={LABEL}>Escala completa do setor</p><p className="text-[11px] text-muted-foreground">Seus plantões acima somam todos os grupos. Aqui você escolhe qual escala ver inteira.</p></div>
+              <GlassSegmented label="Escala a visualizar" value={group} onChange={setGroup} options={groups.map((g) => [g.id, g.name] as const)} className="max-w-full !overflow-x-auto" />
+            </div>
+          )}
           {total > 0 && (
             <details aria-label="Legenda da grade" open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)} className="app-glass-surface group mb-3 rounded-xl border border-border/60 px-3 py-2 text-[11px] text-muted-foreground">
               <summary className={cn(LABEL, "flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden")}>Legenda da grade<ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /></summary>
