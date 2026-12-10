@@ -166,6 +166,10 @@ export function slotHistory(config: SectorConfig, schedule: MonthSchedule | null
     else if (a.action === "offer_cancel") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} cancelou a oferta` });
     else if (a.action === "offer_apply") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} se candidatou a assumir` });
     else if (a.action === "offer_withdraw") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} retirou a candidatura` });
+    else if (a.action === "swap_request") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} pediu permuta` });
+    else if (a.action === "swap_accept") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} aceitou a permuta` });
+    else if (a.action === "swap_decline") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} recusou a permuta` });
+    else if (a.action === "swap_cancel") out.push({ at: a.at, by: who, kind: "oferta", text: `${who} cancelou o pedido de permuta` });
     else if (a.action === "self_check") out.push({ at: a.at, by: a.by, kind: "conferencia", text: `${a.by} fez o check-in` });
     else if (a.action === "self_uncheck") out.push({ at: a.at, by: a.by, kind: "conferencia", text: `${a.by} desfez o check-in` });
     else if (a.action === "slot_check") out.push({ at: a.at, by: a.by, kind: "conferencia", text: a.details.status === "feito" ? "Conferido: feito pelo titular" : a.details.status === "faltou" ? "Conferido: falta" : a.details.status === "coberto" ? `Conferido: coberto por ${name(a.details.coveredBy)}` : "Conferência desfeita" });

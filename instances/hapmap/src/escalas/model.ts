@@ -498,3 +498,37 @@ export function selfCheck(s: MonthSchedule, slotId: string, memberId: string, na
 }
 /** Ofertas abertas do mês, para a gestão e para os colegas. */
 export const openOffers = (s: MonthSchedule | null) => (s?.slots ?? []).filter((x) => x.offer && x.publishedProfileId === x.offer.by).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+
+// ----- permuta pedida pelo profissional: colega aceita, gestão aprova -----
+/** O médico pede para trocar um plantão dele pelo de um colega. Nada muda na escala até a gestão aprovar. */
+export function requestSwap(s: MonthSchedule, slotId: string, memberId: string, withSlotId: string, note = ""): MonthSchedule {
+  const mine = ownSlot(s, slotId, memberId);
+  const other = s.slots.find((x) => x.id === withSlotId);
+  if (!other?.publishedProfileId || other.publishedProfileId === memberId) throw new EscalaError("SWAP_TARGET", "Escolha o plantão de um colega para permutar.");
+  if (mine.check || other.check) throw new EscalaError("SWAP_DONE", "Plantão já conferido não pode ser permutado.");
+  if (mine.offer) throw new EscalaError("SWAP_OFFERED", "Este plantão está em oferta. Cancele a oferta antes de pedir permuta.");
+  return patchSlot(s, slotId, { swap: { by: memberId, withSlotId, at: now(), note: note.trim() || undefined, status: "pedida" } }, { by: memberId, action: "swap_request", details: { slotId, withSlotId } });
+}
+/** O colega dono do outro plantão aceita ou recusa. Aceita: fica aguardando a gestão. Recusada: o pedido some. */
+export function answerSwap(s: MonthSchedule, slotId: string, memberId: string, accept: boolean): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot?.swap) throw new EscalaError("NO_SWAP", "Este pedido de permuta não existe mais.");
+  const other = s.slots.find((x) => x.id === slot.swap!.withSlotId);
+  if (other?.publishedProfileId !== memberId) throw new EscalaError("NOT_OWNER", "Só o colega dono do outro plantão responde ao pedido.");
+  return patchSlot(s, slotId, { swap: accept ? { ...slot.swap, status: "aceita" } : null }, { by: memberId, action: accept ? "swap_accept" : "swap_decline", details: { slotId, withSlotId: slot.swap.withSlotId } });
+}
+/** Quem pediu desiste da permuta. */
+export function cancelSwap(s: MonthSchedule, slotId: string, memberId: string): MonthSchedule {
+  const slot = ownSlot(s, slotId, memberId);
+  if (!slot.swap) return s;
+  return patchSlot(s, slotId, { swap: null }, { by: memberId, action: "swap_cancel", details: { slotId, withSlotId: slot.swap.withSlotId } });
+}
+/** A gestão aprova uma permuta já aceita pelo colega: os dois trocam de plantão (fica como alteração a republicar). */
+export function approveSwap(s: MonthSchedule, config: SectorConfig, slotId: string, by: string): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot?.swap || slot.swap.status !== "aceita") throw new EscalaError("NO_SWAP", "A permuta ainda não foi aceita pelo colega.");
+  const swapped = swapSlots(s, config, slotId, slot.swap.withSlotId, `Permuta pedida por ${memberName(config, slot.swap.by)}`, by);
+  return { ...swapped, slots: swapped.slots.map((x) => (x.id === slotId ? { ...x, swap: null } : x)) };
+}
+/** Permutas em aberto do mês (pedidas ou aceitas), para o colega e para a gestão. */
+export const openSwaps = (s: MonthSchedule | null) => (s?.slots ?? []).filter((x) => x.swap && x.publishedProfileId === x.swap.by).sort((a, b) => a.startsAt.localeCompare(b.startsAt));

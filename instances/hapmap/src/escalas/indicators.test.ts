@@ -123,3 +123,56 @@ describe("indicadores do gestor", () => {
     expect(r.some((x) => x.title.startsWith("Bruno Sá está com"))).toBe(true);
   });
 });
+
+import { ask, suggestions } from "./assistant";
+import { requestSwap, answerSwap, approveSwap, cancelSwap, openSwaps } from "./model";
+
+describe("permuta pedida pelo profissional", () => {
+  it("dono pede, colega aceita, gestão aprova; antes disso a escala não muda", () => {
+    const { c, s } = setup();
+    const mine = "2026-12-20_m_p1", theirs = "2026-12-21_n_p1";
+    const code = (fn: () => unknown) => { try { fn(); return null; } catch (e) { return (e as { code: string }).code; } };
+    expect(code(() => requestSwap(s, mine, "bru", theirs))).toBe("NOT_OWNER");
+    expect(code(() => requestSwap(s, mine, "ana", "2026-12-21_m_p1"))).toBe("SWAP_TARGET");
+    const asked = requestSwap(s, mine, "ana", theirs, "consulta");
+    expect(openSwaps(asked).map((x) => x.id)).toEqual([mine]);
+    expect(asked.hasUnpublishedChanges).toBe(false);
+    expect(code(() => approveSwap(asked, c, mine, "g"))).toBe("NO_SWAP");
+    expect(code(() => answerSwap(asked, mine, "ana", true))).toBe("NOT_OWNER");
+    expect(openSwaps(answerSwap(asked, mine, "bru", false))).toHaveLength(0);
+    expect(openSwaps(cancelSwap(asked, mine, "ana"))).toHaveLength(0);
+    const done = approveSwap(answerSwap(asked, mine, "bru", true), c, mine, "gestor");
+    expect(done.slots.find((x) => x.id === mine)).toMatchObject({ profileId: "bru", publishedProfileId: "ana", swap: null });
+    expect(done.slots.find((x) => x.id === theirs)!.profileId).toBe("ana");
+    expect(done.hasUnpublishedChanges).toBe(true);
+    expect(slotHistory(c, done, mine).map((e) => e.text)).toEqual(["Escala publicada, versão 1", "Ana Lima pediu permuta", "Bruno Sá aceitou a permuta", "Ana Lima → Bruno Sá"]);
+  });
+});
+
+describe("IA do PassoMed (demonstração)", () => {
+  const ctx = () => {
+    const { c, s } = setup();
+    let x = setCheck(s, c, "2026-12-07_m_p1", "feito", null, "g");
+    x = setCheck(x, c, "2026-12-09_m_p1", "faltou", null, "g");
+    x = setCheck(x, c, "2026-12-12_n_p1", "coberto", "caio", "g");
+    x = setCheck(x, c, "2026-12-25_m_p1", "faltou", null, "g");
+    return { c, x };
+  };
+  it("responde só com os números da escala", () => {
+    const { c, x } = ctx();
+    expect(ask("Quem mais faltou no mês?", c, x, END).text).toBe("Ana Lima lidera as faltas, com 2.");
+    expect(ask("Como foi a adesão nos feriados?", c, x, END).text).toBe("Adesão nos feriados: 0% (0 de 1). No geral: 25% (1 de 4).");
+    expect(ask("Quantas horas de noite foram ofertadas?", c, x, END).text).toBe("Noite: 372 h ofertadas no mês, 372 h cobertas.");
+    expect(ask("horas por semana", c, x, END).items!.map((i) => i.value)).toEqual(["120 h", "168 h", "168 h", "168 h", "120 h"]);
+    expect(ask("Onde a escala mais fura?", c, x, END).text).toContain("Manhã de");
+    expect(ask("Quem mais cobre os colegas?", c, x, END).text).toBe("Caio Reis é quem mais cobre: 1 plantão.");
+    expect(ask("me fala do bruno sá", c, x, END).text).toContain("Bruno Sá: adesão de 0% (0 de 1), 31 plantões e 372 h no mês.");
+    expect(ask("quem fez a noite do dia 12?", c, x, END).items![0]).toEqual({ label: "Noite · Bruno Sá", value: "coberto por Caio Reis · 1 mov." });
+  });
+  it("pergunta fora do escopo recebe orientação, sem inventar; sugestões usam os turnos reais", () => {
+    const { c, x } = ctx();
+    expect(ask("qual a previsão do tempo?", c, x, END).text).toContain("Nesta demonstração eu respondo sobre");
+    expect(ask("oi", c, null, END).text).toBe("Ainda não há escala gerada neste mês.");
+    expect(suggestions(c)[2]).toBe("Quantas horas de noite foram ofertadas?");
+  });
+});

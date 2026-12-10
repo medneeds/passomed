@@ -39,3 +39,6 @@
 - `illustrate` simula a conferência só na tela (marca `check.by = "ilustrativo"`) e nunca é gravada. Toda área que mostra nome de médico com dado simulado leva a etiqueta "simulado".
 - Histórico do plantão (`slotHistory`) segue a ordem do registro, sem reordenar por horário.
 - Notificações: criticidade por estrelas vem do `level` (alta = 3, média = 2, info = 1).
+- IA do PassoMed nas Escalas (`assistant.ts`) é demonstração: reconhece a intenção por palavras-chave e responde só com os indicadores calculados, sem serviço externo. Não apresentar como modelo de linguagem.
+- Relatório mensal (`reportPdf.ts`) usa os mesmos cálculos do painel; em demonstração, toda página leva o aviso de conferência simulada.
+- Permuta pedida pelo profissional (`slot.swap`): dono pede, colega aceita, gestão aprova (`approveSwap`); a escala só muda na aprovação e vira alteração a republicar.

@@ -12,7 +12,7 @@ import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { addMonths, holidayName, weeksOfCalendar, type Shift, type Slot } from "@/escalas/engine";
 import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
-  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, setCheck, setDayMinimum, setWeekdayMinimum, requiredOn, offerSlot, applyToOffer, acceptOffer, selfCheck, openOffers, newShift, requiredOf, SHIFT_PRESETS, projectMonth, newMessage, messagesFor, markMessageRead, setMessageInterest, type Notice, type MonthSchedule, type SectorConfig, type WeekNo,
+  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, setCheck, setDayMinimum, setWeekdayMinimum, requiredOn, offerSlot, applyToOffer, acceptOffer, selfCheck, openOffers, requestSwap, answerSwap, cancelSwap, approveSwap, openSwaps, newShift, requiredOf, SHIFT_PRESETS, projectMonth, newMessage, messagesFor, markMessageRead, setMessageInterest, type Notice, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
 import { ensureDemo, updateMessages, updateSchedule, verifyPublisher, setEscalasScope, saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
@@ -35,6 +35,13 @@ const setDrag = (e: DragEvent, d: Drag) => { e.dataTransfer.setData("text/plain"
 const getDrag = (e: DragEvent): Drag | null => { try { return JSON.parse(e.dataTransfer.getData("text/plain")); } catch { return null; } };
 
 /** Uma célula da grade (mês ou padrão): mostra o médico e aceita arrastar e soltar. */
+/** "14/12 · Noite 19:00–07:00 · Fulano": como um plantão aparece nos pedidos de permuta. */
+const slotText = (c: SectorConfig, slot: Slot | undefined, withName = true) => {
+  if (!slot) return "plantão";
+  const sh = c.shifts.find((x) => x.id === slot.shiftId);
+  return `${slot.date.slice(8, 10)}/${slot.date.slice(5, 7)} · ${sh?.name ?? ""} ${sh?.startTime ?? ""}–${sh?.endTime ?? ""}${withName ? ` · ${memberName(c, slot.publishedProfileId ?? slot.profileId)}` : ""}`;
+};
+
 /** Criticidade da notificação: 3 = exige ação hoje, 2 = pede decisão do gestor, 1 = só para acompanhar. */
 const stars = (n: Notice): 1 | 2 | 3 => (n.level === "alta" ? 3 : n.level === "media" ? 2 : 1);
 const STAR_LABEL = { 3: "Crítica", 2: "Importante", 1: "Informativa" } as const;
@@ -158,6 +165,8 @@ export default function SchedulesPage() {
   // O profissional vê só o que foi publicado: nunca o rascunho nem as alterações ainda não publicadas.
   const schedule = useMemo(() => (readOnly && stored ? (stored.version > 0 ? { ...stored, slots: stored.slots.map((x) => ({ ...x, profileId: x.publishedProfileId })) } : null) : stored), [stored, readOnly]);
 
+  const [swapFor, setSwapFor] = useState<{ groupId: string; slotId: string; me: string; label: string } | null>(null);
+  const [swapQuery, setSwapQuery] = useState("");
   const [starFilter, setStarFilter] = useState<0 | 1 | 2 | 3>(0);
   const [msgTick, setMsgTick] = useState(0);
   const [pubPass, setPubPass] = useState("");
@@ -196,7 +205,8 @@ export default function SchedulesPage() {
   // Profissional: os plantões publicados do usuário logado, em todos os grupos do setor.
   const mine = useMemo(() => {
     const names = [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)];
-    const out: { id: string; slotId: string; groupId: string; me: string; meName: string; group: string; date: string; shift: Shift | undefined; hours: number; startsAt: string; done: boolean; offer: Slot["offer"]; candidates: string }[] = [];
+    const out: { id: string; slotId: string; groupId: string; me: string; meName: string; group: string; date: string; shift: Shift | undefined; hours: number; startsAt: string; done: boolean; offer: Slot["offer"]; candidates: string; swap: Slot["swap"]; swapText: string }[] = [];
+    const incoming: { id: string; slotId: string; groupId: string; me: string; who: string; theirs: string; mine: string; note?: string }[] = [];
     const offers: { id: string; slotId: string; groupId: string; me: string; group: string; date: string; shift: Shift | undefined; owner: string; note?: string; applied: boolean }[] = [];
     let found = false;
     for (const { group: g, config: gc, schedule: gs } of overview) {
@@ -204,10 +214,11 @@ export default function SchedulesPage() {
       if (!me) continue;
       found = true;
       if (!gs?.version) continue;
-      for (const x of gs.slots) if (x.publishedProfileId === me.id) out.push({ id: `${g.id}|${x.id}`, slotId: x.id, groupId: g.id, me: me.id, meName: me.name, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), hours: (new Date(x.endsAt).getTime() - new Date(x.startsAt).getTime()) / 3600000, startsAt: x.startsAt, done: x.check?.status === "feito", offer: x.offer ?? null, candidates: (x.offer?.candidates ?? []).map((id) => memberName(gc, id)).join(", ") });
+      for (const x of gs.slots) if (x.publishedProfileId === me.id) out.push({ id: `${g.id}|${x.id}`, slotId: x.id, groupId: g.id, me: me.id, meName: me.name, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), hours: (new Date(x.endsAt).getTime() - new Date(x.startsAt).getTime()) / 3600000, startsAt: x.startsAt, done: x.check?.status === "feito", offer: x.offer ?? null, candidates: (x.offer?.candidates ?? []).map((id) => memberName(gc, id)).join(", "), swap: x.swap ?? null, swapText: x.swap ? slotText(gc, gs.slots.find((o) => o.id === x.swap!.withSlotId)) : "" });
+      for (const x of openSwaps(gs)) { const other = gs.slots.find((o) => o.id === x.swap!.withSlotId); if (x.swap!.status === "pedida" && other?.publishedProfileId === me.id) incoming.push({ id: `${g.id}|${x.id}`, slotId: x.id, groupId: g.id, me: me.id, who: memberName(gc, x.swap!.by), theirs: slotText(gc, x), mine: slotText(gc, other), note: x.swap!.note }); }
       for (const x of openOffers(gs)) if (x.offer!.by !== me.id) offers.push({ id: `${g.id}|${x.id}`, slotId: x.id, groupId: g.id, me: me.id, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), owner: memberName(gc, x.offer!.by), note: x.offer!.note, applied: x.offer!.candidates.includes(me.id) });
     }
-    return { found, list: out.sort((a, b) => a.startsAt.localeCompare(b.startsAt)), offers };
+    return { found, list: out.sort((a, b) => a.startsAt.localeCompare(b.startsAt)), offers, incoming };
   }, [overview, user]);
   const myId = useMemo(() => findMember(config, [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)])?.id ?? null, [config, user]);
   // Profissional: oferta e check-in gravam direto na escala do grupo, lendo antes a versão mais nova.
@@ -239,8 +250,14 @@ export default function SchedulesPage() {
       title: `${g.name}: ${memberName(gc, x.offer!.by)} ofertou ${x.date.slice(8, 10)}/${x.date.slice(5, 7)} · ${gc.shifts.find((sh) => sh.id === x.shiftId)?.name ?? ""}`,
       detail: x.offer!.candidates.length ? `Interessados: ${x.offer!.candidates.map((id) => memberName(gc, id)).join(", ")}. Abra o plantão para aceitar.` : "Ninguém assumiu ainda.", tab: "mes" as const,
     })));
-    return [...offered, ...keen, ...buildNotices(overview, month, new Date().toISOString().slice(0, 10))];
+    const swaps: Notice[] = overview.flatMap(({ group: g, config: gc, schedule: gs }) => openSwaps(gs).map((x) => ({
+      id: `sw|${g.id}|${x.id}|${x.swap!.status}`, kind: "permuta" as const, level: x.swap!.status === "aceita" ? "media" as const : "info" as const, groupId: g.id, groupName: g.name,
+      title: `${g.name}: ${memberName(gc, x.swap!.by)} pediu permuta · ${slotText(gc, x, false)}`,
+      detail: `Troca com ${slotText(gc, gs!.slots.find((o) => o.id === x.swap!.withSlotId))}. ${x.swap!.status === "aceita" ? "O colega aceitou: abra o plantão para aprovar." : "Aguardando o colega aceitar."}`, tab: "mes" as const,
+    })));
+    return [...swaps, ...offered, ...keen, ...buildNotices(overview, month, new Date().toISOString().slice(0, 10))];
   }, [overview, month]);
+  const swapsCount = useMemo(() => overview.reduce((a, o) => a + openSwaps(o.schedule).length, 0), [overview]);
   const offersCount = useMemo(() => overview.reduce((a, o) => a + openOffers(o.schedule).length, 0), [overview]);
   const groupMessages = useMemo(() => overview.find((o) => o.group.id === group)?.messages ?? [], [overview, group]);
   const myMessages = useMemo(() => {
@@ -489,8 +506,8 @@ export default function SchedulesPage() {
           <div className="grid gap-3 md:grid-cols-3">
             {([[Repeat2, "Permutas", "Trocas pedidas entre médicos"], [Megaphone, "Ofertas de plantão", "Plantões oferecidos à equipe"], [HandHelping, "Passagens de plantão", "Plantões passados a um colega"]] as const).map(([Icon, title, text]) => (
               <GlassPanel key={title} className="p-4">
-                <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><p className="text-sm font-bold">{title}</p><span className={cn("ml-auto text-xl font-bold tabular-nums", title === "Ofertas de plantão" && offersCount ? "text-amber-600" : "text-muted-foreground/60")}>{title === "Ofertas de plantão" ? offersCount : 0}</span></div>
-                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{text}. {title === "Ofertas de plantão" ? "O plantão ofertado ganha a tarja \"oferta\" na grade; abra-o para aceitar um interessado." : "Chega aqui na próxima etapa do ambiente do profissional."}</p>
+                <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><p className="text-sm font-bold">{title}</p><span className={cn("ml-auto text-xl font-bold tabular-nums", (title === "Ofertas de plantão" && offersCount) || (title === "Permutas" && swapsCount) ? "text-amber-600" : "text-muted-foreground/60")}>{title === "Ofertas de plantão" ? offersCount : title === "Permutas" ? swapsCount : 0}</span></div>
+                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{text}. {title === "Ofertas de plantão" ? "O plantão ofertado ganha a tarja \"oferta\" na grade; abra-o para aceitar um interessado." : title === "Permutas" ? "O plantão com pedido ganha a tarja \"permuta\" na grade; depois que o colega aceita, abra-o para aprovar." : "Chega aqui na próxima etapa do ambiente do profissional."}</p>
               </GlassPanel>
             ))}
           </div>
@@ -556,11 +573,14 @@ export default function SchedulesPage() {
                                 </span>
                               </div>
                               <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {x.swap && !x.done && <span className="basis-full text-[11px] font-semibold text-sky-700 dark:text-sky-300">Permuta {x.swap.status === "aceita" ? "aceita pelo colega, aguardando a gestão" : "pedida, aguardando o colega"}: {x.swapText}</span>}
                                 {x.done ? <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => selfCheck(sc, x.slotId, x.me, x.meName, false))} className="h-7 rounded-lg border border-border/60 px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground">Desfazer check-in</button> : (
                                   <>
                                     <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => selfCheck(sc, x.slotId, x.me, x.meName, true), "Check-in registrado")} className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-2 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"><Check className="h-3 w-3" />{x.offer ? "Assumi o plantão" : "Check-in: fiz o plantão"}</button>
                                     {x.offer ? <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => offerSlot(sc, x.slotId, x.me, false), "Oferta cancelada")} className="h-7 rounded-lg border border-border/60 px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground">Cancelar oferta</button>
                                       : !past && <button type="button" onClick={() => { const note = window.prompt("Ofertar este plantão à equipe. Observação (opcional):"); if (note !== null) void changeSchedule(x.groupId, (sc) => offerSlot(sc, x.slotId, x.me, true, note), "Plantão ofertado à equipe"); }} className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-500/50 px-2 text-[11px] font-semibold text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"><Megaphone className="h-3 w-3" />Ofertar</button>}
+                                    {x.swap ? <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => cancelSwap(sc, x.slotId, x.me), "Pedido de permuta cancelado")} className="h-7 rounded-lg border border-border/60 px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground">Cancelar permuta</button>
+                                      : !x.offer && !past && <button type="button" onClick={() => { setSwapQuery(""); setSwapFor({ groupId: x.groupId, slotId: x.slotId, me: x.me, label: `${br(x.date).slice(0, 5)} · ${x.shift?.name ?? ""} ${x.shift?.startTime ?? ""}–${x.shift?.endTime ?? ""}` }); }} className="inline-flex h-7 items-center gap-1 rounded-lg border border-sky-500/50 px-2 text-[11px] font-semibold text-sky-700 hover:bg-sky-500/10 dark:text-sky-300"><Repeat2 className="h-3 w-3" />Pedir permuta</button>}
                                   </>
                                 )}
                               </div>
@@ -571,6 +591,23 @@ export default function SchedulesPage() {
                     )}
                     <p className="mt-2 text-[11px] text-muted-foreground">Plantão ofertado continua seu até a gestão aceitar um colega. Se ninguém assumir, faça o check-in em "Assumi o plantão".</p>
                   </GlassPanel>
+                  {mine.incoming.length > 0 && (
+                    <GlassPanel className="border-sky-500/45 p-3">
+                      <p className={LABEL}>Permutas pedidas a você</p>
+                      <ul className="mt-2 grid gap-1.5 md:grid-cols-2">
+                        {mine.incoming.map((r) => (
+                          <li key={r.id} className="rounded-xl border border-border/60 px-3 py-2">
+                            <p className="text-sm font-semibold leading-snug">{r.who} quer trocar com você</p>
+                            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">Você faria <strong className="text-foreground">{r.theirs.split(" · ").slice(0, 2).join(" · ")}</strong> e ele(a) faria o seu <strong className="text-foreground">{r.mine.split(" · ").slice(0, 2).join(" · ")}</strong>.{r.note ? ` "${r.note}"` : ""}</p>
+                            <div className="mt-1.5 flex gap-1.5">
+                              <button type="button" onClick={() => void changeSchedule(r.groupId, (sc) => answerSwap(sc, r.slotId, r.me, true), "Permuta aceita. Agora a gestão aprova.")} className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"><Check className="h-3 w-3" />Aceitar</button>
+                              <button type="button" onClick={() => void changeSchedule(r.groupId, (sc) => answerSwap(sc, r.slotId, r.me, false), "Permuta recusada")} className="h-7 rounded-lg border border-border/60 px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground">Recusar</button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </GlassPanel>
+                  )}
                   {mine.offers.length > 0 && (
                     <GlassPanel className="border-amber-500/40 p-3">
                       <p className={LABEL}>Plantões em oferta · colegas</p>
@@ -609,7 +646,7 @@ export default function SchedulesPage() {
               {!readOnly && <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-destructive/60 bg-destructive/15" />Furo: abaixo do mínimo do turno</span>}
               <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-dashed border-border" />{readOnly ? "Sem médico" : "Vaga opcional"}</span>
               {!readOnly && <span className="flex items-center gap-1.5"><span className="relative h-3.5 w-6 rounded border border-primary/25 bg-primary/[0.12]"><span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-destructive" /></span>Ponto vermelho: aviso de conflito (plantões sobrepostos, descanso curto, horas seguidas, limite do mês ou ausência). Passe o mouse para ver qual.</span>}
-              <span className="flex items-center gap-1.5"><span className="relative h-3.5 w-6 overflow-hidden rounded border border-primary/25 bg-primary/[0.12]"><span className="absolute inset-x-0 bottom-0 h-1.5 bg-amber-500" /></span>Tarja "oferta": o médico ofereceu o plantão; segue dele até alguém assumir</span>
+              <span className="flex items-center gap-1.5"><span className="relative h-3.5 w-6 overflow-hidden rounded border border-primary/25 bg-primary/[0.12]"><span className="absolute inset-x-0 bottom-0 h-1.5 bg-amber-500" /></span>Tarja "oferta" ou "permuta": pedido do médico; o plantão segue dele até a gestão aprovar</span>
               {!readOnly && <span className="flex items-center gap-1.5"><span className="text-[10px] font-black"><span className="text-emerald-600">✓</span> <span className="text-destructive">✕</span> <span className="text-sky-600">↔</span></span>Conferido: feito, faltou, coberto por colega</span>}
               {(schedule?.version ?? 0) > 1 && <span className="flex items-center gap-1.5"><span className="text-[9px] font-bold text-primary">novo</span>Alterado na última publicação</span>}
               {readOnly && myId && <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-primary/25 ring-2 ring-primary" />Seu plantão</span>}
@@ -639,7 +676,7 @@ export default function SchedulesPage() {
                           <Cell
                             name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : !readOnly && cov.shortSlots.has(slot.id) ? "furo" : "vazio"}
                             muted={readOnly ? "—" : cov.shortSlots.has(slot.id) ? (slot.emptyReason === "ausencia" ? "furo · ausência" : "furo") : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) + (!readOnly && flagged.has(slot.id) ? " · Aviso: " + warnings.filter((w) => w.slotIds.includes(slot.id)).map(warningText).join("; ") : "") : cov.shortSlots.has(slot.id) ? "Furo" : "Vaga"}
-                            warn={!readOnly && flagged.has(slot.id)} selected={readOnly && !!myId && slot.profileId === myId} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined} mark={readOnly ? null : slot.check?.status} tag={slot.offer && slot.publishedProfileId === slot.offer.by ? "oferta" : undefined}
+                            warn={!readOnly && flagged.has(slot.id)} selected={readOnly && !!myId && slot.profileId === myId} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined} mark={readOnly ? null : slot.check?.status} tag={slot.offer && slot.publishedProfileId === slot.offer.by ? "oferta" : slot.swap && slot.publishedProfileId === slot.swap.by ? "permuta" : undefined}
                             drag={readOnly ? undefined : { kind: "slot", id: slot.id }} onDropItem={readOnly ? undefined : (d) => dropOnSlot(slot, d)} onClick={readOnly ? undefined : () => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
                           />
                         );
@@ -685,7 +722,7 @@ export default function SchedulesPage() {
           )}
         </>
       ) : tab === "indicadores" && !readOnly ? (
-        <IndicatorsView config={config} schedule={schedule} month={month} monthLabel={monthLabel(month)} groupName={groups.find((g) => g.id === group)?.name ?? "Escala"} />
+        <IndicatorsView config={config} schedule={schedule} month={month} monthLabel={monthLabel(month)} groupName={groups.find((g) => g.id === group)?.name ?? "Escala"} institution={currentHospital?.name || whitelabel.institution.hospitalName} sector={getDepartmentLabel(currentDepartment)} />
       ) : tab === "projecao" ? (
         <div className="space-y-3">
           <GlassSegmented<"0" | "1"> label="Mês da projeção" value={projAhead} onChange={setProjAhead} options={[["1", `Mês seguinte · ${monthLabel(addMonths(month, 1)).split(" ")[0]}`], ["0", `Este mês · ${monthLabel(month).split(" ")[0]}`]]} className="max-w-full !overflow-x-auto" />
@@ -843,6 +880,29 @@ export default function SchedulesPage() {
           onDelete={(id) => { if (window.confirm("Apagar este comunicado? Ele some também para a equipe.")) void changeMessages(group, (list) => list.filter((m) => m.id !== id)); }} />
       </GlassSidePanel>
 
+      <GlassSidePanel open={!!swapFor} onOpenChange={(o) => !o && setSwapFor(null)} icon={Repeat2} title="Pedir permuta" description={swapFor ? `Seu plantão: ${swapFor.label}` : undefined} width="lg">
+        {swapFor && (() => {
+          const g = overview.find((o) => o.group.id === swapFor.groupId);
+          const nowIso = new Date().toISOString();
+          const options = (g?.schedule?.slots ?? []).filter((x) => x.publishedProfileId && x.publishedProfileId !== swapFor.me && !x.check && x.startsAt > nowIso)
+            .map((x) => ({ x, text: slotText(g!.config, x) })).filter((o) => o.text.toLowerCase().includes(swapQuery.trim().toLowerCase())).sort((a, b) => a.x.startsAt.localeCompare(b.x.startsAt));
+          return (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">Escolha o plantão do colega com quem quer trocar. Ele recebe o pedido, e a troca só vale depois que ele aceitar e a gestão aprovar.</p>
+              <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="Buscar plantão do colega" placeholder="Buscar por nome, dia ou turno" value={swapQuery} onChange={(e) => setSwapQuery(e.target.value)} className={cn(INPUT, "pl-9")} /></label>
+              {options.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Nenhum plantão futuro de colegas neste grupo.</p> : (
+                <ul className="space-y-1">
+                  {options.slice(0, 80).map(({ x, text }) => (
+                    <li key={x.id}><button type="button" onClick={() => { const note = window.prompt("Observação para o colega (opcional):"); if (note === null) return; void changeSchedule(swapFor.groupId, (sc) => requestSwap(sc, swapFor.slotId, swapFor.me, x.id, note), "Permuta pedida ao colega"); setSwapFor(null); }} className="flex w-full items-center gap-2 rounded-xl border border-border/60 px-3 py-2 text-left text-sm transition-colors hover:border-sky-500/50 hover:bg-sky-500/[0.06]"><span className="min-w-0 flex-1 truncate">{text}</span><Repeat2 className="h-3.5 w-3.5 shrink-0 text-sky-600" /></button></li>
+                  ))}
+                </ul>
+              )}
+              {options.length > 80 && <p className="text-center text-[11px] text-muted-foreground">Mostrando os 80 primeiros. Use a busca para afinar.</p>}
+            </div>
+          );
+        })()}
+      </GlassSidePanel>
+
       {/* Central de notificações */}
       <GlassSidePanel open={bellOpen} onOpenChange={setBellOpen} icon={Bell} title="Notificações" description={`${getDepartmentLabel(currentDepartment)} · ${monthLabel(month).toLowerCase()}`} width="lg"
         footer={<><span className="text-[11px] text-muted-foreground">{unseen.length} {unseen.length === 1 ? "nova" : "novas"} de {notices.length}</span><GlassAction icon={CheckCheck} disabled={!unseen.length} onClick={() => markSeen(notices.map((n) => n.id))}>Marcar todas como lidas</GlassAction></>}>
@@ -944,6 +1004,17 @@ export default function SchedulesPage() {
                 </section>
               );
             })()}
+
+            {cur.swap && cur.publishedProfileId === cur.swap.by && !editing.swapWith && (
+              <section className="rounded-2xl border border-sky-500/50 bg-sky-500/10 p-3">
+                <p className={LABEL}>Pedido de permuta</p>
+                <p className="mt-1 text-xs"><strong>{memberName(config, cur.swap.by)}</strong> pediu para trocar este plantão por <strong>{slotText(config, schedule?.slots.find((o) => o.id === cur.swap!.withSlotId))}</strong>{cur.swap.note ? `: "${cur.swap.note}"` : "."}</p>
+                {cur.swap.status === "aceita" ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">O colega aceitou.</span>
+                    <button type="button" onClick={() => run(() => { if (schedule) { setSchedule(approveSwap(schedule, config, cur.id, by)); setEditing(null); toast({ title: "Permuta aprovada", description: "Republique para valer para a equipe." }); } })} className="h-8 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Aprovar permuta</button></div>
+                ) : <p className="mt-1.5 text-[11px] text-muted-foreground">Aguardando o colega aceitar. Só depois a aprovação fica disponível.</p>}
+              </section>
+            )}
 
             {cur.offer && cur.publishedProfileId === cur.offer.by && !editing.swapWith && (
               <section className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-3">

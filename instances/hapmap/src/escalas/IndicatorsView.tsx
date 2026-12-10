@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, CheckCircle2, FlaskConical, Sparkles, UserRound } from "lucide-react";
+import { AlertTriangle, BarChart3, CheckCircle2, FileDown, FlaskConical, Send, Sparkles, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { GlassPanel, GlassSegmented } from "@/components/app/GlassToolbar";
+import { GlassAction, GlassPanel, GlassSegmented } from "@/components/app/GlassToolbar";
+import { ask, suggestions, type Answer } from "./assistant";
+import { exportReportPdf } from "./reportPdf";
 import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { holidayName, weeksOfCalendar } from "./engine";
 import { coverage, type MonthSchedule, type SectorConfig } from "./model";
@@ -50,9 +52,11 @@ function HoursColumns({ cells }: { cells: HoursCell[] }) {
   );
 }
 
-export function IndicatorsView({ config, schedule, month, monthLabel, groupName, goal = 85 }: {
-  config: SectorConfig; schedule: MonthSchedule | null; month: string; monthLabel: string; groupName: string; goal?: number;
+export function IndicatorsView({ config, schedule, month, monthLabel, groupName, institution, sector, goal = 85 }: {
+  config: SectorConfig; schedule: MonthSchedule | null; month: string; monthLabel: string; groupName: string; institution: string; sector: string; goal?: number;
 }) {
+  const [chat, setChat] = useState<{ q: string; a: Answer }[]>([]);
+  const [question, setQuestion] = useState("");
   const real = hasRealChecks(schedule);
   // Com poucos check-ins reais o painel abre na demonstração; quando o uso engrena, abre no real.
   const [demo, setDemo] = useState(() => (schedule?.slots.filter((s) => s.check).length ?? 0) < 20);
@@ -73,6 +77,7 @@ export function IndicatorsView({ config, schedule, month, monthLabel, groupName,
   const maxRank = Math.max(1, ...ranked.map((s) => rankValue(s, metric) ?? 0));
   const low = useMemo(() => rank(stats.filter((s) => s.adherence.rate !== null && s.adherence.due >= 3), "adesao").reverse().filter((s) => s.adherence.rate! < goal).slice(0, 3), [stats, goal]);
   const heatMax = Math.max(1, ...heat.flatMap((r) => r.days.map((d) => d.rate ?? 0)));
+  const send = (q: string) => { const text = q.trim(); if (!text) return; setChat((c) => [...c.slice(-5), { q: text, a: ask(text, config, data, now) }]); setQuestion(""); };
   const who = stats.find((s) => s.member.id === open) ?? null;
 
   const sim = demo ? <span className="rounded-full border border-amber-500/50 px-1.5 py-px text-[9px] normal-case tracking-normal text-amber-700 dark:text-amber-300">simulado</span> : null;
@@ -84,6 +89,7 @@ export function IndicatorsView({ config, schedule, month, monthLabel, groupName,
           <p className={cn(LABEL, "flex items-center gap-2")}>Indicadores · {groupName}<span className="rounded-full border border-amber-500/60 bg-amber-500/15 px-2 py-0.5 text-[9px] tracking-[0.14em] text-amber-700 dark:text-amber-300">BETA</span></p>
           <p className="text-lg font-bold tracking-tight">{monthLabel}</p>
         </div>
+        <GlassAction icon={FileDown} onClick={() => data && exportReportPdf({ config, schedule: data, nowIso: now, institution, sector, group: groupName, monthLabel, demo, goal })}>Relatório PDF</GlassAction>
         <label className={cn("flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors", demo ? "border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300" : "border-border/60 text-muted-foreground")}>
           <input type="checkbox" className="sr-only" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
           <FlaskConical className="h-3.5 w-3.5" />{demo ? "Dados ilustrativos ligados" : "Usar dados ilustrativos"}
@@ -194,7 +200,32 @@ export function IndicatorsView({ config, schedule, month, monthLabel, groupName,
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[11px] text-muted-foreground">Leituras calculadas por regra sobre os números acima. A IA do PassoMed, com perguntas em português, entra na próxima etapa.</p>
+      </GlassPanel>
+
+      <GlassPanel className="border-amber-500/40 p-4">
+        <p className={cn(LABEL, "flex items-center gap-2")}><Sparkles className="h-3.5 w-3.5 text-amber-600" />IA do PassoMed · pergunte sobre a escala<span className="rounded-full border border-amber-500/50 px-1.5 py-px text-[9px] normal-case tracking-normal text-amber-700 dark:text-amber-300">demonstração</span></p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {suggestions(config).map((q) => <button key={q} type="button" onClick={() => send(q)} className="rounded-full border border-border/60 bg-background/60 px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary/45 hover:text-primary">{q}</button>)}
+        </div>
+        {chat.length > 0 && (
+          <ul className="mt-3 space-y-3" aria-live="polite">
+            {chat.map((m, i) => (
+              <li key={i} className="space-y-1.5">
+                <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-sm text-primary-foreground">{m.q}</p>
+                <div className="w-fit max-w-[92%] rounded-2xl rounded-bl-md border border-border/60 bg-background/70 px-3 py-2 text-sm">
+                  <p className="font-medium leading-snug">{m.a.text}</p>
+                  {m.a.items && <ul className="mt-1.5 space-y-0.5">{m.a.items.map((it, k) => <li key={k} className="flex items-baseline justify-between gap-4 text-xs"><span className="min-w-0 truncate text-muted-foreground">{it.label}</span><span className="shrink-0 font-semibold tabular-nums">{it.value}</span></li>)}</ul>}
+                  {m.a.note && <p className="mt-1.5 text-[11px] text-muted-foreground">{m.a.note}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); send(question); }}>
+          <input aria-label="Pergunta para a IA do PassoMed" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ex.: quem fez a noite do dia 14?" className="h-10 min-w-0 flex-1 rounded-xl border border-border/60 bg-background/70 px-3 text-sm outline-none focus:border-primary/55 focus:ring-2 focus:ring-primary/15" />
+          <GlassAction primary icon={Send} type="submit" disabled={!question.trim()}>Perguntar</GlassAction>
+        </form>
+        <p className="mt-2 text-[11px] text-muted-foreground">Nesta demonstração a IA entende perguntas sobre adesão, faltas, horas, furos, coberturas, trocas e sobre um médico pelo nome, e responde só com os números desta tela{demo ? ", que estão com conferência simulada" : ""}. Não usa serviço externo.</p>
       </GlassPanel>
 
       <GlassSidePanel open={!!who} onOpenChange={(o) => !o && setOpen(null)} icon={UserRound} title={who?.member.name ?? ""} description={who ? `${groupName} · ${who.shifts} plantões · ${nf(who.hours)} h em ${monthLabel.toLowerCase()}` : undefined} width="lg">

@@ -29,7 +29,10 @@ export interface Slot {
   check?: SlotCheck | null;
   /** O médico ofereceu o plantão à equipe; segue dele até a gestão aceitar um candidato. */
   offer?: SlotOffer | null;
+  /** Pedido de permuta feito pelo dono deste plantão: troca com o plantão `withSlotId`, de um colega. */
+  swap?: SlotSwap | null;
 }
+export interface SlotSwap { by: string; withSlotId: string; at: string; note?: string; status: "pedida" | "aceita" }
 export interface SlotOffer { by: string; at: string; note?: string; candidates: string[] }
 export interface SlotCheck { status: "feito" | "faltou" | "coberto"; coveredBy?: string | null; at: string; by: string }
 
