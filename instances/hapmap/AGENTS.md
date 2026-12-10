@@ -31,3 +31,11 @@
 - Publicar sempre pede senha (`verifyPublisher`); a senha nunca é guardada nem registrada.
 - A coluna da equipe usa `FloatingRail` (posição fixa): o `main` do app tem rolagem própria e anula `sticky`.
 - Todo hook do `SchedulesPage` fica antes do `if (!mode) return`.
+
+### Escalas: indicadores do gestor (beta)
+- Todos os indicadores são funções puras em `src/escalas/indicators.ts`, calculadas da escala e do histórico (`audit`, `versions`); nada é guardado à parte. Tela: `IndicatorsView`.
+- Adesão = plantões feitos pelo titular ÷ plantões conferidos. Plantão passado sem conferência é "pendente" e fica fora da conta.
+- Horas ofertadas por turno e dia = maior entre o mínimo do turno e os escalados, vezes a duração. Dia, semana, quinzena e turno precisam fechar com o total do mês.
+- `illustrate` simula a conferência só na tela (marca `check.by = "ilustrativo"`) e nunca é gravada. Toda área que mostra nome de médico com dado simulado leva a etiqueta "simulado".
+- Histórico do plantão (`slotHistory`) segue a ordem do registro, sem reordenar por horário.
+- Notificações: criticidade por estrelas vem do `level` (alta = 3, média = 2, info = 1).

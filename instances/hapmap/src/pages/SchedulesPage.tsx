@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { Search, UserCheck, UserX, Users, CalendarRange, Bell, BellRing, CheckCheck, CircleCheckBig, Circle, Clock3, Upload, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
+import { Star, Search, UserCheck, UserX, Users, CalendarRange, Bell, BellRing, CheckCheck, CircleCheckBig, Circle, Clock3, Upload, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
@@ -19,9 +19,11 @@ import { exportSchedulePdf } from "@/escalas/pdf";
 import { FloatingRail } from "@/escalas/FloatingRail";
 import { MemberRulesPanel } from "@/escalas/MemberRulesPanel";
 import { ProjectionView } from "@/escalas/ProjectionView";
+import { IndicatorsView } from "@/escalas/IndicatorsView";
+import { slotHistory } from "@/escalas/indicators";
 import { MessageComposer, MyMessages, type Draft } from "@/escalas/MessagesPanel";
 
-type Tab = "painel" | "mes" | "projecao" | "padrao" | "equipe" | "ausencias" | "regras";
+type Tab = "painel" | "indicadores" | "mes" | "projecao" | "padrao" | "equipe" | "ausencias" | "regras";
 type Drag = { kind: "member"; id: string } | { kind: "slot"; id: string } | { kind: "cell"; week: WeekNo; key: string };
 const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
@@ -33,6 +35,13 @@ const setDrag = (e: DragEvent, d: Drag) => { e.dataTransfer.setData("text/plain"
 const getDrag = (e: DragEvent): Drag | null => { try { return JSON.parse(e.dataTransfer.getData("text/plain")); } catch { return null; } };
 
 /** Uma célula da grade (mês ou padrão): mostra o médico e aceita arrastar e soltar. */
+/** Criticidade da notificação: 3 = exige ação hoje, 2 = pede decisão do gestor, 1 = só para acompanhar. */
+const stars = (n: Notice): 1 | 2 | 3 => (n.level === "alta" ? 3 : n.level === "media" ? 2 : 1);
+const STAR_LABEL = { 3: "Crítica", 2: "Importante", 1: "Informativa" } as const;
+const Stars = ({ n }: { n: number }) => (
+  <span className="inline-flex gap-px" aria-hidden>{[0, 1, 2].map((i) => <Star key={i} className={cn("h-3 w-3", i < n ? "fill-amber-500 text-amber-500" : "text-muted-foreground/40")} />)}</span>
+);
+
 function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, drag, muted, mark, tag }: {
   tag?: string;
   mark?: "feito" | "faltou" | "coberto" | null;
@@ -149,6 +158,7 @@ export default function SchedulesPage() {
   // O profissional vê só o que foi publicado: nunca o rascunho nem as alterações ainda não publicadas.
   const schedule = useMemo(() => (readOnly && stored ? (stored.version > 0 ? { ...stored, slots: stored.slots.map((x) => ({ ...x, profileId: x.publishedProfileId })) } : null) : stored), [stored, readOnly]);
 
+  const [starFilter, setStarFilter] = useState<0 | 1 | 2 | 3>(0);
   const [msgTick, setMsgTick] = useState(0);
   const [pubPass, setPubPass] = useState("");
   const [pubError, setPubError] = useState("");
@@ -438,7 +448,7 @@ export default function SchedulesPage() {
         </button>
       )}
       <div className={cn("mb-4 flex flex-wrap items-center gap-3", readOnly && "hidden")}>
-        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["mes", "Escala do mês"], ["projecao", "Projeção"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
+        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["indicadores", "Indicadores"], ["mes", "Escala do mês"], ["projecao", "Projeção"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className={cn("h-1.5 w-1.5 rounded-full", shared ? "bg-emerald-500" : "bg-amber-500")} />{loading ? "" : shared ? "Sincronizado entre aparelhos" : "Salvo só neste navegador"}</p>
       </div>
 
@@ -674,6 +684,8 @@ export default function SchedulesPage() {
             </div>
           )}
         </>
+      ) : tab === "indicadores" && !readOnly ? (
+        <IndicatorsView config={config} schedule={schedule} month={month} monthLabel={monthLabel(month)} groupName={groups.find((g) => g.id === group)?.name ?? "Escala"} />
       ) : tab === "projecao" ? (
         <div className="space-y-3">
           <GlassSegmented<"0" | "1"> label="Mês da projeção" value={projAhead} onChange={setProjAhead} options={[["1", `Mês seguinte · ${monthLabel(addMonths(month, 1)).split(" ")[0]}`], ["0", `Este mês · ${monthLabel(month).split(" ")[0]}`]]} className="max-w-full !overflow-x-auto" />
@@ -834,6 +846,12 @@ export default function SchedulesPage() {
       {/* Central de notificações */}
       <GlassSidePanel open={bellOpen} onOpenChange={setBellOpen} icon={Bell} title="Notificações" description={`${getDepartmentLabel(currentDepartment)} · ${monthLabel(month).toLowerCase()}`} width="lg"
         footer={<><span className="text-[11px] text-muted-foreground">{unseen.length} {unseen.length === 1 ? "nova" : "novas"} de {notices.length}</span><GlassAction icon={CheckCheck} disabled={!unseen.length} onClick={() => markSeen(notices.map((n) => n.id))}>Marcar todas como lidas</GlassAction></>}>
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+          {([3, 2, 1] as const).map((n) => {
+            const count = notices.filter((x) => stars(x) === n).length;
+            return <button key={n} type="button" aria-pressed={starFilter === n} aria-label={`${n} ${n === 1 ? "estrela" : "estrelas"}: ${STAR_LABEL[n]}`} onClick={() => setStarFilter(starFilter === n ? 0 : n)} className={cn("flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors", starFilter === n ? "border-amber-500/60 bg-amber-500/15" : "border-border/60 hover:border-amber-500/40")}><Stars n={n} /><span>{STAR_LABEL[n]}</span><span className="tabular-nums text-muted-foreground">{count}</span></button>;
+          })}
+        </div>
         <div className="notes-scroll -mx-1 mb-3 flex shrink-0 gap-1.5 overflow-x-auto px-1 py-1">
           {([["todas", "Todas"], ["furo", "Furos"], ["permuta", "Permutas"], ["oferta", "Ofertas"], ["passagem", "Passagens"], ["ciencia", "Ciência"], ["publicacao", "Publicação"], ["aviso", "Conflitos"]] as const).map(([k, label]) => {
             const n = k === "todas" ? notices.length : notices.filter((x) => x.kind === k).length;
@@ -841,7 +859,7 @@ export default function SchedulesPage() {
           })}
         </div>
         {(() => {
-          const list = notices.filter((n) => noticeFilter === "todas" || n.kind === noticeFilter);
+          const list = notices.filter((n) => (noticeFilter === "todas" || n.kind === noticeFilter) && (!starFilter || stars(n) === starFilter)).sort((a, b) => stars(b) - stars(a));
           if (!list.length) return <p className="px-2 py-10 text-center text-sm text-muted-foreground">{noticeFilter === "permuta" || noticeFilter === "oferta" || noticeFilter === "passagem" ? "Nada por aqui. Esses pedidos chegam quando o ambiente do profissional for liberado." : "Nenhuma notificação."}</p>;
           return (
             <ul className="space-y-2">
@@ -854,6 +872,7 @@ export default function SchedulesPage() {
                       className={cn("flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 hover:-translate-y-px hover:shadow-md", n.level === "alta" ? "border-destructive/35 bg-destructive/[0.06]" : isNew ? "border-primary/30 bg-primary/[0.05]" : "border-border/50 opacity-75")}>
                       <span className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg", n.level === "alta" ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary")}><Icon className="h-3.5 w-3.5" /></span>
                       <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5"><Stars n={stars(n)} /><span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{STAR_LABEL[stars(n)]}</span></span>
                         <span className="block text-sm font-semibold leading-snug">{n.title}</span>
                         <span className="block truncate text-[11px] text-muted-foreground">{n.detail}</span>
                       </span>
@@ -991,6 +1010,27 @@ export default function SchedulesPage() {
                 </ul>
               </section>
             )}
+
+            {!editing.swapWith && (() => {
+              const history = slotHistory(config, schedule, cur.id);
+              return (
+                <section>
+                  <p className={cn(LABEL, "mb-2")}>Quem mexeu neste plantão · histórico</p>
+                  {history.length === 0 ? <p className="text-xs text-muted-foreground">Sem movimentação ainda. O histórico começa quando a escala é publicada.</p> : (
+                    <ol className="space-y-2.5">
+                      {history.map((h, i) => (
+                        <li key={i} className="relative pl-6">
+                          {i < history.length - 1 && <span className="absolute left-[7px] top-4 h-full w-px bg-border" />}
+                          <span className={cn("absolute left-0 top-1 h-[15px] w-[15px] rounded-full border-2 bg-background", h.kind === "mudanca" ? "border-amber-500" : h.kind === "oferta" ? "border-amber-500" : h.kind === "conferencia" ? "border-emerald-500" : "border-primary")} />
+                          <p className="text-[13px] font-semibold leading-snug">{h.text}</p>
+                          <p className="text-[11px] text-muted-foreground">{h.by} · {new Date(h.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}{h.detail ? ` · ${h.detail}` : ""}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              );
+            })()}
 
             {changed && (
               <section className="rounded-2xl border border-primary/35 bg-primary/[0.05] p-3">
