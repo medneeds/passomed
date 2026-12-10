@@ -121,6 +121,15 @@ export const QUICK_DEVICES: QuickGroup[] = [
   { label: "Neurológico e cardiovascular", items: ["DVE", "PIC", "MARCAPASSO PROVISÓRIO", "BALÃO INTRA-AÓRTICO", "ECMO"] },
 ];
 
+/** Alergias mais relatadas em paciente internado. */
+export const QUICK_ALLERGIES: QuickGroup[] = [
+  { label: "Sem alergia conhecida", items: ["NEGA ALERGIAS", "ALERGIAS DESCONHECIDAS"] },
+  { label: "Analgésicos e anti-inflamatórios", items: ["DIPIRONA", "AAS", "AINES", "PARACETAMOL", "MORFINA", "TRAMADOL"] },
+  { label: "Antibióticos", items: ["PENICILINAS", "CEFALOSPORINAS", "SULFAS", "QUINOLONAS", "VANCOMICINA"] },
+  { label: "Procedimentos e materiais", items: ["CONTRASTE IODADO", "LÁTEX", "ESPARADRAPO", "CLOREXIDINA", "IODO", "HEPARINA"] },
+  { label: "Alimentos", items: ["FRUTOS DO MAR", "OVO", "LEITE", "AMENDOIM"] },
+];
+
 /** Especialidades e equipes que acompanham o paciente na UTI. */
 export const QUICK_SPECIALTIES: QuickGroup[] = [
   { label: "Telemedicina", items: ["TELECARDIOLOGIA", "TELENEUROLOGIA", "TELENEFROLOGIA", "TELEINFECTOLOGIA", "TELEPNEUMOLOGIA"] },
