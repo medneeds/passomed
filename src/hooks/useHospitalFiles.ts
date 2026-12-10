@@ -100,6 +100,25 @@ export function useHospitalFiles() {
     onError: (e: any) => toast.error(e.message || "Erro ao remover"),
   });
 
+  // Organização do arquivo (pasta, paciente, data, descrição). O banco só deixa alterar quem
+  // enviou o arquivo ou um administrador; para os demais a alteração volta sem efeito.
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, description, tags }: { id: string; description: string | null; tags: string[] }) => {
+      const { data, error } = await supabase
+        .from("hospital_files")
+        .update({ description: description ? description.toUpperCase() : null, tags })
+        .eq("id", id)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Só quem enviou o arquivo ou a coordenação pode alterar.");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["hospital-files"] });
+      toast.success("Arquivo atualizado");
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao atualizar"),
+  });
+
   const getSignedUrl = async (path: string) => {
     const { data, error } = await supabase.storage
       .from("hospital-files")
@@ -114,6 +133,8 @@ export function useHospitalFiles() {
     upload: uploadMutation.mutateAsync,
     isUploading: uploadMutation.isPending,
     remove: deleteMutation.mutateAsync,
+    update: updateMutation.mutateAsync,
+    isUpdating: updateMutation.isPending,
     getSignedUrl,
   };
 }

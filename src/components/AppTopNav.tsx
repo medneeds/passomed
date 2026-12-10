@@ -159,7 +159,8 @@ export function AppTopNav() {
   // Every user navigates the clinical areas (Mapa, Movimentações, Documentos);
   // only the admin panel stays restricted.
   const noAdminPanel = isDoorUser || isRecepcao || isEnfermagem;
-  const canAccessRepository = isGestorMaster;
+  // Repositório do setor: disponível para toda a equipe com acesso à unidade.
+  const canAccessRepository = !!user;
 
   const groups: NavGroup[] = [];
 
@@ -182,7 +183,7 @@ export function AppTopNav() {
     items: [
       { name: "DOCUMENTOS", description: "Modelos e formulários clínicos", icon: FolderOpen, link: "/documents" },
       ...(canAccessRepository
-        ? [{ name: "REPOSITÓRIO", description: "Arquivos compartilhados do hospital", icon: FolderArchive, link: "/repositorio" }]
+        ? [{ name: "REPOSITÓRIO", description: "Arquivos do setor, por pasta, paciente e data", icon: FolderArchive, link: "/repositorio" }]
         : []),
     ],
   });
