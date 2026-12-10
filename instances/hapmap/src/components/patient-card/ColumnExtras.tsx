@@ -113,13 +113,35 @@ export const QUICK_PLAN: QuickGroup[] = [
   { label: "Condução", items: ["JEJUM", "DIETA LIBERADA", "SVD", "SOLICITAR PARECER", "VAGA DE UTI", "REAVALIAÇÃO CLÍNICA"] },
 ];
 
+/** Dispositivos invasivos e de suporte mais usados na UTI. */
+export const QUICK_DEVICES: QuickGroup[] = [
+  { label: "Via aérea e ventilação", items: ["TOT", "TQT", "VM", "VNI", "CNAF", "CATETER NASAL", "MÁSCARA NÃO REINALANTE"] },
+  { label: "Acessos", items: ["CVC", "PICC", "CATETER DE DIÁLISE", "PAI", "AVP", "PORT-A-CATH"] },
+  { label: "Sondas e drenos", items: ["SVD", "SNE", "SNG", "GASTROSTOMIA", "DRENO DE TÓRAX", "DRENO ABDOMINAL", "CISTOSTOMIA", "COLOSTOMIA"] },
+  { label: "Neurológico e cardiovascular", items: ["DVE", "PIC", "MARCAPASSO PROVISÓRIO", "BALÃO INTRA-AÓRTICO", "ECMO"] },
+];
+
+/** Especialidades e equipes que acompanham o paciente na UTI. */
+export const QUICK_SPECIALTIES: QuickGroup[] = [
+  { label: "Telemedicina", items: ["TELECARDIOLOGIA", "TELENEUROLOGIA", "TELENEFROLOGIA", "TELEINFECTOLOGIA", "TELEPNEUMOLOGIA"] },
+  { label: "Clínicas", items: ["CARDIOLOGIA", "NEUROLOGIA", "NEFROLOGIA", "PNEUMOLOGIA", "INFECTOLOGIA", "GASTROENTEROLOGIA", "HEMATOLOGIA", "ONCOLOGIA", "ENDOCRINOLOGIA", "GERIATRIA", "PSIQUIATRIA", "CUIDADOS PALIATIVOS"] },
+  { label: "Cirúrgicas", items: ["CIRURGIA GERAL", "CIRURGIA CARDÍACA", "CIRURGIA VASCULAR", "CIRURGIA TORÁCICA", "NEUROCIRURGIA", "ORTOPEDIA", "UROLOGIA", "CIRURGIA PLÁSTICA", "BUCOMAXILOFACIAL", "OTORRINOLARINGOLOGIA", "GINECOLOGIA E OBSTETRÍCIA"] },
+  { label: "Intervenção e procedimentos", items: ["HEMODINÂMICA", "ENDOSCOPIA", "BRONCOSCOPIA", "RADIOLOGIA INTERVENCIONISTA", "HEMODIÁLISE"] },
+  { label: "Equipe multiprofissional", items: ["FISIOTERAPIA", "NUTRIÇÃO", "FONOAUDIOLOGIA", "PSICOLOGIA", "SERVIÇO SOCIAL", "FARMÁCIA CLÍNICA", "ESTOMATERAPIA", "ODONTOLOGIA"] },
+];
+
 /** Atalhos de preenchimento: um clique acrescenta (ou retira) o item da lista da coluna. */
-export function QuickTemplates({ title, groups, items, onChange, wide }: {
+export function QuickTemplates({ title, groups, items, onChange, wide, loose }: {
   title: string; groups: QuickGroup[]; items: string[]; onChange: (next: string[]) => void; wide?: boolean;
+  /** Reconhece o item mesmo com complemento depois do nome ("CVC JUGULAR D 05/12", "TOT 7,5"). */
+  loose?: boolean;
 }) {
   const tone = useSectorTone();
   // Compara sem a marca de situação e aceita o item já com resultado ("TROPONINA: 0,02").
-  const matches = (item: string, c: string) => { const t = stripItemStatus(item).trim().toUpperCase(); return t === c || t.startsWith(`${c}:`); };
+  const matches = (item: string, c: string) => {
+    const t = stripItemStatus(item).trim().toUpperCase();
+    return t === c || t.startsWith(`${c}:`) || (!!loose && (t.startsWith(`${c} `) || t.startsWith(`${c}(`)));
+  };
   const has = (c: string) => items.some((i) => matches(i, c));
   const toggle = (c: string) => onChange(has(c) ? items.filter((i) => !matches(i, c)) : [...items, c]);
   return (
