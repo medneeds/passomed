@@ -23,7 +23,7 @@ export const whitelabel = {
     /** Nome principal da plataforma (ex: "HapMap") */
     name: "HapMap",
     /** Versão exibida ao lado do nome */
-    version: "3.0",
+    version: "4.0",
     /** Nome completo para documentos e títulos */
     fullName: "HapMap 3.0",
     /** Slogan principal exibido na tela de login e loading */

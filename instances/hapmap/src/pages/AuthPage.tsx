@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { LogIn, User, Lock, Sparkles, Building2, Eye, EyeOff, Shield, FileCheck, UserPlus, Users } from "lucide-react";
 import { z } from "zod";
+import { HmGlassTile, BrandMarks } from "@/components/brand/HmGlyph";
 import { whitelabel } from "@/config/whitelabel";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { cn } from "@/lib/utils";
@@ -213,6 +214,14 @@ export default function AuthPage() {
     );
   }
 
+  // O reflexo do cartão de vidro acompanha o cursor.
+  const followGlass = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const b = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--ag-x", `${((e.clientX - b.left) / b.width) * 100}%`);
+    e.currentTarget.style.setProperty("--ag-y", `${((e.clientY - b.top) / b.height) * 100}%`);
+  };
+
   return (
     <>
       {showLoadingScreen && (
@@ -276,31 +285,7 @@ export default function AuthPage() {
               
               {/* Brand Name - Logo Style - smaller */}
               <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 mb-3 flex items-center justify-center gap-4">
-                <div
-                  aria-label="HapMap"
-                  className="w-20 h-20 xl:w-24 xl:h-24 bg-white flex items-center justify-center rounded-[28%] shrink-0"
-                  style={{
-                    transform: "rotate(42deg)",
-                    boxShadow:
-                      "0 20px 40px -12px rgba(0,0,0,0.35), inset 0 2px 8px rgba(1,59,166,0.08)",
-                    animation: "logoEntrance 0.9s cubic-bezier(0.22,1,0.36,1) 0.2s both",
-                  }}
-                >
-                  <div
-                    className="w-[80%] h-[80%] bg-gradient-to-br from-[#013ba6] via-[#0146bd] to-[#0152d4]"
-                    style={{
-                      transform: "rotate(-42deg)",
-                      WebkitMaskImage: "url(/logo-hm.png)",
-                      maskImage: "url(/logo-hm.png)",
-                      WebkitMaskRepeat: "no-repeat",
-                      maskRepeat: "no-repeat",
-                      WebkitMaskPosition: "center",
-                      maskPosition: "center",
-                      WebkitMaskSize: "contain",
-                      maskSize: "contain",
-                    }}
-                  />
-                </div>
+                <HmGlassTile className="h-20 w-20 xl:h-24 xl:w-24" />
                 <div className="relative flex flex-col items-start leading-[0.85]">
                   <h1 className="font-brand text-5xl xl:text-6xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                     hap
@@ -308,9 +293,7 @@ export default function AuthPage() {
                   <h1 className="font-brand text-5xl xl:text-6xl tracking-[0.08em] lowercase text-white/95 drop-shadow-lg" style={{ fontWeight: 100 }}>
                     map
                   </h1>
-                  <span className="absolute -top-1 -right-7 text-[9px] font-medium text-white/60 tracking-[0.15em] border border-white/25 rounded-full px-1.5 py-0.5 uppercase bg-white/5 backdrop-blur-sm">
-                    {whitelabel.platform.version}
-                  </span>
+                  <BrandMarks onDark version={whitelabel.platform.version} className="absolute left-full top-0 ml-1.5 text-[11px]" />
                 </div>
               </div>
 
@@ -358,7 +341,7 @@ export default function AuthPage() {
           </div>
           
           {/* Right Panel - Form - perfectly centered with breathing room */}
-          <div className="w-[55%] xl:w-1/2 bg-white flex items-center justify-center p-8 xl:p-12 relative">
+          <div className="w-[55%] xl:w-1/2 flex items-center justify-center p-8 xl:p-12 relative">
             {/* Subtle background pattern for form panel */}
             <div className="absolute inset-0 opacity-[0.015]" style={{
               backgroundImage: `radial-gradient(circle at 1px 1px, #013ba6 1px, transparent 0)`,
@@ -369,9 +352,9 @@ export default function AuthPage() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#013ba6]/5 to-transparent" />
             <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-[#013ba6]/5 to-transparent" />
             
-            <div className="w-full max-w-[320px] relative z-10 animate-in fade-in-0 slide-in-from-right-8 duration-1000 delay-300">
+            <div onPointerMove={followGlass} className="auth-glass-card w-full max-w-[380px] rounded-[28px] p-7 z-10 animate-in fade-in-0 slide-in-from-right-8 duration-1000 delay-300">
               {/* Faixa: hospital ativo + acesso */}
-              <div className="mb-3 -mx-2 rounded-md bg-gradient-to-r from-[#013ba6] to-[#0152d4] px-3 py-2 flex items-center justify-center gap-2 shadow-sm shadow-[#013ba6]/20">
+              <div className="mb-4 rounded-2xl bg-gradient-to-r from-[#013ba6] to-[#0152d4] px-3 py-2.5 flex items-center justify-center gap-2 shadow-sm shadow-[#013ba6]/20">
                 <LogIn className="h-3.5 w-3.5 text-white" />
                 <span className="h-3 w-px bg-white/30" />
                 <Building2 className="h-3 w-3 text-white/90" />
@@ -383,13 +366,13 @@ export default function AuthPage() {
 
 
               {/* Form content - minimal spacing */}
-              <form onSubmit={handleLogin} className="space-y-2">
+              <form onSubmit={handleLogin} className="space-y-3">
                 {/* Hierarchical Selection Section */}
                 <div className="space-y-1.5 pb-2 border-b border-gray-100">
                   {/* State Selection */}
                   <div className="group hidden">
 
-                    <Label htmlFor="state-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="state-select-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Estado
                     </Label>
                     <Select
@@ -419,7 +402,7 @@ export default function AuthPage() {
                   {/* Hospital Unit Selection */}
                   <div className="group hidden">
 
-                    <Label htmlFor="hospital-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="hospital-select-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Unidade
                     </Label>
                     <Select
@@ -445,7 +428,7 @@ export default function AuthPage() {
 
                   {/* Department Selection */}
                   <div className="group">
-                    <Label htmlFor="department-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="department-select-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Setor
                     </Label>
                     <Select
@@ -455,7 +438,7 @@ export default function AuthPage() {
                     >
                       <SelectTrigger 
                         id="department-select-desktop"
-                        className="h-7 bg-gray-50/80 dark:bg-gray-50/80 border border-gray-200 focus:border-[#013ba6] focus:ring-1 focus:ring-[#013ba6]/10 rounded text-[10px] font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
+                        className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                       >
                         <SelectValue placeholder="Selecione o setor" />
                       </SelectTrigger>
@@ -471,14 +454,14 @@ export default function AuthPage() {
                 </div>
 
                 {/* Authentication Fields Section */}
-                <div className="space-y-1.5 pt-1.5">
+                <div className="space-y-3 pt-1">
                   {/* Username Field */}
                   <div>
-                    <Label htmlFor="login-username-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="login-username-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Usuário
                     </Label>
                     <div className="relative">
-                      <User className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+                      <User className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-[#013ba6]/60" />
                       <Input
                         id="login-username-desktop"
                         type="text"
@@ -493,7 +476,7 @@ export default function AuthPage() {
                           }
                         }}
                         placeholder="DIGITE SEU USUÁRIO"
-                        className="h-7 pl-7 bg-gray-50/80 border border-gray-200 focus:border-[#013ba6] focus:ring-1 focus:ring-[#013ba6]/10 rounded text-[10px] uppercase font-medium text-gray-900 placeholder:text-[9px] placeholder:uppercase placeholder:font-normal placeholder:text-gray-500"
+                        className="auth-glass-input h-11 pl-10 rounded-xl text-sm focus-visible:ring-0 focus-visible:ring-offset-0 uppercase font-medium text-gray-900 placeholder:text-xs placeholder:uppercase placeholder:font-normal placeholder:text-gray-500"
                         disabled={loading}
                         maxLength={50}
                       />
@@ -502,11 +485,11 @@ export default function AuthPage() {
                   
                   {/* Password Field */}
                   <div>
-                    <Label htmlFor="login-password-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="login-password-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Senha
                     </Label>
                     <div className="relative">
-                      <Lock className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+                      <Lock className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-[#013ba6]/60" />
                       <Input
                         id="login-password-desktop"
                         type={showPassword ? "text" : "password"}
@@ -516,7 +499,7 @@ export default function AuthPage() {
                           setLoginData({ ...loginData, password: newPassword });
                         }}
                         placeholder="EX: ABC123"
-                        className="h-7 pl-7 pr-7 bg-gray-50/80 border border-gray-200 focus:border-[#013ba6] focus:ring-1 focus:ring-[#013ba6]/10 rounded text-[10px] uppercase font-mono tracking-wider text-gray-900 placeholder:text-[9px] placeholder:uppercase placeholder:font-normal placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500"
+                        className="auth-glass-input h-11 pl-10 pr-10 rounded-xl text-sm focus-visible:ring-0 focus-visible:ring-offset-0 uppercase font-mono tracking-wider text-gray-900 placeholder:text-xs placeholder:uppercase placeholder:font-normal placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500"
                         disabled={loading}
                         maxLength={6}
                       />
@@ -524,10 +507,10 @@ export default function AuthPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-0 top-1/2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-gray-600"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded-lg text-gray-400 hover:bg-transparent hover:text-gray-600"
                         onClick={() => setShowPassword(!showPassword)}
                       >
-                        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </Button>
                     </div>
                   </div>
@@ -537,7 +520,7 @@ export default function AuthPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-8 mt-1 bg-gradient-to-r from-[#013ba6] to-[#0152d4] hover:from-[#012d80] hover:to-[#013ba6] text-white font-bold uppercase rounded text-[11px] shadow-md shadow-[#013ba6]/25 transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+                  className="auth-glass-button w-full h-11 mt-1 text-white font-semibold uppercase tracking-wide rounded-xl text-xs"
                 >
                   {loading ? (
                     <div className="flex items-center gap-1.5">
@@ -557,12 +540,12 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setAuthMode("forgot-password")}
-                    className="text-[9px] text-gray-400 hover:text-[#013ba6] transition-colors"
+                    className="text-[11px] text-gray-500 hover:text-[#013ba6] transition-colors"
                   >
                     Esqueci minha senha
                   </button>
                   {isGatedHost() && (
-                    <a href={SWITCH_UNIT_URL} className="text-[9px] text-gray-400 hover:text-[#013ba6] transition-colors">
+                    <a href={SWITCH_UNIT_URL} className="text-[11px] text-gray-500 hover:text-[#013ba6] transition-colors">
                       Trocar unidade
                     </a>
                   )}
@@ -570,7 +553,7 @@ export default function AuthPage() {
                     type="button"
                     variant="ghost"
                     onClick={() => setAuthMode("individual-signup")}
-                    className="text-[#013ba6] hover:text-[#012d80] font-semibold text-[10px] uppercase hover:bg-[#013ba6]/5 gap-1 h-6 px-2"
+                    className="text-[#013ba6] hover:text-[#012d80] font-semibold text-[11px] uppercase hover:bg-[#013ba6]/5 gap-1 h-7 px-2"
                   >
                     <UserPlus className="h-3 w-3" />
                     Criar conta
@@ -578,9 +561,9 @@ export default function AuthPage() {
                 </div>
 
                 {/* Security note */}
-                <div className="flex items-center justify-center gap-1 pt-1 text-gray-300">
+                <div className="flex items-center justify-center gap-1 pt-1 text-gray-400">
                   <Lock className="h-2 w-2" />
-                  <span className="text-[7px] uppercase tracking-wider">Conexão criptografada</span>
+                  <span className="text-[9px] uppercase tracking-wider">Conexão criptografada</span>
                 </div>
               </form>
             </div>
@@ -602,31 +585,7 @@ export default function AuthPage() {
             {/* Logo da rede removida a pedido */}
             
             <div className="animate-in fade-in-0 slide-in-from-bottom-4 duration-1000 delay-150 flex items-center justify-center gap-3">
-              <div
-                aria-label="HapMap"
-                className="w-14 h-14 bg-white flex items-center justify-center rounded-[28%] shrink-0"
-                style={{
-                  transform: "rotate(42deg)",
-                  boxShadow:
-                    "0 16px 32px -12px rgba(0,0,0,0.35), inset 0 2px 6px rgba(1,59,166,0.08)",
-                  animation: "logoEntrance 0.9s cubic-bezier(0.22,1,0.36,1) 0.2s both",
-                }}
-              >
-                <div
-                  className="w-[80%] h-[80%] bg-gradient-to-br from-[#013ba6] via-[#0146bd] to-[#0152d4]"
-                  style={{
-                    transform: "rotate(-42deg)",
-                    WebkitMaskImage: "url(/logo-hm.png)",
-                    maskImage: "url(/logo-hm.png)",
-                    WebkitMaskRepeat: "no-repeat",
-                    maskRepeat: "no-repeat",
-                    WebkitMaskPosition: "center",
-                    maskPosition: "center",
-                    WebkitMaskSize: "contain",
-                    maskSize: "contain",
-                  }}
-                />
-              </div>
+              <HmGlassTile className="h-14 w-14" />
               <div className="relative flex flex-col items-start leading-[0.85]">
                 <h1 className="font-brand text-4xl tracking-wide lowercase text-white/95 drop-shadow-lg font-black">
                   hap
@@ -634,16 +593,14 @@ export default function AuthPage() {
                 <h1 className="font-brand text-4xl tracking-[0.08em] lowercase text-white/95 drop-shadow-lg" style={{ fontWeight: 100 }}>
                   map
                 </h1>
-                <span className="absolute -top-0.5 -right-6 text-[8px] font-medium text-white/60 tracking-[0.15em] border border-white/25 rounded-full px-1 py-0.5 uppercase bg-white/5 backdrop-blur-sm">
-                  {whitelabel.platform.version}
-                </span>
+                <BrandMarks onDark version={whitelabel.platform.version} className="absolute left-full top-0 ml-1.5 text-[11px]" />
               </div>
             </div>
 
           </div>
 
           {/* Login Card */}
-          <div className="bg-white backdrop-blur-2xl rounded-2xl shadow-2xl shadow-black/30 border border-white/40 relative overflow-hidden animate-in fade-in-0 zoom-in-95 duration-1000 delay-500">
+          <div onPointerMove={followGlass} className="auth-glass-card rounded-3xl animate-in fade-in-0 zoom-in-95 duration-1000 delay-500">
             {/* Faixa: hospital ativo + acesso */}
             <div className="bg-gradient-to-r from-[#013ba6] to-[#0152d4] px-4 py-2.5 flex items-center justify-center gap-2.5 relative z-10">
               <LogIn className="h-4 w-4 text-white" />
@@ -653,7 +610,7 @@ export default function AuthPage() {
                 Hospital Guarás · Maranhão
               </span>
             </div>
-            <div className="p-5 relative">
+            <div className="p-5">
             <div className="absolute inset-0 opacity-20 pointer-events-none">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#013ba6]/10 to-transparent -translate-x-full animate-[shimmer_3s_ease-in-out_infinite]" />
             </div>
@@ -684,7 +641,7 @@ export default function AuthPage() {
                   >
                     <SelectTrigger 
                       id="state-select-mobile"
-                      className="h-11 bg-gray-50 dark:bg-gray-50 border border-gray-200 focus:border-[#013ba6] rounded-xl text-xs font-medium uppercase text-gray-900 dark:text-gray-900"
+                      className="auth-glass-input h-11 rounded-xl focus:ring-0 focus:ring-offset-0 text-xs font-medium uppercase text-gray-900 dark:text-gray-900"
                     >
                       <SelectValue placeholder="SELECIONE O ESTADO" />
                     </SelectTrigger>
@@ -715,7 +672,7 @@ export default function AuthPage() {
                   >
                     <SelectTrigger 
                       id="hospital-select-mobile"
-                      className="h-11 bg-gray-50 dark:bg-gray-50 border border-gray-200 focus:border-[#013ba6] rounded-xl text-xs font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-50"
+                      className="auth-glass-input h-11 rounded-xl focus:ring-0 focus:ring-offset-0 text-xs font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-50"
                     >
                       <SelectValue placeholder={selectedState ? "SELECIONE" : "SELECIONE ESTADO PRIMEIRO"} />
                     </SelectTrigger>
@@ -745,7 +702,7 @@ export default function AuthPage() {
                   >
                     <SelectTrigger 
                       id="department-select-mobile"
-                      className="h-11 bg-gray-50 dark:bg-gray-50 border border-gray-200 focus:border-[#013ba6] rounded-xl text-xs font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
+                      className="auth-glass-input h-11 rounded-xl focus:ring-0 focus:ring-offset-0 text-xs font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                     >
                       <SelectValue placeholder="SELECIONE O SETOR" />
                     </SelectTrigger>
@@ -774,7 +731,7 @@ export default function AuthPage() {
                     id="login-username-mobile"
                     type="text"
                     placeholder="DIGITE SEU USUÁRIO"
-                    className="h-11 bg-gray-50 border border-gray-200 focus:border-[#013ba6] rounded-xl text-xs font-medium uppercase text-gray-900 placeholder:text-gray-500"
+                    className="auth-glass-input h-11 rounded-xl focus-visible:ring-0 focus-visible:ring-offset-0 text-xs font-medium uppercase text-gray-900 placeholder:text-gray-500"
                     value={loginData.username}
                     onChange={(e) => {
                       // Forçar uppercase e só permitir A-Z, 0-9 e ponto
@@ -804,7 +761,7 @@ export default function AuthPage() {
                       id="login-password-mobile"
                       type={showPassword ? "text" : "password"}
                       placeholder="EX: ABC123"
-                      className="h-11 bg-gray-50 border border-gray-200 focus:border-[#013ba6] rounded-xl pr-9 text-xs font-mono uppercase tracking-widest text-gray-900 placeholder:text-gray-500"
+                      className="auth-glass-input h-11 rounded-xl focus-visible:ring-0 focus-visible:ring-offset-0 pr-9 text-xs font-mono uppercase tracking-widest text-gray-900 placeholder:text-gray-500"
                       value={loginData.password}
                       onChange={(e) => {
                         // Forçar uppercase e só permitir A-Z e 0-9, max 6 caracteres
@@ -831,7 +788,7 @@ export default function AuthPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 bg-gradient-to-r from-[#013ba6] to-[#0152d4] hover:from-[#012d7a] hover:to-[#013ba6] text-white font-bold text-xs rounded-xl shadow-md shadow-[#013ba6]/30 mt-3 uppercase transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+                className="auth-glass-button w-full h-11 text-white font-semibold tracking-wide text-xs rounded-xl mt-3 uppercase transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
               >
                 {loading ? (
                   <div className="flex items-center gap-2">

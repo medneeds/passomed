@@ -1,3 +1,4 @@
+import { HmGlyph } from "@/components/brand/HmGlyph";
 import {
   Users,
   BookOpen,
@@ -323,24 +324,7 @@ export function AppSidebar({
           <div className="flex items-center justify-center">
 
             {/* Símbolo hm com brilho (mesmo da tela de login) */}
-            <div
-              aria-label="HapMap"
-              className={cn(
-                "animate-fade-in bg-gradient-to-br from-primary via-primary to-primary/80",
-                isCollapsed ? "w-9 h-9 mx-auto" : "w-14 h-14"
-              )}
-              style={{
-                filter: "drop-shadow(0 2px 10px hsl(var(--primary) / 0.4))",
-                WebkitMaskImage: "url(/logo-hm.png)",
-                maskImage: "url(/logo-hm.png)",
-                WebkitMaskRepeat: "no-repeat",
-                maskRepeat: "no-repeat",
-                WebkitMaskPosition: "center",
-                maskPosition: "center",
-                WebkitMaskSize: "contain",
-                maskSize: "contain",
-              }}
-            />
+            <HmGlyph tone="brand" className={cn("animate-fade-in", isCollapsed ? "mx-auto w-8" : "w-12")} />
 
 
           </div>

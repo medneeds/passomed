@@ -1,3 +1,4 @@
+import { HmGlyph, BrandMarks } from "@/components/brand/HmGlyph";
 import { whitelabel } from "@/config/whitelabel";
 import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight, Utensils, X as XIcon, CalendarClock, LockKeyhole } from "lucide-react";
 import type { Patient } from "@/types/patient";
@@ -97,7 +98,7 @@ const TOOLS_RAIL_OPEN_W = "13.5rem";
 const TOOLS_KEY = "hapmap.tools-open";
 /** Alça de expandir/recolher, presa na borda interna da coluna. */
 const RAIL_HANDLE =
-  "absolute top-[46px] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-sidebar-border bg-background text-sidebar-foreground/60 shadow-sm transition-all duration-200 hover:scale-110 hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
+  "absolute top-[32px] z-10 flex h-6 w-6 items-center justify-center rounded-full border border-sidebar-border bg-background text-sidebar-foreground/60 shadow-sm transition-all duration-200 hover:scale-110 hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 const RAIL_BUTTON =
   "relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-sidebar-foreground/65 transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
@@ -311,18 +312,7 @@ export function AppTopNav() {
     });
 
   const logo = (
-    <div
-      aria-label="HapMap"
-      className={cn("shrink-0 bg-gradient-to-br from-primary via-primary to-primary/80 transition-all duration-200", railOpen ? "h-11 w-11" : "h-8 w-8")}
-      style={{
-        filter: "drop-shadow(0 2px 8px hsl(var(--primary) / 0.35))",
-        WebkitMaskImage: "url(/logo-hm.png)", maskImage: "url(/logo-hm.png)",
-        WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat",
-        WebkitMaskPosition: "center", maskPosition: "center",
-        // O desenho ocupa só o miolo do arquivo; a ampliação tira a margem vazia sem cortar o traço.
-        WebkitMaskSize: "160%", maskSize: "160%",
-      }}
-    />
+    <HmGlyph tone="brand" className={cn("transition-all duration-200", railOpen ? "w-[58px]" : "w-8")} />
   );
 
   const renderGroupButton = (g: NavGroup) => {
@@ -522,11 +512,14 @@ export function AppTopNav() {
             </TooltipTrigger>
             <TooltipContent side="right"><p className="text-xs">{railOpen ? "Recolher menu" : "Expandir menu"}</p></TooltipContent>
           </Tooltip>
-          <div className={cn("flex h-[60px] shrink-0 items-center gap-3", railOpen ? "px-4" : "justify-center")}>
-            {logo}
+          {/* Marca no menu: símbolo com registro e versão no canto; a instituição logo abaixo. */}
+          <div className={cn("flex h-[88px] shrink-0 flex-col justify-center", railOpen ? "items-start gap-2 px-5" : "items-center")}>
+            <div className="relative">
+              {logo}
+              {railOpen && <BrandMarks version={whitelabel.platform.version} className="absolute left-full top-0 ml-1.5 text-[10px]" />}
+            </div>
             {railOpen && (
-              // Padrão da marca no menu: a logo e, ao lado, só o nome da instituição.
-              <p className="min-w-0 text-[13px] leading-tight text-sidebar-foreground/70 line-clamp-2">{whitelabel.institution.hospitalName}</p>
+              <p className="max-w-full truncate text-[10.5px] font-semibold uppercase leading-none tracking-[0.2em] text-sidebar-foreground/60">{whitelabel.institution.hospitalName}</p>
             )}
           </div>
 

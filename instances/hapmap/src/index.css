@@ -1727,3 +1727,72 @@ div:has(+ .side-flow) { background: hsl(0 0% 0% / 0.1) !important; -webkit-backd
   background-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.07);
 }
 html[data-bed-dragging] :is(.bed-row-vacant, .bed-tile-vacant) { border-color: hsl(var(--clinical-glass-tone, var(--primary)) / 0.6); }
+
+/* ===== Glass 4.0: entrada (login) e carregamento ===== */
+.hm-glass-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28%;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0.14));
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: 0 24px 60px -20px rgba(0, 14, 60, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -10px 24px -14px rgba(255, 255, 255, 0.25);
+}
+.hm-glass-tile::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.42) 50%, transparent 58%);
+  transform: translateX(-70%);
+  animation: hmSheen 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.8s;
+  pointer-events: none;
+}
+@keyframes hmSheen {
+  0%, 55% { transform: translateX(-70%); }
+  85%, 100% { transform: translateX(70%); }
+}
+
+.auth-glass-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 40px 90px -30px rgba(0, 14, 60, 0.65), 0 2px 6px rgba(0, 14, 60, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.auth-glass-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(420px circle at var(--ag-x, 25%) var(--ag-y, 0%), rgba(255, 255, 255, 0.85), transparent 60%);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.auth-glass-card > * { position: relative; z-index: 1; }
+
+.auth-glass-input {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(1, 59, 166, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(1, 30, 90, 0.06);
+  transition: border-color 0.2s, box-shadow 0.25s, background 0.2s;
+}
+.auth-glass-input:hover { border-color: rgba(1, 59, 166, 0.3) !important; }
+.auth-glass-input:focus, .auth-glass-input:focus-visible, .auth-glass-input[data-state="open"] {
+  outline: none;
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(1, 82, 212, 0.6) !important;
+  box-shadow: 0 0 0 4px rgba(1, 82, 212, 0.14), inset 0 1px 0 #fff, 0 6px 16px -8px rgba(1, 59, 166, 0.35);
+}
+.auth-glass-button {
+  background: linear-gradient(180deg, #0a5be0, #013ba6) !important;
+  box-shadow: 0 10px 24px -10px rgba(1, 59, 166, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  transition: transform 0.18s, box-shadow 0.25s, filter 0.2s;
+}
+.auth-glass-button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.auth-glass-button:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+@media (prefers-reduced-motion: reduce) {
+  .hm-glass-tile::after { animation: none; }
+}
