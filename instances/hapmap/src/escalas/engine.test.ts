@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMonthSlots, weekStartOf, weeksOfCalendar, scheduleWarnings, shiftDurationMinutes, type FixedPattern, type Rules, type Shift, type Weekday } from "./engine";
-import { acknowledge, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
+import { acknowledge, buildNotices, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
 
 const ALL: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const shifts: Shift[] = [
@@ -91,6 +91,19 @@ describe("cobertura: furo é o que falta para o mínimo do turno", () => {
     expect(cov.shortSlots.has("2026-12-01_m_p1")).toBe(true);
     expect(cov.shortSlots.has("2026-12-01_m_p2")).toBe(false);
     expect(workload(c, s).find((w) => w.member.id === "ana")).toMatchObject({ count: 1, hours: 6 });
+  });
+});
+
+describe("central de notificações", () => {
+  it("avisa furos dos próximos dias, rascunho e mês sem escala", () => {
+    const c = config([], { shifts: [{ id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: [0, 1, 2, 3, 4, 5, 6], positions: [{ key: "p1", name: "1" }], minStaff: 1 }] });
+    const s = generateMonth(c, "2026-12", null, { by: "g" });
+    const n = buildNotices([{ group: { id: "", name: "Líderes" }, config: c, schedule: s }, { group: { id: "porta", name: "Porta" }, config: c, schedule: null }], "2026-12", "2026-12-10");
+    expect(n.filter((x) => x.kind === "furo" && x.level !== "info")).toHaveLength(8); // dias 10 a 17
+    expect(n[0].level).toBe("alta");
+    expect(n.some((x) => x.title === "Líderes: escala em rascunho")).toBe(true);
+    expect(n.some((x) => x.title === "Porta: mês sem escala")).toBe(true);
+    expect(n.some((x) => x.title.includes("furos no restante do mês"))).toBe(true);
   });
 });
 

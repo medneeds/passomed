@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
+import { Bell, BellRing, CheckCheck, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
@@ -12,7 +12,7 @@ import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { addMonths, holidayName, weeksOfCalendar, type Shift, type Slot } from "@/escalas/engine";
 import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
-  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
+  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, type NoticeKind, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
 import { setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
@@ -155,6 +155,12 @@ export default function SchedulesPage() {
   const cov = useMemo(() => coverage(config, schedule), [config, schedule]);
   const load = useMemo(() => workload(config, schedule), [config, schedule]);
   const overview = useEscalasOverview(mode === "gestao" ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}`);
+  const notices = useMemo(() => buildNotices(overview, month, new Date().toISOString().slice(0, 10)), [overview, month]);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [noticeFilter, setNoticeFilter] = useState<"todas" | NoticeKind>("todas");
+  const [seen, setSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("escalas.avisos.lidos") || "[]"); } catch { return []; } });
+  const markSeen = (ids: string[]) => { const next = [...new Set([...seen, ...ids])].slice(-600); setSeen(next); try { localStorage.setItem("escalas.avisos.lidos", JSON.stringify(next)); } catch { /* segue em memória */ } };
+  const unseen = notices.filter((n) => !seen.includes(n.id));
   const furosByDay = useMemo(() => { const m = new Map<string, number>(); for (const d of cov.days) if (d.shortage) m.set(d.date, (m.get(d.date) ?? 0) + d.shortage); return m; }, [cov]);
 
   const run = (fn: () => void) => { try { fn(); } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível concluir.", variant: "destructive" }); } };
@@ -286,12 +292,26 @@ export default function SchedulesPage() {
           <span className="min-w-[9.5rem] text-center text-sm font-semibold">{monthLabel(month)}</span>
           <button type="button" aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))} className="grid h-10 w-9 place-items-center text-muted-foreground hover:text-foreground"><ChevronRight className="h-4 w-4" /></button>
         </div>
+        {!readOnly && (
+          <button type="button" aria-label={`Notificações${unseen.length ? `: ${unseen.length} novas` : ""}`} title="Central de notificações" onClick={() => setBellOpen(true)}
+            className={cn("relative grid h-10 w-10 place-items-center rounded-xl border transition-all duration-200 hover:-translate-y-px hover:shadow-md", unseen.length ? "border-primary/45 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:text-foreground")}>
+            {unseen.length ? <BellRing className="h-[18px] w-[18px]" /> : <Bell className="h-[18px] w-[18px]" />}
+            {unseen.length > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unseen.length > 99 ? "99+" : unseen.length}</span>}
+          </button>
+        )}
         <span className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", schedule?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{status}</span>
         {!readOnly && <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>}
         <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), group: groups.length > 1 ? groups.find((g) => g.id === group)?.name : undefined, monthLabel: monthLabel(month) })}>PDF</GlassAction>
         {!readOnly && <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>}
       </header>
 
+      {!readOnly && unseen.some((n) => n.level === "alta") && (
+        <button type="button" onClick={() => setBellOpen(true)} className="mb-3 flex w-full items-center gap-2 rounded-xl border border-destructive/35 bg-destructive/[0.07] px-3 py-2 text-left text-xs transition-colors hover:border-destructive/60">
+          <BellRing className="h-4 w-4 shrink-0 text-destructive" />
+          <span className="min-w-0 flex-1 truncate"><strong>{unseen.filter((n) => n.level === "alta")[0].title}</strong>{unseen.filter((n) => n.level === "alta").length > 1 ? ` · e mais ${unseen.filter((n) => n.level === "alta").length - 1} urgentes` : ""}</span>
+          <span className="shrink-0 font-semibold text-destructive">Ver</span>
+        </button>
+      )}
       <div className={cn("mb-4 flex flex-wrap items-center gap-3", readOnly && "hidden")}>
         <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
         {!shared && !loading && <p className="text-[11px] text-muted-foreground">Salvo só neste navegador, por enquanto.</p>}
@@ -565,6 +585,42 @@ export default function SchedulesPage() {
           </GlassPanel>
         </div>
       )}
+
+      {/* Central de notificações */}
+      <GlassSidePanel open={bellOpen} onOpenChange={setBellOpen} icon={Bell} title="Notificações" description={`${getDepartmentLabel(currentDepartment)} · ${monthLabel(month).toLowerCase()}`} width="lg"
+        footer={<><span className="text-[11px] text-muted-foreground">{unseen.length} {unseen.length === 1 ? "nova" : "novas"} de {notices.length}</span><GlassAction icon={CheckCheck} disabled={!unseen.length} onClick={() => markSeen(notices.map((n) => n.id))}>Marcar todas como lidas</GlassAction></>}>
+        <div className="notes-scroll -mx-1 mb-3 flex shrink-0 gap-1.5 overflow-x-auto px-1 py-1">
+          {([["todas", "Todas"], ["furo", "Furos"], ["permuta", "Permutas"], ["oferta", "Ofertas"], ["passagem", "Passagens"], ["ciencia", "Ciência"], ["publicacao", "Publicação"], ["aviso", "Conflitos"]] as const).map(([k, label]) => {
+            const n = k === "todas" ? notices.length : notices.filter((x) => x.kind === k).length;
+            return <button key={k} type="button" aria-pressed={noticeFilter === k} onClick={() => setNoticeFilter(k)} className={cn("flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors", noticeFilter === k ? "border-primary/50 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:border-primary/35")}>{label}<span className="tabular-nums opacity-70">{n}</span></button>;
+          })}
+        </div>
+        {(() => {
+          const list = notices.filter((n) => noticeFilter === "todas" || n.kind === noticeFilter);
+          if (!list.length) return <p className="px-2 py-10 text-center text-sm text-muted-foreground">{noticeFilter === "permuta" || noticeFilter === "oferta" || noticeFilter === "passagem" ? "Nada por aqui. Esses pedidos chegam quando o ambiente do profissional for liberado." : "Nenhuma notificação."}</p>;
+          return (
+            <ul className="space-y-2">
+              {list.map((n) => {
+                const isNew = !seen.includes(n.id);
+                const Icon = n.kind === "furo" ? AlertTriangle : n.kind === "ciencia" ? Check : n.kind === "publicacao" ? Send : n.kind === "permuta" ? Repeat2 : n.kind === "oferta" ? Megaphone : n.kind === "passagem" ? HandHelping : ArrowLeftRight;
+                return (
+                  <li key={n.id}>
+                    <button type="button" onClick={() => { markSeen([n.id]); setGroup(n.groupId); setTab(n.tab); setBellOpen(false); }}
+                      className={cn("flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 hover:-translate-y-px hover:shadow-md", n.level === "alta" ? "border-destructive/35 bg-destructive/[0.06]" : isNew ? "border-primary/30 bg-primary/[0.05]" : "border-border/50 opacity-75")}>
+                      <span className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg", n.level === "alta" ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary")}><Icon className="h-3.5 w-3.5" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold leading-snug">{n.title}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">{n.detail}</span>
+                      </span>
+                      {isNew && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        })()}
+      </GlassSidePanel>
 
       {/* Plantão: painel lateral */}
       <GlassSidePanel open={!!editing} onOpenChange={(o) => !o && setEditing(null)} icon={CalendarClock} title="Plantão"

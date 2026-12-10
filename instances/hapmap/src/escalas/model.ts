@@ -253,3 +253,45 @@ export function workload(config: SectorConfig, schedule: MonthSchedule | null) {
   return config.team.filter((m) => m.active !== false || map.has(m.id)).map((m) => ({ member: m, ...(map.get(m.id) ?? { count: 0, hours: 0 }) })).sort((a, b) => b.hours - a.hours);
 }
 export const pendingAck = (schedule: MonthSchedule | null) => new Set((schedule?.slots ?? []).filter((s) => s.ackStatus === "pending" && s.publishedProfileId).map((s) => s.publishedProfileId as string)).size;
+
+export type NoticeKind = "furo" | "aviso" | "ciencia" | "publicacao" | "permuta" | "oferta" | "passagem";
+export interface Notice { id: string; kind: NoticeKind; level: "alta" | "media" | "info"; groupId: string; groupName: string; title: string; detail: string; tab: "mes" | "painel" }
+
+/** Central de notificações do gestor: tudo é calculado da escala, nada fica guardado. */
+export function buildNotices(groups: { group: { id: string; name: string }; config: SectorConfig; schedule: MonthSchedule | null }[], month: string, today: string): Notice[] {
+  const out: Notice[] = [];
+  const br = (d: string) => d.slice(8, 10) + "/" + d.slice(5, 7);
+  for (const { group, config, schedule } of groups) {
+    const base = { groupId: group.id, groupName: group.name };
+    if (!schedule) {
+      out.push({ ...base, id: `sem|${group.id}|${month}`, kind: "publicacao", level: "media", title: `${group.name}: mês sem escala`, detail: "Gere o mês a partir do padrão.", tab: "mes" });
+      continue;
+    }
+    const cov = coverage(config, schedule);
+    const byDay = new Map<string, ShiftDay[]>();
+    for (const d of cov.days) if (d.shortage) byDay.set(d.date, [...(byDay.get(d.date) ?? []), d]);
+    const soonLimit = addDays(today, 7);
+    const upcoming = [...byDay.keys()].filter((d) => d >= today).sort();
+    for (const date of upcoming.filter((d) => d <= soonLimit)) {
+      const list = byDay.get(date)!;
+      const total = list.reduce((a, d) => a + d.shortage, 0);
+      out.push({ ...base, id: `furo|${group.id}|${date}|${total}`, kind: "furo", level: date <= addDays(today, 2) ? "alta" : "media", title: `${group.name} · ${br(date)}: ${total === 1 ? "falta 1 médico" : `faltam ${total} médicos`}`, detail: list.map((d) => `${d.shift.name} ${d.shortage}`).join(" · "), tab: "mes" });
+    }
+    const later = upcoming.filter((d) => d > soonLimit);
+    if (later.length) {
+      const total = later.reduce((a, d) => a + byDay.get(d)!.reduce((x, y) => x + y.shortage, 0), 0);
+      out.push({ ...base, id: `furos|${group.id}|${month}|${total}`, kind: "furo", level: "info", title: `${group.name}: ${total} furos no restante do mês`, detail: `Em ${later.length} ${later.length === 1 ? "dia" : "dias"} a partir de ${br(later[0])}.`, tab: "mes" });
+    }
+    const warns = activeWarnings(schedule, config);
+    if (warns.length) out.push({ ...base, id: `aviso|${group.id}|${month}|${warns.length}`, kind: "aviso", level: "info", title: `${group.name}: ${warns.length} ${warns.length === 1 ? "aviso de conflito" : "avisos de conflito"}`, detail: [...new Set(warns.map((w) => memberName(config, w.profileId)))].slice(0, 4).join(", "), tab: "mes" });
+    if (schedule.version === 0) out.push({ ...base, id: `rasc|${group.id}|${month}`, kind: "publicacao", level: "media", title: `${group.name}: escala em rascunho`, detail: "A equipe só enxerga depois de publicar.", tab: "mes" });
+    else if (schedule.hasUnpublishedChanges) out.push({ ...base, id: `alt|${group.id}|${month}|${schedule.audit.length}`, kind: "publicacao", level: "media", title: `${group.name}: alterações não publicadas`, detail: "As trocas só valem para a equipe depois de republicar.", tab: "mes" });
+    const pend = pendingAck(schedule);
+    if (pend) {
+      const late = !!schedule.ackDeadline && new Date(schedule.ackDeadline).getTime() < Date.now();
+      out.push({ ...base, id: `ack|${group.id}|${month}|v${schedule.version}|${pend}|${late}`, kind: "ciencia", level: late ? "alta" : "info", title: `${group.name}: ${pend} ${pend === 1 ? "médico sem ciência" : "médicos sem ciência"}${late ? " · prazo vencido" : ""}`, detail: `Versão ${schedule.version} da escala.`, tab: "mes" });
+    }
+  }
+  const order = { alta: 0, media: 1, info: 2 };
+  return out.sort((a, b) => order[a.level] - order[b.level]);
+}
