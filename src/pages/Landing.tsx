@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, MessageCircle, Check, Shield, Bed, ClipboardList, Activity, Layers, Lock, ChevronDown, Repeat, LogIn, FileText, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, MessageCircle, Check, Shield, Bed, ClipboardList, Activity, Layers, Lock, ChevronDown, Repeat, LogIn, FileText, SlidersHorizontal, CalendarRange, BarChart3, BellRing, History, Sparkles, UsersRound } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -257,6 +257,7 @@ export default function Landing() {
             <button onClick={scrollToPlatform} className="hover:text-foreground transition-colors">Plataforma</button>
             <a href="#modulos" className="hover:text-foreground transition-colors">Módulos</a>
             <a href="#diferenciais" className="hover:text-foreground transition-colors">Diferenciais</a>
+            <a href="#novidades" className="hover:text-foreground transition-colors">Escalas</a>
             <a href="#contratar" className="hover:text-foreground transition-colors">Preço</a>
             <a href="#faq" className="hover:text-foreground transition-colors">FAQ</a>
           </nav>
@@ -619,6 +620,57 @@ export default function Landing() {
           Nomes de exemplo. Cada instituição entra pelo próprio endereço (passomed.com.br/nome-da-instituicao) e dá o nome
           que usa a cada setor e ala. As cores de gravidade (vermelha, amarela, azul) e os alertas clínicos são iguais em toda
           instituição: quem troca de hospital não precisa reaprender o mapa. Os dados de cada instituição ficam isolados no banco de dados.
+        </p>
+      </SectionShell>
+
+      {/* ── NOVIDADES: ESCALAS E INDICADORES (EM PILOTO) ───── */}
+      <SectionShell
+        id="novidades"
+        eyebrow="Em desenvolvimento · piloto"
+        title={<>A gestão não para no leito: escalas médicas e indicadores.</>}
+        subtitle="Estamos levando para o PassoMed a organização da escala médica e os números que o gestor precisa para decidir. Os módulos abaixo estão em piloto e chegam primeiro às unidades parceiras."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          {[
+            { icon: CalendarRange, title: "Escala médica sem planilha", body: "O gestor monta o mês arrastando os médicos, define os plantões fixos de cada um e vê a projeção do mês seguinte antes de publicar." },
+            { icon: UsersRound, title: "Furos à vista, antes de furar", body: "Cada turno tem o seu mínimo por dia da semana. O que falta aparece em vermelho na grade, no painel e no PDF da escala." },
+            { icon: History, title: "Trocas com autor e horário", body: "Oferta, permuta e passagem de plantão pedidas pelo próprio médico. O colega aceita, a gestão aprova e o histórico fica no plantão." },
+            { icon: BarChart3, title: "Indicadores para decidir", body: "Taxa de adesão aos plantões por turno, em fins de semana e feriados, horas ofertadas, ranking dos médicos e mapa de onde a escala fura." },
+            { icon: BellRing, title: "Central de notificações", body: "Cada movimentação vira um aviso classificado por criticidade: três estrelas exige ação hoje, uma estrela é só para acompanhar." },
+            { icon: Sparkles, title: "Relatório mensal e IA", body: "Relatório em PDF para a diretoria com os números do mês. A IA do PassoMed, para perguntar em português sobre a escala, está em construção." },
+          ].map((f) => (
+            <div key={f.title} className="rounded-2xl border border-border bg-card p-6 hover:border-primary/30 hover:shadow-md transition-all duration-500">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><f.icon className="h-5 w-5" /></span>
+              <h3 className="mt-4 font-landing-display text-xl text-foreground leading-snug">{f.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 rounded-2xl border border-border bg-card p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Exemplo do painel do gestor</p>
+            <p className="text-xs text-muted-foreground">Números ilustrativos</p>
+          </div>
+          <div className="mt-4 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
+            <div>
+              <p className="font-landing-display text-5xl leading-none text-foreground">91%</p>
+              <p className="mt-1 text-sm text-muted-foreground">adesão geral aos plantões</p>
+            </div>
+            <div className="space-y-2.5">
+              {[["Manhã", 94], ["Tarde", 92], ["Noite", 88], ["Feriados", 78]].map(([label, value]) => (
+                <div key={label as string} className="grid grid-cols-[5rem_1fr_2.75rem] items-center gap-3 text-sm">
+                  <span className="text-muted-foreground">{label}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-secondary"><span className={`block h-full rounded-full ${(value as number) < 85 ? "bg-gold" : "bg-primary"}`} style={{ width: `${value}%` }} /></span>
+                  <span className="text-right font-semibold tabular-nums text-foreground">{value}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p className="mt-6 text-sm text-muted-foreground max-w-3xl">
+          Quer participar do piloto de escalas na sua unidade?{" "}
+          <a href="#cadastro" className="font-medium text-foreground underline decoration-gold/60 underline-offset-4 hover:decoration-gold">Fale com a gente</a>.
+          Os módulos em piloto não fazem parte da contratação padrão por leito.
         </p>
       </SectionShell>
 
