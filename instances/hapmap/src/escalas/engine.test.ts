@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMonthSlots, weekStartOf, weeksOfCalendar, scheduleWarnings, shiftDurationMinutes, type FixedPattern, type Rules, type Shift, type Weekday } from "./engine";
-import { acknowledge, buildNotices, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
+import { acknowledge, importFile, findMember, memberName, buildNotices, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
 
 const ALL: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const shifts: Shift[] = [
@@ -104,6 +104,23 @@ describe("central de notificações", () => {
     expect(n.some((x) => x.title === "Líderes: escala em rascunho")).toBe(true);
     expect(n.some((x) => x.title === "Porta: mês sem escala")).toBe(true);
     expect(n.some((x) => x.title.includes("furos no restante do mês"))).toBe(true);
+  });
+});
+
+describe("importar arquivo de escala e achar o médico logado", () => {
+  const file = { version: 1 as const, month: "2026-12", groups: [{ id: "", name: "Líderes", shifts: [{ id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", positions: 2, minStaff: 2 }], team: ["ANA FICTICIA LIMA", "BRUNO TESTE COSTA"], slots: [["2026-12-01", "m", 0, 0], ["2026-12-01", "m", 1, 1], ["2026-12-02", "m", 0, 1]] as [string, string, number, number][], template: { "1": [["m", 0, 2, 0]] as [string, number, number, number][], "2": [] } }] };
+  it("monta equipe, padrão e escala publicada com os plantões do arquivo", () => {
+    const [g] = importFile(file, "g");
+    expect(g.schedule.version).toBe(1);
+    expect(g.schedule.slots).toHaveLength(62);
+    expect(g.schedule.slots.filter((x) => x.profileId).map((x) => `${x.id}:${memberName(g.config, x.profileId)}`)).toEqual(["2026-12-01_m_p01:ANA FICTICIA LIMA", "2026-12-01_m_p02:BRUNO TESTE COSTA", "2026-12-02_m_p01:BRUNO TESTE COSTA"]);
+    expect(Object.keys(g.config.template["1"])).toEqual(["m|p01|2"]);
+    expect(coverage(g.config, g.schedule).furos).toBe(62 - 3);
+  });
+  it("reconhece o usuário pelo login nome.sobrenome", () => {
+    const [g] = importFile(file, "g");
+    expect(findMember(g.config, ["ana.lima"])?.name).toBe("ANA FICTICIA LIMA");
+    expect(findMember(g.config, ["fulano.teste"])).toBeNull();
   });
 });
 

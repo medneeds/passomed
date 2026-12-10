@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { Bell, BellRing, CheckCheck, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
+import { Bell, BellRing, CheckCheck, CircleCheckBig, Circle, Clock3, Upload, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
@@ -12,9 +12,9 @@ import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { addMonths, holidayName, weeksOfCalendar, type Shift, type Slot } from "@/escalas/engine";
 import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
-  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, type NoticeKind, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
+  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
-import { setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
+import { saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
 
 type Tab = "painel" | "mes" | "padrao" | "equipe" | "ausencias" | "regras";
@@ -154,7 +154,38 @@ export default function SchedulesPage() {
 
   const cov = useMemo(() => coverage(config, schedule), [config, schedule]);
   const load = useMemo(() => workload(config, schedule), [config, schedule]);
-  const overview = useEscalasOverview(mode === "gestao" ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}`);
+  const overview = useEscalasOverview(mode ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}`);
+  // Profissional: os plantões publicados do usuário logado, em todos os grupos do setor.
+  const mine = useMemo(() => {
+    const names = [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)];
+    const out: { id: string; group: string; date: string; shift: Shift | undefined; hours: number; startsAt: string }[] = [];
+    let found = false;
+    for (const { group: g, config: gc, schedule: gs } of overview) {
+      const me = findMember(gc, names);
+      if (!me) continue;
+      found = true;
+      if (!gs?.version) continue;
+      for (const x of gs.slots) if (x.publishedProfileId === me.id) out.push({ id: `${g.id}|${x.id}`, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), hours: (new Date(x.endsAt).getTime() - new Date(x.startsAt).getTime()) / 3600000, startsAt: x.startsAt });
+    }
+    return { found, list: out.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) };
+  }, [overview, user]);
+  const myId = useMemo(() => findMember(config, [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)])?.id ?? null, [config, user]);
+  const doneKey = `escalas.feitos.${currentHospital?.id ?? ""}.${currentDepartment}.${month}`;
+  const [done, setDone] = useState<string[]>([]);
+  useEffect(() => { try { setDone(JSON.parse(localStorage.getItem(doneKey) || "[]")); } catch { setDone([]); } }, [doneKey]);
+  const toggleDone = (id: string) => { const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; setDone(next); try { localStorage.setItem(doneKey, JSON.stringify(next)); } catch { /* segue em memória */ } };
+
+  const onImport = async (file: File | undefined) => {
+    if (!file || !currentHospital) return;
+    try {
+      const data = JSON.parse(await file.text()) as EscalaFile;
+      const entries = importFile(data, by);
+      if (!window.confirm(`Importar ${entries.map((e) => e.group.name).join(" e ")} de ${monthLabel(data.month).toLowerCase()}? Isso substitui o padrão, a equipe e a escala desse mês nesses grupos.`)) return;
+      await saveImported(currentHospital.id, currentDepartment, data.month, entries);
+      window.location.reload();
+    } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível ler o arquivo de escala.", variant: "destructive" }); }
+  };
+
   const notices = useMemo(() => buildNotices(overview, month, new Date().toISOString().slice(0, 10)), [overview, month]);
   const [bellOpen, setBellOpen] = useState(false);
   const [noticeFilter, setNoticeFilter] = useState<"todas" | NoticeKind>("todas");
@@ -385,6 +416,44 @@ export default function SchedulesPage() {
         </div>
       ) : tab === "mes" || readOnly ? (
         <>
+          {readOnly && (
+            <div className="mb-4 space-y-3">
+              {!mine.found ? (
+                <GlassPanel className="px-4 py-3 text-sm text-muted-foreground">Seu usuário ainda não está na equipe deste setor, então não há plantões seus para mostrar. A escala publicada aparece abaixo.</GlassPanel>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {([[mine.list.length, "plantões no mês"], [`${mine.list.reduce((a, x) => a + x.hours, 0)} h`, "horas escaladas"], [`${mine.list.filter((x) => done.includes(x.id)).reduce((a, x) => a + x.hours, 0)} h`, "horas feitas"], [mine.list.filter((x) => done.includes(x.id)).length, "plantões feitos"]] as const).map(([v, l]) => (
+                      <GlassPanel key={l} className="px-4 py-3"><p className="text-2xl font-bold tabular-nums tracking-tight">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
+                    ))}
+                  </div>
+                  <GlassPanel className="p-3">
+                    <p className={LABEL}>Meus plantões · {monthLabel(month).toLowerCase()}</p>
+                    {mine.list.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nenhum plantão seu na escala publicada deste mês.</p> : (
+                      <ul className="notes-scroll mt-2 grid max-h-72 gap-1.5 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+                        {mine.list.map((x) => {
+                          const ok = done.includes(x.id); const past = new Date(x.startsAt).getTime() < Date.now();
+                          return (
+                            <li key={x.id}>
+                              <button type="button" aria-pressed={ok} onClick={() => toggleDone(x.id)} title={ok ? "Desmarcar plantão feito" : "Marcar plantão como feito"}
+                                className={cn("flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-all duration-200 hover:-translate-y-px", ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-border/60 hover:border-primary/40")}>
+                                {ok ? <CircleCheckBig className="h-4 w-4 shrink-0 text-emerald-600" /> : <Circle className={cn("h-4 w-4 shrink-0", past ? "text-muted-foreground" : "text-muted-foreground/40")} />}
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-sm font-semibold tabular-nums">{br(x.date).slice(0, 5)} · {DAYS[new Date(x.date + "T12:00:00").getDay()]} · {x.shift?.startTime}–{x.shift?.endTime}</span>
+                                  <span className="block truncate text-[11px] text-muted-foreground">{x.group} · {x.shift?.name} · {x.hours} h</span>
+                                </span>
+                                {!ok && !past && <Clock3 className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </GlassPanel>
+                </>
+              )}
+            </div>
+          )}
           <div className={cn("mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4", readOnly && "hidden")}>
             {([[cov.required, "plantões necessários", false], [cov.percent === null ? "—" : `${cov.percent}%`, "cobertura", false], [cov.furos, "furos", cov.furos > 0], [warnings.length, "avisos", false]] as const).map(([v, l, bad]) => (
               <GlassPanel key={l} className={cn("px-4 py-3", bad && "border-destructive/40")}><p className={cn("text-2xl font-bold tabular-nums tracking-tight", bad && "text-destructive")}>{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
@@ -413,7 +482,7 @@ export default function SchedulesPage() {
                           <Cell
                             name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : !readOnly && cov.shortSlots.has(slot.id) ? "furo" : "vazio"}
                             muted={readOnly ? "—" : cov.shortSlots.has(slot.id) ? (slot.emptyReason === "ausencia" ? "furo · ausência" : "furo") : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
-                            warn={!readOnly && flagged.has(slot.id)} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
+                            warn={!readOnly && flagged.has(slot.id)} selected={readOnly && !!myId && slot.profileId === myId} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
                             drag={readOnly ? undefined : { kind: "slot", id: slot.id }} onDropItem={readOnly ? undefined : (d) => dropOnSlot(slot, d)} onClick={readOnly ? undefined : () => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
                           />
                         );
@@ -565,6 +634,14 @@ export default function SchedulesPage() {
             {([["monthlyShiftLimit", "Limite de plantões no mês"], ["minRestHours", "Descanso mínimo entre plantões (h)"], ["maxConsecutiveHours", "Máximo de horas seguidas"], ["ackDeadlineHours", "Prazo da ciência (h)"]] as const).map(([k, l]) => (
               <Field key={k} label={l}><input type="number" min={0} className={INPUT} value={config.rules[k]} onChange={(e) => setConfig({ ...config, rules: { ...config.rules, [k]: Math.max(0, Number(e.target.value) || 0) } })} /></Field>
             ))}
+            <div>
+              <p className={cn(LABEL, "mb-1")}>Importar escala</p>
+              <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-3 text-xs font-semibold shadow-sm transition-all hover:-translate-y-px hover:border-primary/40">
+                <Upload className="h-4 w-4" /> Importar arquivo de escala (.json)
+                <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+              <p className="mt-1 text-[11px] text-muted-foreground">Carrega equipe, turnos, padrão e a escala do mês de um arquivo, para Líderes e Porta de uma vez.</p>
+            </div>
             <div>
               <p className={cn(LABEL, "mb-1")}>Senhas do ambiente</p>
               <div className="flex flex-wrap gap-2">

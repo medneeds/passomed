@@ -113,3 +113,10 @@ export function useEscalasOverview(unitId: string | undefined, department: strin
   }, [unitId, department, month, ids, refreshKey]);
   return data;
 }
+
+/** Grava de uma vez os grupos, o padrão e a escala importados de um arquivo. */
+export async function saveImported(unit: string, department: string, month: string, entries: { group: EscalaGroup; config: SectorConfig; schedule: MonthSchedule }[]) {
+  const put = async (key: string, value: Stored) => { localSave(localKey(unit, department, key), value); await remoteSave(unit, department, key, value); };
+  await put("groups", entries.map((e) => e.group));
+  for (const e of entries) { const prefix = e.group.id ? `${e.group.id}:` : ""; await put(prefix + "config", e.config); await put(prefix + month, e.schedule); }
+}

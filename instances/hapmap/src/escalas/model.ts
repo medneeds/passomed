@@ -48,7 +48,8 @@ export const portaConfig = (): SectorConfig => ({
     { id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: ALL, positions: positions(11), minStaff: 9 },
     { id: "i", name: "Intermediário", startTime: "09:00", endTime: "15:00", weekdays: ALL, positions: positions(2), minStaff: 1 },
     { id: "t", name: "Tarde", startTime: "13:00", endTime: "19:00", weekdays: ALL, positions: positions(13), minStaff: 8 },
-    { id: "n", name: "Noite", startTime: "19:00", endTime: "07:00", weekdays: ALL, positions: positions(3), minStaff: 2 },
+    { id: "n", name: "Noite", startTime: "19:00", endTime: "07:00", weekdays: ALL, positions: positions(2), minStaff: 2 },
+    { id: "c", name: "Corujão", startTime: "19:00", endTime: "01:00", weekdays: ALL, positions: positions(4), minStaff: 3 },
   ],
 });
 export const emptyConfig = (): SectorConfig => ({
@@ -294,4 +295,39 @@ export function buildNotices(groups: { group: { id: string; name: string }; conf
   }
   const order = { alta: 0, media: 1, info: 2 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+/** Arquivo de escala para importar (demonstração ou migração de planilha): nomes e plantões por grupo. */
+export interface EscalaFile {
+  version: 1; month: string;
+  groups: { id: string; name: string; shifts: { id: string; name: string; startTime: string; endTime: string; positions: number; minStaff: number }[]; team: string[]; slots: [string, string, number, number][]; template: Record<WeekNo, [string, number, number, number][]> }[];
+}
+export function importFile(file: EscalaFile, by: string): { group: { id: string; name: string }; config: SectorConfig; schedule: MonthSchedule }[] {
+  if (file?.version !== 1 || !/^\d{4}-\d{2}$/.test(file.month) || !Array.isArray(file.groups)) throw new EscalaError("BAD_FILE", "Arquivo de escala inválido.");
+  return file.groups.map((g) => {
+    const team: Member[] = g.team.map((name, i) => ({ id: `m${String(i).padStart(3, "0")}`, name }));
+    const posKey = (i: number) => `p${String(i + 1).padStart(2, "0")}`;
+    const shifts: Shift[] = g.shifts.map((s) => ({ id: s.id, name: s.name, startTime: s.startTime, endTime: s.endTime, weekdays: ALL, minStaff: s.minStaff, positions: Array.from({ length: s.positions }, (_, i) => ({ key: posKey(i), name: s.positions <= 3 && g.shifts.every((x) => x.positions <= 3) ? `${i + 1}º` : `${i + 1}` })) }));
+    const template: Template = { "1": {}, "2": {} };
+    for (const w of ["1", "2"] as WeekNo[]) for (const [shiftId, pos, wd, who] of g.template?.[w] ?? []) if (team[who]) template[w][cellKey(shiftId, posKey(pos), wd)] = team[who].id;
+    const config: SectorConfig = { ...emptyConfig(), team, shifts, template };
+    const draft = generateMonth({ ...config, template: { "1": {}, "2": {} } }, file.month, null, { by });
+    const assigned = new Map(g.slots.map(([date, shiftId, pos, who]) => [`${date}_${shiftId}_${posKey(pos)}`, team[who]?.id ?? null]));
+    const filled: MonthSchedule = { ...draft, slots: draft.slots.map((x) => (assigned.get(x.id) ? { ...x, profileId: assigned.get(x.id)!, origin: "fixo", emptyReason: null } : x)) };
+    return { group: { id: g.id, name: g.name }, config, schedule: publish(filled, config.rules, "", by) };
+  });
+}
+
+const foldName = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z ]+/g, " ").replace(/\s+/g, " ").trim();
+/** Acha o médico da equipe que corresponde ao usuário logado (pelo nome ou pelo usuário "nome.sobrenome"). */
+export function findMember(config: SectorConfig, candidates: (string | null | undefined)[]): Member | null {
+  const keys = candidates.filter(Boolean).map((c) => foldName(String(c).replace(/[._]/g, " ")));
+  for (const k of keys) {
+    const exact = config.team.find((m) => foldName(m.name) === k);
+    if (exact) return exact;
+    const parts = k.split(" ");
+    const loose = config.team.filter((m) => { const n = foldName(m.name).split(" "); return n[0] === parts[0] && n[n.length - 1] === parts[parts.length - 1]; });
+    if (loose.length === 1) return loose[0];
+  }
+  return null;
 }
