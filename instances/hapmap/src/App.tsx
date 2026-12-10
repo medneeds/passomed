@@ -39,6 +39,7 @@ import AdminUnitsPage from "./pages/AdminUnitsPage";
 import AdminBedsPage from "./pages/AdminBedsPage";
 import AdminCoordinatorsPage from "./pages/AdminCoordinatorsPage";
 import RepositoryPage from "./pages/RepositoryPage";
+import SchedulesPage from "./pages/SchedulesPage";
 
 
 import PresentationPage from "./pages/PresentationPage";
@@ -91,6 +92,16 @@ const App = () => {
             <ProtectedRoute>
               <MainLayout>
                 <DocumentsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/escalas"
+          element={
+            <ProtectedRoute>
+              <MainLayout>
+                <SchedulesPage />
               </MainLayout>
             </ProtectedRoute>
           }

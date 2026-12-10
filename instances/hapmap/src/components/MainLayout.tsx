@@ -15,6 +15,7 @@ const ROUTES_WITH_OWN_HEADER = new Set(["/", "/documents", "/movements"]);
 // Título curto mostrado na barra superior do celular nas demais telas.
 const MOBILE_BAR_TITLES: Array<[string, string]> = [
   ["/repositorio", "REPOSITÓRIO"],
+  ["/escalas", "ESCALAS"],
   ["/documents/", "DOCUMENTOS"],
   ["/dashboard", "DASHBOARD"],
   ["/user-management", "USUÁRIOS"],

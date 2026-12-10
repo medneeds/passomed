@@ -1,5 +1,5 @@
 import { whitelabel } from "@/config/whitelabel";
-import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight, Utensils, X as XIcon } from "lucide-react";
+import { Sun, Moon, ChevronDown, ChevronLeft, ChevronRight, Utensils, X as XIcon, CalendarClock, LockKeyhole } from "lucide-react";
 import type { Patient } from "@/types/patient";
 import { DietReleaseDialog } from "@/components/DietReleaseDialog";
 import { useTheme } from "next-themes";
@@ -58,6 +58,8 @@ type NavItem = {
   action?: "checklist" | "notes" | "codes" | "password" | "signout";
   badge?: number;
   danger?: boolean;
+  /** Recurso com cadeado (acesso por senha ou liberação): o cadeado aparece sempre. */
+  locked?: boolean;
 };
 
 type NavGroup = {
@@ -191,6 +193,16 @@ export function AppTopNav() {
     ],
   });
 
+  groups.push({
+    key: "escalas",
+    title: "ESCALAS",
+    description: "Escala do setor, com acesso por senha",
+    icon: CalendarClock,
+    items: [
+      { name: "ESCALAS", description: "Escala do setor · acesso por senha", icon: CalendarClock, link: "/escalas", locked: true },
+    ],
+  });
+
   if (!noAdminPanel) {
     groups.push({
       key: "admin",
@@ -288,6 +300,7 @@ export function AppTopNav() {
             <p className="text-xs font-semibold leading-tight">{item.name}</p>
             <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{item.description}</p>
           </div>
+          {item.locked && <LockKeyhole className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Acesso por senha" />}
           {!!item.badge && (
             <span className="ml-auto rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
               {item.badge}
@@ -323,6 +336,7 @@ export function AppTopNav() {
               <button aria-label={g.title} className={cn(RAIL_BUTTON, active && "bg-sidebar-accent text-sidebar-foreground")}>
                 {active && <span className="absolute -left-[10px] top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />}
                 <Icon className="h-[18px] w-[18px]" />
+                {g.items.some((i) => i.locked) && <LockKeyhole className="absolute bottom-0.5 right-0.5 h-3 w-3 opacity-70" aria-hidden />}
                 {badge > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 rounded-full bg-destructive px-1 text-[9px] font-bold leading-4 text-destructive-foreground">
                     {badge}
@@ -384,6 +398,7 @@ export function AppTopNav() {
                   {itemActive && <span className="absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />}
                   <Icon className="h-4 w-4 shrink-0 opacity-80" />
                   <span className="flex-1 truncate">{item.name}</span>
+                  {item.locked && <LockKeyhole className="h-3.5 w-3.5 shrink-0 opacity-60" aria-label="Acesso por senha" />}
                   {!!item.badge && (
                     <span className="rounded-full bg-destructive px-1.5 text-[9px] font-bold text-destructive-foreground">{item.badge}</span>
                   )}
