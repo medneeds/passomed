@@ -1820,9 +1820,9 @@ html[data-bed-dragging] :is(.bed-row-vacant, .bed-tile-vacant) { border-color: h
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url("/login-bg.jpg") center / cover no-repeat;
-  opacity: 0.3;
+  opacity: 0.2;
   mix-blend-mode: luminosity;
   -webkit-mask-image: radial-gradient(120% 95% at 30% 50%, #000 20%, rgba(0, 0, 0, 0.55) 55%, transparent 88%);
   mask-image: radial-gradient(120% 95% at 30% 50%, #000 20%, rgba(0, 0, 0, 0.55) 55%, transparent 88%);
 }
+.auth-photo-layer { position: absolute; inset: 0; background: center / cover no-repeat; transition: opacity 2.4s ease-in-out; }

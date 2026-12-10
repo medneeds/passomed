@@ -39,6 +39,31 @@ const loginSchema = z.object({
 
 type AuthMode = "login" | "individual-signup" | "forgot-password";
 
+const AUTH_PHOTOS = [1, 2, 3, 4, 5].map((n) => `/login-bg-${n}.jpg`);
+
+/** Fundo do login: fotos que se alternam devagar, começando de uma diferente a cada visita. */
+function AuthPhoto() {
+  const [index, setIndex] = useState(() => {
+    try {
+      const next = (Number(localStorage.getItem("login.photo") ?? "-1") + 1) % AUTH_PHOTOS.length;
+      localStorage.setItem("login.photo", String(next));
+      return next;
+    } catch { return 0; }
+  });
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setIndex((i) => (i + 1) % AUTH_PHOTOS.length), 14000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <div aria-hidden className="auth-photo">
+      {AUTH_PHOTOS.map((src, i) => (
+        <div key={src} className="auth-photo-layer" style={{ backgroundImage: i === index || i === (index + AUTH_PHOTOS.length - 1) % AUTH_PHOTOS.length ? `url(${src})` : undefined, opacity: i === index ? 1 : 0 }} />
+      ))}
+    </div>
+  );
+}
+
 export default function AuthPage() {
   const { user, signIn } = useAuth();
   const { setCurrentDepartment } = useDepartment();
@@ -245,8 +270,8 @@ export default function AuthPage() {
         }}
       >
         {/* Foto de fundo, bem discreta: fica atrás das luzes e partículas e some nas bordas.
-            Basta colocar o arquivo em public/login-bg.jpg; sem o arquivo, nada aparece. */}
-        <div aria-hidden className="auth-photo" />
+            As fotos ficam em public/login-bg-1..5.jpg e se alternam (médica na UTI, médico na emergência). */}
+        <AuthPhoto />
         {/* Animated background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 -left-32 w-[600px] h-[600px] bg-white/5 rounded-full blur-3xl animate-pulse" />
