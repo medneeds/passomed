@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { Bell, BellRing, CheckCheck, CircleCheckBig, Circle, Clock3, Upload, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
+import { Search, UserCheck, UserX, Users, CalendarRange, Bell, BellRing, CheckCheck, CircleCheckBig, Circle, Clock3, Upload, AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
@@ -12,12 +12,16 @@ import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { addMonths, holidayName, weeksOfCalendar, type Shift, type Slot } from "@/escalas/engine";
 import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
-  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
+  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, setCheck, setDayMinimum, setWeekdayMinimum, requiredOn, offerSlot, applyToOffer, acceptOffer, selfCheck, openOffers, newShift, requiredOf, SHIFT_PRESETS, projectMonth, newMessage, messagesFor, markMessageRead, setMessageInterest, type Notice, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
-import { ensureDemo, setEscalasScope, saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
+import { ensureDemo, updateMessages, updateSchedule, verifyPublisher, setEscalasScope, saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
+import { FloatingRail } from "@/escalas/FloatingRail";
+import { MemberRulesPanel } from "@/escalas/MemberRulesPanel";
+import { ProjectionView } from "@/escalas/ProjectionView";
+import { MessageComposer, MyMessages, type Draft } from "@/escalas/MessagesPanel";
 
-type Tab = "painel" | "mes" | "padrao" | "equipe" | "ausencias" | "regras";
+type Tab = "painel" | "mes" | "projecao" | "padrao" | "equipe" | "ausencias" | "regras";
 type Drag = { kind: "member"; id: string } | { kind: "slot"; id: string } | { kind: "cell"; week: WeekNo; key: string };
 const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
@@ -29,7 +33,9 @@ const setDrag = (e: DragEvent, d: Drag) => { e.dataTransfer.setData("text/plain"
 const getDrag = (e: DragEvent): Drag | null => { try { return JSON.parse(e.dataTransfer.getData("text/plain")); } catch { return null; } };
 
 /** Uma célula da grade (mês ou padrão): mostra o médico e aceita arrastar e soltar. */
-function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, drag, muted }: {
+function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, drag, muted, mark, tag }: {
+  tag?: string;
+  mark?: "feito" | "faltou" | "coberto" | null;
   name: string; tone: "fixo" | "manual" | "vazio" | "furo" | "fora"; title?: string; badge?: string; warn?: boolean; selected?: boolean; muted?: string;
   onClick?: () => void; onDropItem?: (d: Drag) => void; drag?: Drag;
 }) {
@@ -58,6 +64,8 @@ function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, d
       <span className="truncate">{name || muted || "—"}</span>
       {badge && <span className="absolute left-1 top-0.5 text-[8px] font-bold text-primary">{badge}</span>}
       {warn && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-destructive" />}
+      {tag && <span className="absolute inset-x-0 bottom-0 bg-amber-500 text-center text-[7px] font-bold uppercase leading-[9px] tracking-wider text-white">{tag}</span>}
+      {mark && <span className={cn("absolute bottom-0 right-1 text-[9px] font-black leading-none", mark === "feito" ? "text-emerald-600" : mark === "faltou" ? "text-destructive" : "text-sky-600")}>{mark === "feito" ? "✓" : mark === "faltou" ? "✕" : "↔"}</span>}
     </button>
   );
 }
@@ -141,6 +149,10 @@ export default function SchedulesPage() {
   // O profissional vê só o que foi publicado: nunca o rascunho nem as alterações ainda não publicadas.
   const schedule = useMemo(() => (readOnly && stored ? (stored.version > 0 ? { ...stored, slots: stored.slots.map((x) => ({ ...x, profileId: x.publishedProfileId })) } : null) : stored), [stored, readOnly]);
 
+  const [msgTick, setMsgTick] = useState(0);
+  const [pubPass, setPubPass] = useState("");
+  const [pubError, setPubError] = useState("");
+  const [pubBusy, setPubBusy] = useState(false);
   const [editing, setEditing] = useState<{ slot: Slot; profileId: string | null; swapWith?: string } | null>(null);
   const [reason, setReason] = useState("");
   const [genOpen, setGenOpen] = useState(false);
@@ -161,28 +173,39 @@ export default function SchedulesPage() {
     return map;
   }, [schedule]);
 
+  const [legendOpen, setLegendOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
+  const [teamQuery, setTeamQuery] = useState("");
+  const [pickQuery, setPickQuery] = useState("");
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [msgOpen, setMsgOpen] = useState(false);
+  const [projAhead, setProjAhead] = useState<"0" | "1">("1");
+  const [projWho, setProjWho] = useState<string | null>(null);
   const cov = useMemo(() => coverage(config, schedule), [config, schedule]);
   const load = useMemo(() => workload(config, schedule), [config, schedule]);
-  const overview = useEscalasOverview(mode ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}|${seed}`);
+  const overview = useEscalasOverview(mode ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}|${seed}|${msgTick}`);
   // Profissional: os plantões publicados do usuário logado, em todos os grupos do setor.
   const mine = useMemo(() => {
     const names = [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)];
-    const out: { id: string; group: string; date: string; shift: Shift | undefined; hours: number; startsAt: string }[] = [];
+    const out: { id: string; slotId: string; groupId: string; me: string; meName: string; group: string; date: string; shift: Shift | undefined; hours: number; startsAt: string; done: boolean; offer: Slot["offer"]; candidates: string }[] = [];
+    const offers: { id: string; slotId: string; groupId: string; me: string; group: string; date: string; shift: Shift | undefined; owner: string; note?: string; applied: boolean }[] = [];
     let found = false;
     for (const { group: g, config: gc, schedule: gs } of overview) {
       const me = findMember(gc, names);
       if (!me) continue;
       found = true;
       if (!gs?.version) continue;
-      for (const x of gs.slots) if (x.publishedProfileId === me.id) out.push({ id: `${g.id}|${x.id}`, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), hours: (new Date(x.endsAt).getTime() - new Date(x.startsAt).getTime()) / 3600000, startsAt: x.startsAt });
+      for (const x of gs.slots) if (x.publishedProfileId === me.id) out.push({ id: `${g.id}|${x.id}`, slotId: x.id, groupId: g.id, me: me.id, meName: me.name, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), hours: (new Date(x.endsAt).getTime() - new Date(x.startsAt).getTime()) / 3600000, startsAt: x.startsAt, done: x.check?.status === "feito", offer: x.offer ?? null, candidates: (x.offer?.candidates ?? []).map((id) => memberName(gc, id)).join(", ") });
+      for (const x of openOffers(gs)) if (x.offer!.by !== me.id) offers.push({ id: `${g.id}|${x.id}`, slotId: x.id, groupId: g.id, me: me.id, group: g.name, date: x.date, shift: gc.shifts.find((sh) => sh.id === x.shiftId), owner: memberName(gc, x.offer!.by), note: x.offer!.note, applied: x.offer!.candidates.includes(me.id) });
     }
-    return { found, list: out.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) };
+    return { found, list: out.sort((a, b) => a.startsAt.localeCompare(b.startsAt)), offers };
   }, [overview, user]);
   const myId = useMemo(() => findMember(config, [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)])?.id ?? null, [config, user]);
-  const doneKey = `escalas.feitos.${currentHospital?.id ?? ""}.${currentDepartment}.${month}`;
-  const [done, setDone] = useState<string[]>([]);
-  useEffect(() => { try { setDone(JSON.parse(localStorage.getItem(doneKey) || "[]")); } catch { setDone([]); } }, [doneKey]);
-  const toggleDone = (id: string) => { const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id]; setDone(next); try { localStorage.setItem(doneKey, JSON.stringify(next)); } catch { /* segue em memória */ } };
+  // Profissional: oferta e check-in gravam direto na escala do grupo, lendo antes a versão mais nova.
+  const changeSchedule = async (groupId: string, change: Parameters<typeof updateSchedule>[4], ok?: string) => {
+    if (!currentHospital) return;
+    try { await updateSchedule(currentHospital.id, currentDepartment, groupId, month, change); setMsgTick((n) => n + 1); if (ok) toast({ title: ok }); }
+    catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível salvar.", variant: "destructive" }); }
+  };
 
   const onImport = async (file: File | undefined) => {
     if (!file || !currentHospital) return;
@@ -195,7 +218,27 @@ export default function SchedulesPage() {
     } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível ler o arquivo de escala.", variant: "destructive" }); }
   };
 
-  const notices = useMemo(() => buildNotices(overview, month, new Date().toISOString().slice(0, 10)), [overview, month]);
+  const notices = useMemo(() => {
+    // Interesse em plantão extra entra na central como oferta.
+    const keen: Notice[] = overview.flatMap(({ group: g, config: gc, messages }) => messages.filter((m) => m.kind === "extra" && m.interested.length).map((m) => ({
+      id: `int|${g.id}|${m.id}|${m.interested.length}`, kind: "oferta" as const, level: "media" as const, groupId: g.id, groupName: g.name,
+      title: `${g.name}: ${m.interested.length} ${m.interested.length === 1 ? "interessado" : "interessados"} · ${m.title}`, detail: m.interested.map((id) => memberName(gc, id)).join(", "), tab: "painel" as const,
+    })));
+    const offered: Notice[] = overview.flatMap(({ group: g, config: gc, schedule: gs }) => openOffers(gs).map((x) => ({
+      id: `of|${g.id}|${x.id}|${x.offer!.candidates.length}`, kind: "oferta" as const, level: x.offer!.candidates.length ? "media" as const : "info" as const, groupId: g.id, groupName: g.name,
+      title: `${g.name}: ${memberName(gc, x.offer!.by)} ofertou ${x.date.slice(8, 10)}/${x.date.slice(5, 7)} · ${gc.shifts.find((sh) => sh.id === x.shiftId)?.name ?? ""}`,
+      detail: x.offer!.candidates.length ? `Interessados: ${x.offer!.candidates.map((id) => memberName(gc, id)).join(", ")}. Abra o plantão para aceitar.` : "Ninguém assumiu ainda.", tab: "mes" as const,
+    })));
+    return [...offered, ...keen, ...buildNotices(overview, month, new Date().toISOString().slice(0, 10))];
+  }, [overview, month]);
+  const offersCount = useMemo(() => overview.reduce((a, o) => a + openOffers(o.schedule).length, 0), [overview]);
+  const groupMessages = useMemo(() => overview.find((o) => o.group.id === group)?.messages ?? [], [overview, group]);
+  const myMessages = useMemo(() => {
+    const names = [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)];
+    return overview.flatMap(({ group: g, config: gc, messages }) => { const me = findMember(gc, names); return me ? messagesFor(messages, me.id).map((message) => ({ group: g.name, groupId: g.id, me: me.id, message })) : []; }).sort((a, b) => b.message.at.localeCompare(a.message.at));
+  }, [overview, user]);
+  const changeMessages = async (groupId: string, change: Parameters<typeof updateMessages>[3]) => { if (!currentHospital) return; await updateMessages(currentHospital.id, currentDepartment, groupId, change); setMsgTick((n) => n + 1); };
+  const nextProjection = useMemo(() => coverage(config, projectMonth(config, addMonths(month, 1))), [config, month]);
   const [bellOpen, setBellOpen] = useState(false);
   const [noticeFilter, setNoticeFilter] = useState<"todas" | NoticeKind>("todas");
   const [seen, setSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("escalas.avisos.lidos") || "[]"); } catch { return []; } });
@@ -204,6 +247,33 @@ export default function SchedulesPage() {
   const furosByDay = useMemo(() => { const m = new Map<string, number>(); for (const d of cov.days) if (d.shortage) m.set(d.date, (m.get(d.date) ?? 0) + d.shortage); return m; }, [cov]);
 
   const run = (fn: () => void) => { try { fn(); } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível concluir.", variant: "destructive" }); } };
+
+  const sendMessage = async (d: Draft) => {
+    try {
+      const slotted = d.kind !== "aviso";
+      const msg = newMessage(config, { kind: d.kind, title: d.title, text: d.text, date: slotted ? d.date : null, shiftId: slotted ? d.shiftId : null, to: d.kind === "extra" ? [] : d.to, by });
+      if (d.kind === "corte" && d.remove && schedule) {
+        let next = schedule;
+        for (const x of schedule.slots.filter((x) => x.date === d.date && x.shiftId === d.shiftId && x.profileId && d.to.includes(x.profileId))) next = setSlot(next, config, x.id, null, "Corte de escala", by);
+        setSchedule(next);
+      }
+      await changeMessages(group, (list) => [...list, msg]);
+      toast({ title: "Comunicado enviado", description: msg.title });
+      return true;
+    } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível enviar.", variant: "destructive" }); return false; }
+  };
+
+  useEffect(() => { if (!editing) { setPickQuery(""); setCoverOpen(false); } }, [editing]);
+  const confirmPublish = async () => {
+    if (!schedule || !currentHospital || pubBusy) return;
+    // Valida antes de pedir a senha ao servidor, para não gastar tentativa à toa.
+    try { publish(schedule, config.rules, reason, by); } catch (e) { setPubError(e instanceof EscalaError ? e.message : "Não foi possível publicar."); return; }
+    setPubBusy(true);
+    const result = await verifyPublisher(currentHospital.id, user?.email ?? undefined, pubPass);
+    setPubBusy(false);
+    if (result !== "ok") { setPubError(result === "errada" ? "Senha incorreta." : "Não foi possível conferir a senha agora. Tente de novo."); return; }
+    run(() => { setSchedule(publish(schedule, config.rules, reason, by)); setPubOpen(false); setPubPass(""); toast({ title: "Escala publicada" }); });
+  };
 
   const enter = async (kind: "gestao" | "profissional") => {
     if (!currentHospital) return;
@@ -293,12 +363,18 @@ export default function SchedulesPage() {
 
   const teamRail = (
     <GlassPanel className="p-3">
-      <p className={LABEL}>Equipe · arraste para a grade</p>
+      <p className={LABEL}>Equipe · <span className="max-lg:hidden">arraste para a grade</span><span className="lg:hidden">toque num plantão para escalar</span></p>
+      {members.length > 6 && (
+        <label className="relative mt-2 block">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input aria-label="Buscar na equipe" placeholder="Buscar médico" value={teamQuery} onChange={(e) => setTeamQuery(e.target.value)} className="h-8 w-full rounded-lg border border-border/60 bg-background/70 pl-8 pr-2 text-xs outline-none focus:border-primary/55" />
+        </label>
+      )}
       {members.length === 0 ? (
         <p className="mt-2 text-xs text-muted-foreground">Cadastre os médicos na aba Equipe.</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-1.5 lg:flex-col lg:flex-nowrap">
-          {members.map((m) => (
+          {members.filter((m) => m.name.toLowerCase().includes(teamQuery.trim().toLowerCase())).map((m) => (
             <li key={m.id} draggable onDragStart={(e) => setDrag(e, { kind: "member", id: m.id })}
               className="flex cursor-grab items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 text-xs font-semibold transition-all hover:-translate-y-px hover:border-primary/45 hover:shadow-sm active:cursor-grabbing">
               <UserRound className="h-3.5 w-3.5 shrink-0 text-primary/70" />
@@ -339,16 +415,19 @@ export default function SchedulesPage() {
             {unseen.length > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unseen.length > 99 ? "99+" : unseen.length}</span>}
           </button>
         )}
+        <div className="notes-scroll flex items-center gap-2 max-md:-mx-3 max-md:w-[calc(100%+1.5rem)] max-md:overflow-x-auto max-md:px-3 max-md:pb-1 md:contents [&>*]:shrink-0">
+        {!readOnly && <GlassAction icon={Megaphone} onClick={() => setMsgOpen(true)}>Comunicados</GlassAction>}
         <span className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", schedule?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{status}</span>
         {!readOnly && (
-          <label title="Importar arquivo de escala (.json): equipe, turnos, padrão e o mês" className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-4 text-sm font-semibold shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-md">
+          <label title="Importar arquivo de escala (.json): equipe, turnos, padrão e o mês" className="max-md:hidden inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-4 text-sm font-semibold shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-md">
             <Upload className="h-4 w-4" /> Importar
             <input type="file" accept="application/json,.json,text/plain" className="sr-only" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         )}
         {!readOnly && <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>}
         <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), group: groups.length > 1 ? groups.find((g) => g.id === group)?.name : undefined, monthLabel: monthLabel(month) })}>PDF</GlassAction>
-        {!readOnly && <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>}
+        {!readOnly && <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubPass(""); setPubError(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>}
+        </div>
       </header>
 
       {!readOnly && unseen.some((n) => n.level === "alta") && (
@@ -359,7 +438,7 @@ export default function SchedulesPage() {
         </button>
       )}
       <div className={cn("mb-4 flex flex-wrap items-center gap-3", readOnly && "hidden")}>
-        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
+        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["mes", "Escala do mês"], ["projecao", "Projeção"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className={cn("h-1.5 w-1.5 rounded-full", shared ? "bg-emerald-500" : "bg-amber-500")} />{loading ? "" : shared ? "Sincronizado entre aparelhos" : "Salvo só neste navegador"}</p>
       </div>
 
@@ -367,6 +446,14 @@ export default function SchedulesPage() {
         <GlassPanel className="p-10 text-center text-sm text-muted-foreground">Carregando…</GlassPanel>
       ) : tab === "painel" && !readOnly ? (
         <div className="space-y-4">
+          <button type="button" onClick={() => { setProjAhead("1"); setTab("projecao"); }} className="block w-full text-left">
+            <GlassPanel className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg">
+              <CalendarRange className="h-5 w-5 text-primary" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Projeção de {monthLabel(addMonths(month, 1)).toLowerCase()} · {groups.find((g) => g.id === group)?.name}</span><span className="block text-[11px] text-muted-foreground">Como o próximo mês nasce com o padrão e as regras de cada médico.</span></span>
+              <span className="text-right"><span className="block text-xl font-bold tabular-nums">{nextProjection.percent === null ? "—" : `${nextProjection.percent}%`}</span><span className="block text-[10px] text-muted-foreground">cobertura</span></span>
+              <span className="text-right"><span className={cn("block text-xl font-bold tabular-nums", nextProjection.furos > 0 && "text-destructive")}>{nextProjection.furos}</span><span className="block text-[10px] text-muted-foreground">furos</span></span>
+            </GlassPanel>
+          </button>
           <div className="grid gap-3 md:grid-cols-2">
             {overview.map(({ group: g, config: gc, schedule: gs }) => {
               const c = coverage(gc, gs); const pend = pendingAck(gs);
@@ -392,8 +479,8 @@ export default function SchedulesPage() {
           <div className="grid gap-3 md:grid-cols-3">
             {([[Repeat2, "Permutas", "Trocas pedidas entre médicos"], [Megaphone, "Ofertas de plantão", "Plantões oferecidos à equipe"], [HandHelping, "Passagens de plantão", "Plantões passados a um colega"]] as const).map(([Icon, title, text]) => (
               <GlassPanel key={title} className="p-4">
-                <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><p className="text-sm font-bold">{title}</p><span className="ml-auto text-xl font-bold tabular-nums text-muted-foreground/60">0</span></div>
-                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{text}. Os pedidos chegam aqui quando o ambiente do profissional for liberado.</p>
+                <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><p className="text-sm font-bold">{title}</p><span className={cn("ml-auto text-xl font-bold tabular-nums", title === "Ofertas de plantão" && offersCount ? "text-amber-600" : "text-muted-foreground/60")}>{title === "Ofertas de plantão" ? offersCount : 0}</span></div>
+                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{text}. {title === "Ofertas de plantão" ? "O plantão ofertado ganha a tarja \"oferta\" na grade; abra-o para aceitar um interessado." : "Chega aqui na próxima etapa do ambiente do profissional."}</p>
               </GlassPanel>
             ))}
           </div>
@@ -433,38 +520,61 @@ export default function SchedulesPage() {
         <>
           {readOnly && (
             <div className="mb-4 space-y-3">
+              <MyMessages items={myMessages} onRead={(g, id, me) => void changeMessages(g, (list) => markMessageRead(list, id, me))} onInterest={(g, id, me, on) => void changeMessages(g, (list) => setMessageInterest(list, id, me, on))} />
               {!mine.found ? (
                 <GlassPanel className="px-4 py-3 text-sm text-muted-foreground">Seu usuário ainda não está na equipe deste setor, então não há plantões seus para mostrar. A escala publicada aparece abaixo.</GlassPanel>
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {([[mine.list.length, "plantões no mês"], [`${mine.list.reduce((a, x) => a + x.hours, 0)} h`, "horas escaladas"], [`${mine.list.filter((x) => done.includes(x.id)).reduce((a, x) => a + x.hours, 0)} h`, "horas feitas"], [mine.list.filter((x) => done.includes(x.id)).length, "plantões feitos"]] as const).map(([v, l]) => (
+                    {([[mine.list.length, "plantões no mês"], [`${mine.list.reduce((a, x) => a + x.hours, 0)} h`, "horas escaladas"], [`${mine.list.filter((x) => x.done).reduce((a, x) => a + x.hours, 0)} h`, "horas feitas"], [mine.list.filter((x) => x.done).length, "plantões feitos"]] as const).map(([v, l]) => (
                       <GlassPanel key={l} className="px-4 py-3"><p className="text-2xl font-bold tabular-nums tracking-tight">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
                     ))}
                   </div>
                   <GlassPanel className="p-3">
                     <p className={LABEL}>Meus plantões · {monthLabel(month).toLowerCase()}</p>
                     {mine.list.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nenhum plantão seu na escala publicada deste mês.</p> : (
-                      <ul className="notes-scroll mt-2 grid max-h-72 gap-1.5 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+                      <ul className="notes-scroll mt-2 grid max-h-80 gap-1.5 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
                         {mine.list.map((x) => {
-                          const ok = done.includes(x.id); const past = new Date(x.startsAt).getTime() < Date.now();
+                          const past = new Date(x.startsAt).getTime() < Date.now();
                           return (
-                            <li key={x.id}>
-                              <button type="button" aria-pressed={ok} onClick={() => toggleDone(x.id)} title={ok ? "Desmarcar plantão feito" : "Marcar plantão como feito"}
-                                className={cn("flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-all duration-200 hover:-translate-y-px", ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-border/60 hover:border-primary/40")}>
-                                {ok ? <CircleCheckBig className="h-4 w-4 shrink-0 text-emerald-600" /> : <Circle className={cn("h-4 w-4 shrink-0", past ? "text-muted-foreground" : "text-muted-foreground/40")} />}
+                            <li key={x.id} className={cn("rounded-xl border px-3 py-2 transition-colors", x.done ? "border-emerald-500/40 bg-emerald-500/10" : x.offer ? "border-amber-500/50 bg-amber-500/10" : "border-border/60")}>
+                              <div className="flex items-center gap-2.5">
+                                {x.done ? <CircleCheckBig className="h-4 w-4 shrink-0 text-emerald-600" /> : x.offer ? <Megaphone className="h-4 w-4 shrink-0 text-amber-600" /> : <Circle className={cn("h-4 w-4 shrink-0", past ? "text-muted-foreground" : "text-muted-foreground/40")} />}
                                 <span className="min-w-0 flex-1">
                                   <span className="block text-sm font-semibold tabular-nums">{br(x.date).slice(0, 5)} · {DAYS[new Date(x.date + "T12:00:00").getDay()]} · {x.shift?.startTime}–{x.shift?.endTime}</span>
-                                  <span className="block truncate text-[11px] text-muted-foreground">{x.group} · {x.shift?.name} · {x.hours} h</span>
+                                  <span className="block truncate text-[11px] text-muted-foreground">{x.group} · {x.shift?.name} · {x.hours} h{x.done ? " · check-in feito" : x.offer ? ` · em oferta${x.candidates ? ` · interessados: ${x.candidates}` : " · ninguém assumiu ainda"}` : ""}</span>
                                 </span>
-                                {!ok && !past && <Clock3 className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />}
-                              </button>
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {x.done ? <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => selfCheck(sc, x.slotId, x.me, x.meName, false))} className="h-7 rounded-lg border border-border/60 px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground">Desfazer check-in</button> : (
+                                  <>
+                                    <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => selfCheck(sc, x.slotId, x.me, x.meName, true), "Check-in registrado")} className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-2 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"><Check className="h-3 w-3" />{x.offer ? "Assumi o plantão" : "Check-in: fiz o plantão"}</button>
+                                    {x.offer ? <button type="button" onClick={() => void changeSchedule(x.groupId, (sc) => offerSlot(sc, x.slotId, x.me, false), "Oferta cancelada")} className="h-7 rounded-lg border border-border/60 px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground">Cancelar oferta</button>
+                                      : !past && <button type="button" onClick={() => { const note = window.prompt("Ofertar este plantão à equipe. Observação (opcional):"); if (note !== null) void changeSchedule(x.groupId, (sc) => offerSlot(sc, x.slotId, x.me, true, note), "Plantão ofertado à equipe"); }} className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-500/50 px-2 text-[11px] font-semibold text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"><Megaphone className="h-3 w-3" />Ofertar</button>}
+                                  </>
+                                )}
+                              </div>
                             </li>
                           );
                         })}
                       </ul>
                     )}
+                    <p className="mt-2 text-[11px] text-muted-foreground">Plantão ofertado continua seu até a gestão aceitar um colega. Se ninguém assumir, faça o check-in em "Assumi o plantão".</p>
                   </GlassPanel>
+                  {mine.offers.length > 0 && (
+                    <GlassPanel className="border-amber-500/40 p-3">
+                      <p className={LABEL}>Plantões em oferta · colegas</p>
+                      <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                        {mine.offers.map((o) => (
+                          <li key={o.id} className="rounded-xl border border-border/60 px-3 py-2">
+                            <p className="text-sm font-semibold tabular-nums">{br(o.date).slice(0, 5)} · {DAYS[new Date(o.date + "T12:00:00").getDay()]} · {o.shift?.startTime}–{o.shift?.endTime}</p>
+                            <p className="truncate text-[11px] text-muted-foreground">{o.group} · {o.shift?.name} · de {o.owner}{o.note ? ` · ${o.note}` : ""}</p>
+                            <button type="button" aria-pressed={o.applied} onClick={() => void changeSchedule(o.groupId, (sc) => applyToOffer(sc, overview.find((v) => v.group.id === o.groupId)!.config, o.slotId, o.me, !o.applied), o.applied ? "Interesse retirado" : "Interesse enviado à gestão")} className={cn("mt-1.5 inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors", o.applied ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-border/60 hover:border-emerald-500/50")}><HandHelping className="h-3 w-3" />{o.applied ? "Interesse enviado" : "Quero assumir"}</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </GlassPanel>
+                  )}
                 </>
               )}
             </div>
@@ -474,6 +584,22 @@ export default function SchedulesPage() {
               <GlassPanel key={l} className={cn("px-4 py-3", bad && "border-destructive/40")}><p className={cn("text-2xl font-bold tabular-nums tracking-tight", bad && "text-destructive")}>{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
             ))}
           </div>
+          {total > 0 && (
+            <details aria-label="Legenda da grade" open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)} className="app-glass-surface group mb-3 rounded-xl border border-border/60 px-3 py-2 text-[11px] text-muted-foreground">
+              <summary className={cn(LABEL, "flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden")}>Legenda da grade<ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /></summary>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-primary/25 bg-primary/[0.12]" />Fixo do padrão</span>
+              {!readOnly && <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-amber-500/50 bg-amber-500/20" />Ajuste manual</span>}
+              {!readOnly && <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-destructive/60 bg-destructive/15" />Furo: abaixo do mínimo do turno</span>}
+              <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-dashed border-border" />{readOnly ? "Sem médico" : "Vaga opcional"}</span>
+              {!readOnly && <span className="flex items-center gap-1.5"><span className="relative h-3.5 w-6 rounded border border-primary/25 bg-primary/[0.12]"><span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-destructive" /></span>Ponto vermelho: aviso de conflito (plantões sobrepostos, descanso curto, horas seguidas, limite do mês ou ausência). Passe o mouse para ver qual.</span>}
+              <span className="flex items-center gap-1.5"><span className="relative h-3.5 w-6 overflow-hidden rounded border border-primary/25 bg-primary/[0.12]"><span className="absolute inset-x-0 bottom-0 h-1.5 bg-amber-500" /></span>Tarja "oferta": o médico ofereceu o plantão; segue dele até alguém assumir</span>
+              {!readOnly && <span className="flex items-center gap-1.5"><span className="text-[10px] font-black"><span className="text-emerald-600">✓</span> <span className="text-destructive">✕</span> <span className="text-sky-600">↔</span></span>Conferido: feito, faltou, coberto por colega</span>}
+              {(schedule?.version ?? 0) > 1 && <span className="flex items-center gap-1.5"><span className="text-[9px] font-bold text-primary">novo</span>Alterado na última publicação</span>}
+              {readOnly && myId && <span className="flex items-center gap-1.5"><span className="h-3.5 w-6 rounded border border-primary/25 ring-2 ring-primary" />Seu plantão</span>}
+              </div>
+            </details>
+          )}
           {!total ? (
             <GlassPanel className="px-6 py-12 text-center">
               <CalendarClock className="mx-auto mb-3 h-9 w-9 text-primary/70" />
@@ -496,8 +622,8 @@ export default function SchedulesPage() {
                         return (
                           <Cell
                             name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : !readOnly && cov.shortSlots.has(slot.id) ? "furo" : "vazio"}
-                            muted={readOnly ? "—" : cov.shortSlots.has(slot.id) ? (slot.emptyReason === "ausencia" ? "furo · ausência" : "furo") : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
-                            warn={!readOnly && flagged.has(slot.id)} selected={readOnly && !!myId && slot.profileId === myId} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
+                            muted={readOnly ? "—" : cov.shortSlots.has(slot.id) ? (slot.emptyReason === "ausencia" ? "furo · ausência" : "furo") : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) + (!readOnly && flagged.has(slot.id) ? " · Aviso: " + warnings.filter((w) => w.slotIds.includes(slot.id)).map(warningText).join("; ") : "") : cov.shortSlots.has(slot.id) ? "Furo" : "Vaga"}
+                            warn={!readOnly && flagged.has(slot.id)} selected={readOnly && !!myId && slot.profileId === myId} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined} mark={readOnly ? null : slot.check?.status} tag={slot.offer && slot.publishedProfileId === slot.offer.by ? "oferta" : undefined}
                             drag={readOnly ? undefined : { kind: "slot", id: slot.id }} onDropItem={readOnly ? undefined : (d) => dropOnSlot(slot, d)} onClick={readOnly ? undefined : () => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
                           />
                         );
@@ -506,7 +632,7 @@ export default function SchedulesPage() {
                   );
                 })}
               </div>
-              <aside className={cn(readOnly && "hidden", "space-y-3 self-start lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto notes-scroll")}>
+              {!readOnly && <FloatingRail className="self-start">
                 {teamRail}
                 <GlassPanel className="p-3">
                   <p className={LABEL}>Avisos · não bloqueiam</p>
@@ -538,10 +664,17 @@ export default function SchedulesPage() {
                     </ul>
                   </GlassPanel>
                 )}
-              </aside>
+              </FloatingRail>}
             </div>
           )}
         </>
+      ) : tab === "projecao" ? (
+        <div className="space-y-3">
+          <GlassSegmented<"0" | "1"> label="Mês da projeção" value={projAhead} onChange={setProjAhead} options={[["1", `Mês seguinte · ${monthLabel(addMonths(month, 1)).split(" ")[0]}`], ["0", `Este mês · ${monthLabel(month).split(" ")[0]}`]]} className="max-w-full !overflow-x-auto" />
+          <ProjectionView config={config} month={addMonths(month, Number(projAhead))} monthLabel={monthLabel(addMonths(month, Number(projAhead)))} groupName={groups.find((g) => g.id === group)?.name ?? "Escala"}
+            hasSchedule={projAhead === "0" && !!schedule} highlight={projWho} onHighlight={setProjWho}
+            onGenerate={() => { if (projAhead === "1") setMonth(addMonths(month, 1)); setTab("mes"); setGenOpen(true); }} />
+        </div>
       ) : tab === "padrao" ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
           <div className="space-y-3">
@@ -562,7 +695,7 @@ export default function SchedulesPage() {
               </div>
             ))}
           </div>
-          <aside className="self-start lg:sticky lg:top-20">{teamRail}</aside>
+          <FloatingRail className="self-start">{teamRail}</FloatingRail>
         </div>
       ) : tab === "equipe" ? (
         <div className="mx-auto max-w-xl space-y-3">
@@ -610,7 +743,8 @@ export default function SchedulesPage() {
           </GlassPanel>
         </div>
       ) : (
-        <div className="mx-auto grid max-w-3xl gap-3 md:grid-cols-2">
+        <div className="mx-auto grid max-w-4xl gap-3 md:grid-cols-2">
+          <MemberRulesPanel config={config} apply={(change, done) => run(() => { setConfig(change()); if (done) toast({ title: done }); })} onProject={(id) => { setProjWho(id); setProjAhead("1"); setTab("projecao"); }} />
           <GlassPanel className="space-y-4 p-4 md:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={LABEL}>Turnos deste grupo</p>
@@ -639,10 +773,18 @@ export default function SchedulesPage() {
                       return <button key={d} type="button" aria-pressed={on} onClick={() => patch({ weekdays: (on ? sh.weekdays.filter((w) => w !== i) : [...sh.weekdays, i as 0].sort()) as Shift["weekdays"] })} className={cn("h-7 rounded-lg border px-2 text-[11px] font-semibold transition-colors", on ? "border-primary/45 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:border-primary/35")}>{d}</button>;
                     })}
                   </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground" title="Quantos médicos bastam em cada dia da semana. Menos no fim de semana não conta como furo.">Mínimo por dia</span>
+                    {DAYS.map((d, i) => sh.weekdays.includes(i as 0) && (
+                      <label key={d} className={cn("flex h-7 items-center gap-1 rounded-lg border pl-2 pr-0.5 text-[11px] font-semibold", sh.minByWeekday?.[i] !== undefined ? "border-primary/45 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>
+                        {d}<input type="number" min={0} max={sh.positions.length} aria-label={`Mínimo de ${sh.name} em ${d}`} value={requiredOf(sh, i)} onChange={(e) => setConfig(setWeekdayMinimum(config, sh.id, i, Number(e.target.value) || 0))} className="h-6 w-9 rounded-md bg-transparent text-center tabular-nums outline-none focus:bg-background" />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               );
             })}
-            <p className="text-[11px] text-muted-foreground">Mudar turnos vale para os próximos meses gerados. "Mínimo" é quantos médicos o turno precisa: abaixo disso, a grade marca furo.</p>
+            <p className="text-[11px] text-muted-foreground">"Mínimo por dia" serve para a equipe reduzida do fim de semana: o que sobra de posição vira vaga opcional, não furo. Mudar turnos vale para os próximos meses gerados. "Mínimo" é quantos médicos o turno precisa: abaixo disso, a grade marca furo.</p>
           </GlassPanel>
           <GlassPanel className="space-y-3 p-4 md:col-span-2">
             <p className={LABEL}>Regras do setor · 0 desliga</p>
@@ -678,6 +820,11 @@ export default function SchedulesPage() {
         </div>
       )}
 
+      <GlassSidePanel open={msgOpen} onOpenChange={setMsgOpen} icon={Megaphone} title="Comunicados" description={`Da gestão para a equipe · ${groups.find((g) => g.id === group)?.name ?? ""}`} width="lg">
+        <MessageComposer config={config} schedule={schedule} messages={groupMessages} groupName={groups.find((g) => g.id === group)?.name ?? "escala"} onSend={sendMessage}
+          onDelete={(id) => { if (window.confirm("Apagar este comunicado? Ele some também para a equipe.")) void changeMessages(group, (list) => list.filter((m) => m.id !== id)); }} />
+      </GlassSidePanel>
+
       {/* Central de notificações */}
       <GlassSidePanel open={bellOpen} onOpenChange={setBellOpen} icon={Bell} title="Notificações" description={`${getDepartmentLabel(currentDepartment)} · ${monthLabel(month).toLowerCase()}`} width="lg"
         footer={<><span className="text-[11px] text-muted-foreground">{unseen.length} {unseen.length === 1 ? "nova" : "novas"} de {notices.length}</span><GlassAction icon={CheckCheck} disabled={!unseen.length} onClick={() => markSeen(notices.map((n) => n.id))}>Marcar todas como lidas</GlassAction></>}>
@@ -697,7 +844,7 @@ export default function SchedulesPage() {
                 const Icon = n.kind === "furo" ? AlertTriangle : n.kind === "ciencia" ? Check : n.kind === "publicacao" ? Send : n.kind === "permuta" ? Repeat2 : n.kind === "oferta" ? Megaphone : n.kind === "passagem" ? HandHelping : ArrowLeftRight;
                 return (
                   <li key={n.id}>
-                    <button type="button" onClick={() => { markSeen([n.id]); setGroup(n.groupId); setTab(n.tab); setBellOpen(false); }}
+                    <button type="button" onClick={() => { markSeen([n.id]); setGroup(n.groupId); setTab(n.tab); setBellOpen(false); if (n.id.startsWith("int|")) setMsgOpen(true); }}
                       className={cn("flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 hover:-translate-y-px hover:shadow-md", n.level === "alta" ? "border-destructive/35 bg-destructive/[0.06]" : isNew ? "border-primary/30 bg-primary/[0.05]" : "border-border/50 opacity-75")}>
                       <span className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg", n.level === "alta" ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary")}><Icon className="h-3.5 w-3.5" /></span>
                       <span className="min-w-0 flex-1">
@@ -715,35 +862,140 @@ export default function SchedulesPage() {
       </GlassSidePanel>
 
       {/* Plantão: painel lateral */}
-      <GlassSidePanel open={!!editing} onOpenChange={(o) => !o && setEditing(null)} icon={CalendarClock} title="Plantão"
-        description={editing ? `${br(editing.slot.date)} · ${shifts.find((s) => s.id === editing.slot.shiftId)?.name ?? ""} ${shifts.find((s) => s.id === editing.slot.shiftId)?.startTime ?? ""}–${shifts.find((s) => s.id === editing.slot.shiftId)?.endTime ?? ""} · ${shifts.find((s) => s.id === editing.slot.shiftId)?.positions.find((p) => p.key === editing.slot.positionKey)?.name ?? ""}` : undefined}
-        footer={<><GlassAction icon={X} onClick={() => setEditing(null)}>Fechar</GlassAction><GlassAction primary icon={Check} onClick={saveEditing}>Salvar</GlassAction></>}>
-        {editing && (
-          <div className="space-y-4">
-            {editing.swapWith && <p className="rounded-xl bg-primary/[0.07] px-3 py-2 text-xs">Troca entre dois plantões: os médicos mudam de lugar.</p>}
+      <GlassSidePanel open={!!editing} onOpenChange={(o) => !o && setEditing(null)} icon={CalendarClock} title={editing?.swapWith ? "Permutar plantões" : "Plantão"} width="lg"
+        description={editing ? `${DAYS[new Date(editing.slot.date + "T12:00:00").getDay()]}, ${br(editing.slot.date)} · ${shifts.find((s) => s.id === editing.slot.shiftId)?.name ?? ""} ${shifts.find((s) => s.id === editing.slot.shiftId)?.startTime ?? ""}–${shifts.find((s) => s.id === editing.slot.shiftId)?.endTime ?? ""} · posição ${shifts.find((s) => s.id === editing.slot.shiftId)?.positions.find((p) => p.key === editing.slot.positionKey)?.name ?? ""}` : undefined}
+        footer={<><GlassAction icon={X} onClick={() => setEditing(null)}>Fechar</GlassAction><GlassAction primary icon={Check} disabled={!editing || (!editing.swapWith && editing.profileId === (schedule?.slots.find((x) => x.id === editing.slot.id)?.profileId ?? null))} onClick={saveEditing}>{editing?.swapWith ? "Confirmar permuta" : "Salvar mudança"}</GlassAction></>}>
+        {editing && (() => {
+          const cur = schedule?.slots.find((x) => x.id === editing.slot.id) ?? editing.slot;
+          const doc = members.find((m) => m.id === cur.profileId) ?? config.team.find((m) => m.id === cur.profileId);
+          const mineLoad = load.find((l) => l.member.id === cur.profileId);
+          const slotWarnings = warnings.filter((w) => w.slotIds.includes(cur.id));
+          const changed = !!editing.swapWith || editing.profileId !== cur.profileId;
+          const past = new Date(cur.endsAt).getTime() < Date.now();
+          const check = cur.check ?? null;
+          const first = (doc?.name ?? "").split(" ")[0];
+          const doCheck = (status: "feito" | "faltou" | "coberto" | null, cover: string | null = null) => run(() => { if (schedule) { setSchedule(setCheck(schedule, config, cur.id, status, cover, by)); setCoverOpen(false); } });
+          const chip = "rounded-full border px-2 py-0.5 text-[10px] font-semibold";
+          return (
+          <div className="space-y-5">
+            {editing.swapWith && <p className="rounded-xl bg-primary/[0.07] px-3 py-2 text-xs">Permuta entre dois plantões: <strong>{memberName(config, schedule?.slots.find((x) => x.id === editing.swapWith)?.profileId ?? null) || "vaga"}</strong> e <strong>{memberName(config, cur.profileId) || "vaga"}</strong> trocam de lugar.</p>}
+
+            <section className={cn("rounded-2xl border p-3", cur.profileId ? "border-primary/30 bg-primary/[0.05]" : cov.shortSlots.has(cur.id) ? "border-destructive/40 bg-destructive/[0.06]" : "border-dashed border-border/70")}>
+              <p className={LABEL}>Quem está neste plantão</p>
+              <div className="mt-1.5 flex items-center gap-3">
+                <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", cur.profileId ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>{cur.profileId ? <UserRound className="h-5 w-5" /> : <Users className="h-5 w-5" />}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-base font-bold tracking-tight">{cur.profileId ? doc?.name ?? "Fora da equipe" : cov.shortSlots.has(cur.id) ? "Furo: falta médico" : "Vaga opcional, sem médico"}</p>
+                  <p className="text-[11px] text-muted-foreground">{cur.profileId ? `${doc?.crm ? `CRM ${doc.crm} · ` : ""}${mineLoad ? `${mineLoad.count} plantões · ${mineLoad.hours} h em ${monthLabel(month).toLowerCase()}` : ""}` : cur.emptyReason === "ausencia" ? "O fixo desta posição está ausente neste dia." : cur.emptyReason === "retirado" ? "O médico foi retirado deste plantão." : "Ninguém é fixo nesta posição."}</p>
+                </div>
+              </div>
+              {cur.profileId && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <span className={cn(chip, cur.origin === "manual" ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300" : "border-primary/35 bg-primary/10 text-primary")}>{cur.origin === "manual" ? "Ajuste manual" : "Fixo do padrão"}</span>
+                  {schedule?.version ? <span className={cn(chip, cur.ackStatus === "acknowledged" ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "border-border/70 text-muted-foreground")}>{cur.ackStatus === "acknowledged" ? "Ciente da escala" : "Ciência pendente"}</span> : <span className={cn(chip, "border-border/70 text-muted-foreground")}>Rascunho: equipe ainda não vê</span>}
+                  {schedule?.version && cur.publishedProfileId !== cur.profileId ? <span className={cn(chip, "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300")}>Mudança ainda não publicada</span> : null}
+                  <span className={cn(chip, check?.status === "feito" ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : check ? "border-destructive/50 bg-destructive/10 text-destructive" : "border-border/70 text-muted-foreground")}>{check?.status === "feito" ? "Plantão conferido" : check?.status === "faltou" ? "Faltou" : check?.status === "coberto" ? `Coberto por ${memberName(config, check.coveredBy ?? null)}` : past ? "Conferência pendente" : "Plantão ainda não aconteceu"}</span>
+                </div>
+              )}
+              {slotWarnings.length > 0 && (
+                <ul className="mt-2.5 space-y-1 rounded-xl border border-destructive/30 bg-destructive/[0.06] px-2.5 py-2">
+                  {slotWarnings.map((w, i) => <li key={i} className="flex items-start gap-1.5 text-[11px] leading-snug text-destructive"><AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" /><span><strong>Aviso (ponto vermelho):</strong> {warningText(w)}. Não bloqueia a escala.</span></li>)}
+                </ul>
+              )}
+            </section>
+
+            {!cur.profileId && !editing.swapWith && cov.shortSlots.has(cur.id) && (() => {
+              const sh = shifts.find((x) => x.id === cur.shiftId); const info = cov.days.find((d) => d.date === cur.date && d.shift.id === cur.shiftId);
+              if (!sh || !info) return null;
+              const wd = new Date(cur.date + "T12:00:00").getDay(); const dayName = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][wd];
+              return (
+                <section className="rounded-2xl border border-border/60 p-3">
+                  <p className={LABEL}>Não é furo? · reduzir o número de médicos</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{sh.name} precisa de <strong className="text-foreground">{info.required}</strong> e tem <strong className="text-foreground">{info.filled}</strong>. Se neste dia a equipe é menor mesmo, baixe o mínimo: as posições sobrando viram vaga opcional e deixam de contar como furo.</p>
+                  <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                    <GlassAction className="h-auto min-h-10 justify-center whitespace-normal py-1.5 text-xs" onClick={() => run(() => { if (schedule) { setSchedule(setDayMinimum(schedule, cur.date, sh.id, info.filled, by)); setEditing(null); toast({ title: `Mínimo de ${info.filled} só em ${br(cur.date).slice(0, 5)}` }); } })}>Só neste dia: bastam {info.filled}</GlassAction>
+                    <GlassAction className="h-auto min-h-10 justify-center whitespace-normal py-1.5 text-xs" onClick={() => run(() => { setConfig(setWeekdayMinimum(config, sh.id, wd, info.filled)); setEditing(null); toast({ title: `Todo ${dayName}: mínimo de ${info.filled} em ${sh.name}`, description: "Vale para este mês, os próximos e a projeção." }); })}>Todo {dayName}: bastam {info.filled}</GlassAction>
+                  </div>
+                </section>
+              );
+            })()}
+
+            {cur.offer && cur.publishedProfileId === cur.offer.by && !editing.swapWith && (
+              <section className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-3">
+                <p className={LABEL}>Plantão em oferta</p>
+                <p className="mt-1 text-xs"><strong>{memberName(config, cur.offer.by)}</strong> ofereceu este plantão em {new Date(cur.offer.at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{cur.offer.note ? `: "${cur.offer.note}"` : "."} Segue dele até você aceitar um interessado.</p>
+                {cur.offer.candidates.length === 0 ? <p className="mt-1.5 text-[11px] text-muted-foreground">Ninguém se candidatou ainda. Sem aceite, {first} faz o check-in e assume.</p> : (
+                  <ul className="mt-2 space-y-1">
+                    {cur.offer.candidates.map((id) => (
+                      <li key={id} className="flex items-center gap-2 rounded-xl border border-border/60 bg-background/60 px-3 py-1.5 text-sm"><span className="min-w-0 flex-1 truncate font-semibold">{memberName(config, id)}</span>
+                        <button type="button" onClick={() => run(() => { if (schedule) { setSchedule(acceptOffer(schedule, config, cur.id, id, by)); toast({ title: "Oferta aceita", description: "Republique para valer para a equipe." }); } })} className="h-7 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Aceitar</button></li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {cur.profileId && !editing.swapWith && (
+              <section>
+                <p className={cn(LABEL, "mb-1.5")}>Conferência · quem fez o plantão</p>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {([[null, "Pendente", Clock3], ["feito", `Feito por ${first}`, UserCheck], ["faltou", "Faltou", UserX], ["coberto", "Outro cobriu", ArrowLeftRight]] as const).map(([st, label, Icon]) => {
+                    const on = (check?.status ?? null) === st;
+                    return <button key={label} type="button" aria-pressed={on} onClick={() => (st === "coberto" ? setCoverOpen(true) : doCheck(st))} className={cn("flex h-auto min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2 py-1.5 text-[11px] font-semibold leading-tight transition-colors", on ? (st === "feito" ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : st === null ? "border-primary/50 bg-primary/10 text-primary" : "border-destructive/50 bg-destructive/10 text-destructive") : "border-border/60 text-muted-foreground hover:border-primary/40 hover:text-foreground")}><Icon className="h-3.5 w-3.5 shrink-0" />{label}</button>;
+                  })}
+                </div>
+                {(coverOpen || check?.status === "coberto") && (
+                  <select aria-label="Quem cobriu o plantão" className={cn(INPUT, "mt-2")} value={check?.status === "coberto" ? check.coveredBy ?? "" : ""} onChange={(e) => e.target.value && doCheck("coberto", e.target.value)}>
+                    <option value="">Quem cobriu?</option>
+                    {members.filter((m) => m.id !== cur.profileId).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                )}
+                <p className="mt-1.5 text-[11px] text-muted-foreground">{check ? `Conferido por ${check.by} em ${new Date(check.at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. ` : ""}A conferência é salva na hora e não mexe na escala publicada.</p>
+              </section>
+            )}
+
             {!editing.swapWith && (
-              <div>
-                <p className={cn(LABEL, "mb-1.5")}>Médico</p>
-                <ul className="space-y-1">
-                  {[{ id: null as string | null, name: "Deixar vazio (furo)" }, ...members].map((m) => {
-                    const away = !!m.id && isAbsent(config.absences, m.id, editing.slot.date);
+              <section>
+                <p className={cn(LABEL, "mb-1.5")}>Movimentar este plantão</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {cur.profileId && <button type="button" aria-pressed={editing.profileId === null} onClick={() => setEditing({ ...editing, profileId: editing.profileId === null ? cur.profileId : null })} className={cn("inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors", editing.profileId === null ? "border-destructive/50 bg-destructive/10 text-destructive" : "border-border/60 hover:border-destructive/50 hover:text-destructive")}><UserX className="h-3.5 w-3.5" />Retirar {first} (abre vaga)</button>}
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-dashed border-border/60 px-3 text-[11px] text-muted-foreground"><ArrowLeftRight className="h-3.5 w-3.5" />Permuta: arraste um plantão sobre o outro na grade</span>
+                </div>
+                <p className="mb-1 mt-3 text-[11px] font-semibold">{cur.profileId ? "Passar para outro médico" : "Escalar um médico"}</p>
+                <label className="relative block">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input aria-label="Buscar médico para o plantão" placeholder="Buscar médico" value={pickQuery} onChange={(e) => setPickQuery(e.target.value)} className={cn(INPUT, "pl-9")} />
+                </label>
+                <ul className="notes-scroll mt-1.5 max-h-64 space-y-1 overflow-y-auto">
+                  {members.filter((m) => m.name.toLowerCase().includes(pickQuery.trim().toLowerCase())).map((m) => {
+                    const away = isAbsent(config.absences, m.id, cur.date);
+                    const sameDay = (schedule?.slots ?? []).filter((x) => x.date === cur.date && x.profileId === m.id && x.id !== cur.id).map((x) => shifts.find((sh) => sh.id === x.shiftId)?.name).filter(Boolean);
                     return (
-                      <li key={m.id ?? "vazio"}>
-                        <button type="button" onClick={() => setEditing({ ...editing, profileId: m.id })} className={cn("flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors", editing.profileId === m.id ? "border-primary/60 bg-primary/10 font-semibold" : "border-border/60 hover:border-primary/35")}>
+                      <li key={m.id}>
+                        <button type="button" aria-pressed={editing.profileId === m.id} onClick={() => setEditing({ ...editing, profileId: m.id })} className={cn("flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors", editing.profileId === m.id ? "border-primary/60 bg-primary/10 font-semibold" : "border-border/60 hover:border-primary/35")}>
                           <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                          {m.id === cur.profileId && <span className="text-[10px] font-semibold text-primary">atual</span>}
                           {away && <span className="text-[10px] font-semibold text-destructive">ausente</span>}
-                          {m.id && <span className="text-[10px] tabular-nums text-muted-foreground">{counts.get(m.id) ?? 0}</span>}
+                          {sameDay.length > 0 && <span className="max-w-[8rem] truncate text-[10px] text-amber-600">no dia: {sameDay.join(", ")}</span>}
+                          <span title="Plantões no mês" className="text-[10px] tabular-nums text-muted-foreground">{counts.get(m.id) ?? 0}</span>
                         </button>
                       </li>
                     );
                   })}
                 </ul>
-              </div>
+              </section>
             )}
-            <Field label={schedule?.version ? "Motivo (obrigatório: escala publicada)" : "Motivo (opcional no rascunho)"}><input className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: troca por atestado" /></Field>
-            {schedule?.version ? <p className="text-[11px] text-muted-foreground">A mudança só vale para a equipe depois de republicar.</p> : null}
+
+            {changed && (
+              <section className="rounded-2xl border border-primary/35 bg-primary/[0.05] p-3">
+                <p className="mb-2 text-xs"><strong>Mudança:</strong> {editing.swapWith ? "permuta entre os dois plantões" : `${memberName(config, cur.profileId) || "vaga"} → ${memberName(config, editing.profileId) || "vaga"}`}</p>
+                <Field label={schedule?.version ? "Motivo (obrigatório: escala publicada)" : "Motivo (opcional no rascunho)"}><input className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: troca por atestado" /></Field>
+                {schedule?.version ? <p className="mt-1.5 text-[11px] text-muted-foreground">A mudança só vale para a equipe depois de republicar.</p> : null}
+              </section>
+            )}
           </div>
-        )}
+          );
+        })()}
       </GlassSidePanel>
 
       {/* Gerar mês: prévia, nada é gravado até confirmar */}
@@ -776,13 +1028,18 @@ export default function SchedulesPage() {
 
       {/* Publicar */}
       <GlassSidePanel open={pubOpen} onOpenChange={setPubOpen} icon={Send} title={schedule?.version ? "Republicar a escala" : "Publicar a escala"} description={`${monthLabel(month)} · ${getDepartmentLabel(currentDepartment)}`}
-        footer={<><GlassAction icon={X} onClick={() => setPubOpen(false)}>Cancelar</GlassAction><GlassAction primary icon={Send} onClick={() => run(() => { setSchedule(publish(schedule!, config.rules, reason, by)); setPubOpen(false); toast({ title: "Escala publicada" }); })}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction></>}>
+        footer={<><GlassAction icon={X} onClick={() => setPubOpen(false)}>Cancelar</GlassAction><GlassAction primary icon={Send} disabled={pubBusy || pubPass.length < 4} onClick={() => void confirmPublish()}>{pubBusy ? "Conferindo…" : schedule?.version ? "Republicar" : "Publicar"}</GlassAction></>}>
         {schedule && (
           <div className="space-y-4 text-sm">
             <p>{schedule.slots.filter((s) => s.publishedProfileId !== s.profileId).length} plantões novos ou alterados nesta versão. Quem teve mudança volta a dar ciência; o prazo é de {config.rules.ackDeadlineHours} h.</p>
             {total - filled > 0 && <p className="text-xs text-muted-foreground">{total - filled} furos seguem em aberto.</p>}
             {warnings.length > 0 && <p className="text-xs text-muted-foreground">{warnings.length} avisos em aberto. Eles não impedem a publicação.</p>}
             {schedule.version > 0 && <Field label="Motivo (obrigatório)"><input className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: troca por atestado" /></Field>}
+            <form onSubmit={(e) => { e.preventDefault(); void confirmPublish(); }}>
+              <Field label="Senha para publicar"><GlassField icon={KeyRound} type="password" autoComplete="off" placeholder="Senha da Gestão ou a sua senha de acesso" aria-label="Senha para publicar" value={pubPass} onChange={(e) => { setPubPass(e.target.value); setPubError(""); }} /></Field>
+              {pubError && <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">{pubError}</p>}
+              <p className="mt-1.5 text-[11px] text-muted-foreground">Toda publicação pede senha e fica registrada com o seu usuário.</p>
+            </form>
           </div>
         )}
       </GlassSidePanel>

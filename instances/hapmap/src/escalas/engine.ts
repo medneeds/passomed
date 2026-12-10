@@ -9,6 +9,8 @@ export interface Shift {
   id: string; name: string; startTime: string; endTime: string; weekdays: Weekday[]; positions: Position[]; active?: boolean;
   /** Quantos médicos o turno precisa por dia. Abaixo disso é furo; as posições além disso são vagas opcionais. */
   minStaff?: number;
+  /** Mínimo diferente em alguns dias da semana (ex.: menos médicos no domingo). Dia ausente usa `minStaff`. */
+  minByWeekday?: Partial<Record<number, number>>;
 }
 export interface FixedPattern {
   id: string; shiftId: string; positionKey: string; profileId: string; weekdays: Weekday[];
@@ -23,7 +25,13 @@ export interface Slot {
   id: string; date: string; shiftId: string; positionKey: string; startsAt: string; endsAt: string;
   profileId: string | null; origin: Origin; emptyReason: EmptyReason; patternId: string | null;
   publishedProfileId: string | null; ackStatus: AckStatus; changedInVersion: number | null;
+  /** Conferência do gestor depois do plantão: quem de fato fez. Não mexe na publicação. */
+  check?: SlotCheck | null;
+  /** O médico ofereceu o plantão à equipe; segue dele até a gestão aceitar um candidato. */
+  offer?: SlotOffer | null;
 }
+export interface SlotOffer { by: string; at: string; note?: string; candidates: string[] }
+export interface SlotCheck { status: "feito" | "faltou" | "coberto"; coveredBy?: string | null; at: string; by: string }
 
 export const UTC_OFFSET_HOURS = -3;
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMonthSlots, weekStartOf, weeksOfCalendar, scheduleWarnings, shiftDurationMinutes, type FixedPattern, type Rules, type Shift, type Weekday } from "./engine";
-import { acknowledge, importFile, findMember, memberName, buildNotices, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
+import { setWeekdayMinimum, setDayMinimum, setCheck, offerSlot, applyToOffer, acceptOffer, selfCheck, openOffers, setMemberRule, memberRules, rulesSummary, copyMemberRules, nextRuleDates, projectMonth, newMessage, messagesFor, markMessageRead, setMessageInterest, messageAudience, acknowledge, importFile, findMember, memberName, buildNotices, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
 
 const ALL: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const shifts: Shift[] = [
@@ -153,5 +153,90 @@ describe("escala do mês: publicar, editar e ciência", () => {
   it("só médico da equipe entra no plantão; sem plantões não publica", () => {
     expect(code(() => setSlot(draft(), c, "2027-01-04_d_p1", "zzz", "", "g"))).toBe("NOT_IN_TEAM");
     expect(code(() => publish({ ...draft(), slots: [] }, rules, "", "g"))).toBe("EMPTY_SCHEDULE");
+  });
+});
+
+describe("regras por profissional, projeção e comunicados", () => {
+  const base = () => config([], { anchor: "2026-11-08", template: { "1": {}, "2": {} }, shifts: [{ id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: [0, 1, 2, 3, 4, 5, 6], positions: [{ key: "p1", name: "1" }, { key: "p2", name: "2" }], minStaff: 1 }] });
+  it("fixo toda semana e sábado quinzenal entram no padrão e na projeção", () => {
+    let c = base();
+    for (const wd of [1, 3, 5]) c = setMemberRule(c, "ana", "m", wd, "all");
+    c = setMemberRule(c, "ana", "m", 6, "1");
+    expect(memberRules(c, "ana")).toEqual({ "m|1": "all", "m|3": "all", "m|5": "all", "m|6": "1" });
+    expect(rulesSummary(c, "ana")).toBe("Manhã seg, qua, sex · Manhã sáb (quinzenal)");
+    const mine = projectMonth(c, "2027-01").slots.filter((s) => s.profileId === "ana").map((s) => s.date);
+    expect(mine.filter((d) => new Date(d + "T12:00:00Z").getUTCDay() === 6)).toEqual(nextRuleDates(c, 6, "1", "2027-01-01", 3).filter((d) => d.startsWith("2027-01")));
+    expect(mine.filter((d) => new Date(d + "T12:00:00Z").getUTCDay() === 1)).toHaveLength(4);
+    const dates = nextRuleDates(c, 6, "1", "2026-12-10", 2);
+    expect((new Date(dates[1]).getTime() - new Date(dates[0]).getTime()) / 86400000).toBe(14);
+  });
+  it("trocar a frequência, tirar a regra, turno cheio e copiar de um colega", () => {
+    let c = setMemberRule(base(), "ana", "m", 6, "1");
+    c = setMemberRule(c, "ana", "m", 6, "2");
+    expect(memberRules(c, "ana")).toEqual({ "m|6": "2" });
+    c = setMemberRule(setMemberRule(c, "ana", "m", 6, "all"), "bru", "m", 6, "all");
+    const { config: copied, skipped } = copyMemberRules(setMemberRule(c, "ana", "m", 1, "all"), "ana", "die");
+    expect(skipped).toBe(1); // sábado já está cheio
+    expect(memberRules(copied, "die")).toEqual({ "m|1": "all" });
+    expect(memberRules(setMemberRule(c, "ana", "m", 6, "none"), "ana")).toEqual({});
+  });
+  it("comunicado: corte exige quem, extra exige dia e turno, leitura e interesse", () => {
+    const c = base();
+    expect(code(() => newMessage(c, { kind: "corte", text: "", date: "2026-12-12", shiftId: "m", by: "g" }))).toBe("MESSAGE_TO");
+    expect(code(() => newMessage(c, { kind: "extra", text: "", by: "g" }))).toBe("MESSAGE_SLOT");
+    const cut = newMessage(c, { kind: "corte", text: "Baixa demanda", date: "2026-12-12", shiftId: "m", to: ["ana"], by: "g" });
+    const extra = newMessage(c, { kind: "extra", text: "4º líder", date: "2026-12-13", shiftId: "m", by: "g" });
+    expect(cut.title).toBe("Corte de escala · 12/12 · Manhã 07:00–13:00");
+    expect(messagesFor([cut, extra], "bru").map((m) => m.kind)).toEqual(["extra"]);
+    expect(messagesFor([cut, extra], "ana")).toHaveLength(2);
+    const list = setMessageInterest(markMessageRead([cut, extra], cut.id, "ana"), extra.id, "bru", true);
+    expect(list[0].readBy).toEqual(["ana"]);
+    expect(list[1].interested).toEqual(["bru"]);
+    expect(messageAudience(c, cut)).toEqual(["ana"]);
+  });
+});
+
+describe("mínimo variável, conferência e oferta de plantão", () => {
+  const c0 = () => config([], { anchor: "2026-11-08", template: { "1": {}, "2": {} }, shifts: [{ id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: [0, 1, 2, 3, 4, 5, 6], positions: [{ key: "p1", name: "1" }, { key: "p2", name: "2" }], minStaff: 2 }] });
+  it("domingo com menos médicos não é furo: por dia da semana e só num dia", () => {
+    let c = c0();
+    for (let wd = 0; wd < 7; wd++) c = setMemberRule(c, "ana", "m", wd, "all");
+    const s = generateMonth(c, "2026-12", null, { by: "g" });
+    expect(coverage(c, s).furos).toBe(31);
+    const sundays = setWeekdayMinimum(c, "m", 0, 1);
+    expect(coverage(sundays, s).furos).toBe(31 - 4);
+    expect(coverage(sundays, projectMonth(sundays, "2027-01")).furos).toBe(31 - 5);
+    const oneDay = setDayMinimum(s, "2026-12-08", "m", 1, "g");
+    expect(coverage(c, oneDay).furos).toBe(30);
+    expect(coverage(c, setDayMinimum(oneDay, "2026-12-08", "m", null, "g")).furos).toBe(31);
+    expect(setWeekdayMinimum(sundays, "m", 0, 2).shifts[0].minByWeekday).toEqual({});
+  });
+  it("conferência do gestor: feito, coberto por colega e limpar", () => {
+    const c = setMemberRule(c0(), "ana", "m", 1, "all");
+    const s = publish(generateMonth(c, "2026-12", null, { by: "g" }), rules, "", "g");
+    const id = "2026-12-07_m_p1";
+    expect(code(() => setCheck(s, c, id, "coberto", null, "g"))).toBe("CHECK_COVER");
+    expect(code(() => setCheck(s, c, "2026-12-07_m_p2", "feito", null, "g"))).toBe("CHECK_EMPTY");
+    const done = setCheck(s, c, id, "coberto", "bru", "g");
+    expect(done.slots.find((x) => x.id === id)!.check).toMatchObject({ status: "coberto", coveredBy: "bru" });
+    expect(done.hasUnpublishedChanges).toBe(false);
+    expect(setCheck(done, c, id, null, null, "g").slots.find((x) => x.id === id)!.check).toBeNull();
+  });
+  it("oferta: só o dono oferta, colega se candidata, gestão aceita; sem aceite, o dono faz o check-in", () => {
+    const c = setMemberRule(c0(), "ana", "m", 1, "all");
+    const s = publish(generateMonth(c, "2026-12", null, { by: "g" }), rules, "", "g");
+    const id = "2026-12-07_m_p1";
+    expect(code(() => offerSlot(s, id, "bru", true))).toBe("NOT_OWNER");
+    const offered = offerSlot(s, id, "ana", true, "congresso");
+    expect(openOffers(offered).map((x) => x.id)).toEqual([id]);
+    expect(code(() => applyToOffer(offered, c, id, "ana", true))).toBe("OWN_OFFER");
+    const applied = applyToOffer(offered, c, id, "bru", true);
+    expect(code(() => acceptOffer(applied, c, id, "die", "g"))).toBe("NO_OFFER");
+    const accepted = acceptOffer(applied, c, id, "bru", "g");
+    expect(accepted.slots.find((x) => x.id === id)).toMatchObject({ profileId: "bru", publishedProfileId: "ana", offer: null });
+    expect(accepted.hasUnpublishedChanges).toBe(true);
+    const assumed = selfCheck(offered, id, "ana", "Ana Lima", true);
+    expect(assumed.slots.find((x) => x.id === id)).toMatchObject({ offer: null, check: { status: "feito" } });
+    expect(openOffers(assumed)).toHaveLength(0);
   });
 });

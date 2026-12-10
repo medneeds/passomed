@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { addMonths } from "./engine";
-import { emptyConfig, portaConfig, type MonthSchedule, type SectorConfig } from "./model";
+import { emptyConfig, portaConfig, type MonthSchedule, type SectorConfig, type TeamMessage } from "./model";
 
 /**
  * Guarda das Escalas: uma linha por setor para o que é permanente ("config") e uma por mês.
@@ -9,7 +10,7 @@ import { emptyConfig, portaConfig, type MonthSchedule, type SectorConfig } from 
  * neste navegador, para o gestor já poder montar a escala.
  */
 const TABLE = "esc_state";
-type Stored = SectorConfig | MonthSchedule | EscalaGroup[];
+type Stored = SectorConfig | MonthSchedule | EscalaGroup[] | TeamMessage[];
 const localKey = (unit: string, dept: string, key: string) => `escalas.${unit}.${dept}.${key}`;
 
 // A tabela ainda não está nos tipos gerados.
@@ -128,7 +129,7 @@ export function useEscalas(unitId: string | undefined, department: string, month
 
 /** Resumo de todos os grupos do setor no mês, para o painel do gestor. */
 export function useEscalasOverview(unitId: string | undefined, department: string, month: string, groups: EscalaGroup[], refreshKey: unknown) {
-  const [data, setData] = useState<{ group: EscalaGroup; config: SectorConfig; schedule: MonthSchedule | null }[]>([]);
+  const [data, setData] = useState<{ group: EscalaGroup; config: SectorConfig; schedule: MonthSchedule | null; messages: TeamMessage[] }[]>([]);
   const ids = groups.map((g) => g.id).join(",");
   useEffect(() => {
     if (!unitId) return;
@@ -137,8 +138,8 @@ export function useEscalasOverview(unitId: string | undefined, department: strin
       const out = await Promise.all(groups.map(async (group) => {
         const prefix = group.id ? `${group.id}:` : "";
         const get = async (key: string) => { const r = await remoteLoad(unitId, department, key); return (r.ok ? r.data : null) ?? localLoad(localKey(unitId, department, key)); };
-        const [c, s] = await Promise.all([get(prefix + "config"), get(prefix + month)]);
-        return { group, config: { ...(group.id === "porta" ? portaConfig() : emptyConfig()), ...((c as SectorConfig) ?? {}) }, schedule: (s as MonthSchedule) ?? null };
+        const [c, s, a] = await Promise.all([get(prefix + "config"), get(prefix + month), get(prefix + "avisos")]);
+        return { group, config: { ...(group.id === "porta" ? portaConfig() : emptyConfig()), ...((c as SectorConfig) ?? {}) }, schedule: (s as MonthSchedule) ?? null, messages: Array.isArray(a) ? (a as TeamMessage[]) : [] };
       }));
       if (alive) setData((prev) => (JSON.stringify(prev) === JSON.stringify(out) ? prev : out));
     };
@@ -148,6 +149,49 @@ export function useEscalasOverview(unitId: string | undefined, department: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unitId, department, month, ids, refreshKey]);
   return data;
+}
+
+/**
+ * Confirma quem está publicando: a senha de Gestão das Escalas, quando existe; senão, a senha de
+ * acesso do próprio usuário, conferida numa conexão à parte para não mexer na sessão aberta.
+ */
+export async function verifyPublisher(unit: string, email: string | undefined, password: string): Promise<"ok" | "errada" | "indisponivel"> {
+  if (password.length < 4) return "errada";
+  const own = await unlockEscalas(unit, "gestao", password);
+  if (own === "ok" || own === "errada") return own;
+  if (!email) return "indisponivel";
+  try {
+    const probe = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "escalas-confirma" } });
+    const { data, error } = await probe.auth.signInWithPassword({ email, password });
+    if (error) return /invalid/i.test(error.message) ? "errada" : "indisponivel";
+    if (data.session) void probe.auth.signOut({ scope: "local" }).catch(() => undefined);
+    return "ok";
+  } catch { return "indisponivel"; }
+}
+
+/** Lê a escala mais nova do grupo, aplica a mudança e grava: usado pelo profissional (oferta, check-in). */
+export async function updateSchedule(unit: string, department: string, groupId: string, month: string, change: (s: MonthSchedule) => MonthSchedule): Promise<void> {
+  const key = (groupId ? `${groupId}:` : "") + month;
+  const remote = await remoteLoad(unit, department, key);
+  const current = ((remote.ok ? remote.data : null) ?? localLoad(localKey(unit, department, key))) as MonthSchedule | null;
+  if (!current) throw new Error("Escala não encontrada.");
+  const next = change(current);
+  localSave(localKey(unit, department, key), next);
+  await remoteSave(unit, department, key, next);
+}
+
+/**
+ * Comunicados da gestão (uma lista por grupo). Lê a versão mais nova antes de gravar, para a
+ * leitura de um médico não apagar a de outro.
+ */
+export async function updateMessages(unit: string, department: string, groupId: string, change: (list: TeamMessage[]) => TeamMessage[]): Promise<TeamMessage[]> {
+  const key = (groupId ? `${groupId}:` : "") + "avisos";
+  const remote = await remoteLoad(unit, department, key);
+  const current = (remote.ok ? remote.data : null) ?? localLoad(localKey(unit, department, key));
+  const next = change(Array.isArray(current) ? (current as TeamMessage[]) : []).slice(-200);
+  localSave(localKey(unit, department, key), next);
+  await remoteSave(unit, department, key, next);
+  return next;
 }
 
 /** Grava de uma vez os grupos, o padrão e a escala importados de um arquivo. */

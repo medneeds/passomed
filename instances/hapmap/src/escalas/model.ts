@@ -1,6 +1,6 @@
 import {
-  ackStatusAfterPublish, addDays, addMonths, alternateWeekOn, buildMonthSlots, isAbsent, isFortnightly, patternApplies, patternsCollide, scheduleWarnings, shiftDatesInMonth, shiftDurationMinutes,
-  warningKey, type Absence, type FixedPattern, type Rules, type Shift, type Slot, type Warning, type Weekday,
+  ackStatusAfterPublish, addDays, addMonths, alternateWeekOn, buildMonthSlots, isAbsent, weekdayOf, isFortnightly, patternApplies, patternsCollide, scheduleWarnings, shiftDatesInMonth, shiftDurationMinutes,
+  warningKey, type Absence, type SlotCheck, type FixedPattern, type Rules, type Shift, type Slot, type Warning, type Weekday,
 } from "./engine";
 
 export interface Member { id: string; name: string; crm?: string | null; active?: boolean }
@@ -33,6 +33,8 @@ export interface MonthSchedule {
   month: string; status: "draft" | "published"; version: number; hasUnpublishedChanges: boolean;
   generatedAt: string; publishedAt: string | null; ackDeadline: string | null;
   slots: Slot[]; versions: VersionEntry[]; audit: AuditEntry[]; keptWarnings: { key: string; reason: string; by: string; at: string }[];
+  /** Mínimo ajustado só num dia: chave "data|turno" -> quantos médicos bastam. */
+  minOverride?: Record<string, number>;
 }
 
 /** Limite mensal e descanso mínimo começam desligados (0): com turnos de 6 h, dobras no mesmo dia são rotina. */
@@ -216,7 +218,13 @@ export const SHIFT_PRESETS: { name: string; startTime: string; endTime: string }
   { name: "Diurno 12 h", startTime: "07:00", endTime: "19:00" },
 ];
 export const newShift = (preset: { name: string; startTime: string; endTime: string }): Shift => ({ id: uid(), ...preset, weekdays: ALL, positions: positions(1), minStaff: 1 });
-export const requiredOf = (sh: Shift) => Math.min(sh.positions.length, Math.max(0, sh.minStaff ?? sh.positions.length));
+/** Quantos médicos o turno precisa; com o dia da semana, considera o mínimo próprio daquele dia. */
+export const requiredOf = (sh: Shift, wd?: number) => Math.min(sh.positions.length, Math.max(0, (wd !== undefined ? sh.minByWeekday?.[wd] : undefined) ?? sh.minStaff ?? sh.positions.length));
+/** Mínimo de um turno numa data: o ajuste daquele dia vence o do dia da semana, que vence o geral. */
+export const requiredOn = (sh: Shift, date: string, schedule?: Pick<MonthSchedule, "minOverride"> | null) => {
+  const day = schedule?.minOverride?.[`${date}|${sh.id}`];
+  return day !== undefined ? Math.min(sh.positions.length, Math.max(0, day)) : requiredOf(sh, weekdayOf(date));
+};
 
 export interface ShiftDay { date: string; shift: Shift; filled: number; required: number; shortage: number }
 /** Cobertura do mês: furo é o que falta para o mínimo do turno; posição além do mínimo é vaga opcional. */
@@ -230,7 +238,7 @@ export function coverage(config: SectorConfig, schedule: MonthSchedule | null) {
       const shift = config.shifts.find((x) => x.id === k.split("|")[1]);
       if (!shift) continue;
       const filled = list.filter((s) => s.profileId).length;
-      const required = requiredOf(shift);
+      const required = requiredOn(shift, list[0].date, schedule);
       const shortage = Math.max(0, required - filled);
       days.push({ date: list[0].date, shift, filled, required, shortage });
       list.filter((s) => !s.profileId).sort((a, b) => a.positionKey.localeCompare(b.positionKey)).slice(0, shortage).forEach((s) => shortSlots.add(s.id));
@@ -331,3 +339,162 @@ export function findMember(config: SectorConfig, candidates: (string | null | un
   }
   return null;
 }
+
+// ----- regras por profissional: outra forma de editar o mesmo padrão de duas semanas -----
+/** "all" = toda semana; "1"/"2" = semana sim, semana não (só na Semana 1 ou só na Semana 2). */
+export type RuleMode = "none" | "all" | WeekNo;
+const ownCells = (c: SectorConfig, week: WeekNo, memberId: string, shiftId: string, wd: number) =>
+  Object.entries(c.template?.[week] ?? {}).filter(([k, v]) => v === memberId && k.startsWith(`${shiftId}|`) && k.endsWith(`|${wd}`)).map(([k]) => k);
+/** Regras do médico: chave "turno|dia da semana" -> frequência. */
+export function memberRules(c: SectorConfig, memberId: string): Record<string, RuleMode> {
+  const out: Record<string, RuleMode> = {};
+  for (const sh of c.shifts) for (let wd = 0; wd < 7; wd++) {
+    const a = ownCells(c, "1", memberId, sh.id, wd).length > 0, b = ownCells(c, "2", memberId, sh.id, wd).length > 0;
+    if (a || b) out[`${sh.id}|${wd}`] = a && b ? "all" : a ? "1" : "2";
+  }
+  return out;
+}
+/** Define a frequência do médico num turno e dia da semana, ocupando a primeira posição livre do turno. */
+export function setMemberRule(c: SectorConfig, memberId: string, shiftId: string, wd: number, mode: RuleMode): SectorConfig {
+  const shift = c.shifts.find((s) => s.id === shiftId);
+  if (!shift) throw new EscalaError("NO_SHIFT", "Turno não encontrado.");
+  if (!c.team.some((m) => m.id === memberId)) throw new EscalaError("NOT_IN_TEAM", "Médico fora da equipe.");
+  const template: Template = { "1": { ...(c.template?.["1"] ?? {}) }, "2": { ...(c.template?.["2"] ?? {}) } };
+  for (const week of ["1", "2"] as WeekNo[]) {
+    const want = mode === "all" || mode === week;
+    const mine = ownCells(c, week, memberId, shiftId, wd);
+    if (!want) { for (const k of mine) delete template[week][k]; continue; }
+    if (mine.length) continue;
+    const free = shift.positions.find((p) => !template[week][cellKey(shiftId, p.key, wd)]);
+    if (!free) throw new EscalaError("SHIFT_FULL", `${shift.name} de ${WD[wd]} já está com todas as posições ocupadas na Semana ${week}. Aumente as posições do turno ou tire alguém no Padrão.`);
+    template[week][cellKey(shiftId, free.key, wd)] = memberId;
+  }
+  return { ...c, template };
+}
+/** Copia as regras de um médico para outro (o que não couber por falta de posição fica de fora e é contado). */
+export function copyMemberRules(c: SectorConfig, fromId: string, toId: string): { config: SectorConfig; skipped: number } {
+  let config = c, skipped = 0;
+  for (const [key, mode] of Object.entries(memberRules(c, fromId))) {
+    const [shiftId, wd] = key.split("|");
+    try { config = setMemberRule(config, toId, shiftId, Number(wd), mode); } catch { skipped += 1; }
+  }
+  return { config, skipped };
+}
+/** Resumo curto das regras: "Manhã seg, qua, sex · Manhã sáb (quinzenal)". */
+export function rulesSummary(c: SectorConfig, memberId: string): string {
+  const rules = memberRules(c, memberId);
+  const parts: string[] = [];
+  for (const sh of c.shifts) {
+    const every = [1, 2, 3, 4, 5, 6, 0].filter((wd) => rules[`${sh.id}|${wd}`] === "all").map((wd) => WD[wd]);
+    const alt = [1, 2, 3, 4, 5, 6, 0].filter((wd) => rules[`${sh.id}|${wd}`] === "1" || rules[`${sh.id}|${wd}`] === "2").map((wd) => WD[wd]);
+    if (every.length) parts.push(`${sh.name} ${every.join(", ")}`);
+    if (alt.length) parts.push(`${sh.name} ${alt.join(", ")} (quinzenal)`);
+  }
+  return parts.join(" · ");
+}
+/** Próximas datas em que uma regra cai, a partir de um dia: tira a dúvida de qual é a "semana sim". */
+export function nextRuleDates(c: SectorConfig, wd: number, mode: RuleMode, from: string, n = 3): string[] {
+  const out: string[] = [];
+  for (let i = 0, d = from; i < 70 && out.length < n && mode !== "none"; i++, d = addDays(d, 1))
+    if (new Date(d + "T12:00:00Z").getUTCDay() === wd && (mode === "all" || String(weekNumber(c, d)) === mode)) out.push(d);
+  return out;
+}
+
+// ----- projeção: como o mês fica só com o padrão e as ausências, sem gravar nada -----
+export function projectMonth(config: SectorConfig, month: string): MonthSchedule {
+  const slots = buildMonthSlots({ month, shifts: config.shifts, patterns: allPatterns(config), absences: config.absences, members: activeMembers(config) });
+  return { month, status: "draft", version: 0, hasUnpublishedChanges: false, generatedAt: "", publishedAt: null, ackDeadline: null, slots, versions: [], audit: [], keptWarnings: [] };
+}
+
+// ----- comunicados da gestão para a equipe -----
+export type MessageKind = "corte" | "extra" | "aviso";
+export interface TeamMessage {
+  id: string; kind: MessageKind; title: string; text: string; date: string | null; shiftId: string | null;
+  /** Destinatários; vazio = toda a equipe do grupo. */
+  to: string[]; at: string; by: string; readBy: string[]; interested: string[];
+}
+export const MESSAGE_LABEL: Record<MessageKind, string> = { corte: "Corte de escala", extra: "Plantão extra", aviso: "Aviso" };
+export function newMessage(config: SectorConfig, m: { kind: MessageKind; title?: string; text: string; date?: string | null; shiftId?: string | null; to?: string[]; by: string }): TeamMessage {
+  const shift = config.shifts.find((s) => s.id === m.shiftId);
+  if (m.kind !== "aviso" && (!m.date || !shift)) throw new EscalaError("MESSAGE_SLOT", "Informe o dia e o turno.");
+  if (m.kind === "corte" && !(m.to ?? []).length) throw new EscalaError("MESSAGE_TO", "Escolha quem está sendo cortado.");
+  const where = m.date && shift ? ` · ${m.date.slice(8, 10)}/${m.date.slice(5, 7)} · ${shift.name} ${shift.startTime}–${shift.endTime}` : "";
+  const title = (m.title ?? "").trim() || `${MESSAGE_LABEL[m.kind]}${where}`;
+  if (m.kind === "aviso" && !title.trim() && !m.text.trim()) throw new EscalaError("MESSAGE_EMPTY", "Escreva o aviso.");
+  return { id: uid(), kind: m.kind, title, text: m.text.trim(), date: m.date ?? null, shiftId: shift?.id ?? null, to: m.to ?? [], at: now(), by: m.by, readBy: [], interested: [] };
+}
+/** O que um médico enxerga: o que foi para todos ou para ele, do mais novo para o mais antigo. */
+export const messagesFor = (list: TeamMessage[], memberId: string) => list.filter((m) => !m.to.length || m.to.includes(memberId)).sort((a, b) => b.at.localeCompare(a.at));
+const toggled = (arr: string[], id: string, on: boolean) => (on ? [...new Set([...arr, id])] : arr.filter((x) => x !== id));
+export const markMessageRead = (list: TeamMessage[], id: string, memberId: string) => list.map((m) => (m.id === id ? { ...m, readBy: toggled(m.readBy, memberId, true) } : m));
+export const setMessageInterest = (list: TeamMessage[], id: string, memberId: string, on: boolean) => list.map((m) => (m.id === id ? { ...m, interested: toggled(m.interested, memberId, on), readBy: toggled(m.readBy, memberId, true) } : m));
+/** Quem deveria ler: os destinatários, ou a equipe ativa quando é para todos. */
+export const messageAudience = (config: SectorConfig, m: TeamMessage) => (m.to.length ? m.to : config.team.filter((x) => x.active !== false).map((x) => x.id));
+
+// ----- conferência do plantão (check-in feito pelo gestor) -----
+export function setCheck(s: MonthSchedule, config: SectorConfig, slotId: string, status: SlotCheck["status"] | null, coveredBy: string | null, by: string): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot) throw new EscalaError("NOT_FOUND", "Plantão não encontrado.");
+  if (!slot.profileId) throw new EscalaError("CHECK_EMPTY", "Não há médico neste plantão para conferir.");
+  if (status === "coberto" && (!coveredBy || coveredBy === slot.profileId || !config.team.some((m) => m.id === coveredBy))) throw new EscalaError("CHECK_COVER", "Escolha o colega que cobriu o plantão.");
+  const check: SlotCheck | null = status ? { status, coveredBy: status === "coberto" ? coveredBy : null, at: now(), by } : null;
+  return { ...s, slots: s.slots.map((x) => (x.id === slotId ? { ...x, check } : x)), audit: [...s.audit, { at: now(), by, action: "slot_check", details: { slotId, status, coveredBy: check?.coveredBy ?? null } }] };
+}
+/** Posições livres do turno naquele dia da semana, em cada semana do padrão: para avisar "cheio" antes do clique. */
+export const freeInTemplate = (c: SectorConfig, week: WeekNo, shiftId: string, wd: number) => (c.shifts.find((s) => s.id === shiftId)?.positions ?? []).filter((p) => !c.template?.[week]?.[cellKey(shiftId, p.key, wd)]).length;
+
+// ----- mínimo variável: menos médicos em alguns dias não é furo -----
+/** Ajusta o mínimo de um turno só naquele dia do mês (ex.: domingo de baixa demanda). */
+export function setDayMinimum(s: MonthSchedule, date: string, shiftId: string, min: number | null, by: string): MonthSchedule {
+  const minOverride = { ...(s.minOverride ?? {}) };
+  if (min === null) delete minOverride[`${date}|${shiftId}`]; else minOverride[`${date}|${shiftId}`] = Math.max(0, Math.round(min));
+  return { ...s, minOverride, audit: [...s.audit, { at: now(), by, action: "day_minimum", details: { date, shiftId, min } }] };
+}
+/** Ajusta o mínimo de um turno para todo aquele dia da semana, daqui em diante (vale também na projeção). */
+export function setWeekdayMinimum(c: SectorConfig, shiftId: string, wd: number, min: number | null): SectorConfig {
+  return { ...c, shifts: c.shifts.map((sh) => {
+    if (sh.id !== shiftId) return sh;
+    const minByWeekday = { ...(sh.minByWeekday ?? {}) };
+    if (min === null || Math.round(min) === (sh.minStaff ?? sh.positions.length)) delete minByWeekday[wd]; else minByWeekday[wd] = Math.max(0, Math.min(sh.positions.length, Math.round(min)));
+    return { ...sh, minByWeekday };
+  }) };
+}
+
+// ----- ambiente do profissional: oferta de plantão e check-in do próprio médico -----
+const ownSlot = (s: MonthSchedule, slotId: string, memberId: string) => {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot) throw new EscalaError("NOT_FOUND", "Plantão não encontrado.");
+  if (slot.publishedProfileId !== memberId) throw new EscalaError("NOT_OWNER", "Este plantão não é seu na escala publicada.");
+  return slot;
+};
+const patchSlot = (s: MonthSchedule, slotId: string, patch: Partial<Slot>, entry: Omit<AuditEntry, "at">): MonthSchedule =>
+  ({ ...s, slots: s.slots.map((x) => (x.id === slotId ? { ...x, ...patch } : x)), audit: [...s.audit, { at: now(), ...entry }] });
+/** O médico oferece (ou retira a oferta de) um plantão dele. O plantão continua dele até a gestão aceitar alguém. */
+export function offerSlot(s: MonthSchedule, slotId: string, memberId: string, on: boolean, note = ""): MonthSchedule {
+  const slot = ownSlot(s, slotId, memberId);
+  if (on && slot.check) throw new EscalaError("OFFER_DONE", "Plantão já conferido não pode ser ofertado.");
+  return patchSlot(s, slotId, { offer: on ? { by: memberId, at: now(), note: note.trim() || undefined, candidates: [] } : null }, { by: memberId, action: on ? "offer_open" : "offer_cancel", details: { slotId } });
+}
+/** Um colega se candidata (ou desiste) a assumir um plantão ofertado. */
+export function applyToOffer(s: MonthSchedule, config: SectorConfig, slotId: string, memberId: string, on: boolean): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot?.offer) throw new EscalaError("NO_OFFER", "Este plantão não está mais em oferta.");
+  if (slot.offer.by === memberId) throw new EscalaError("OWN_OFFER", "A oferta é sua.");
+  if (!activeMembers(config).has(memberId)) throw new EscalaError("NOT_IN_TEAM", "Só médico da equipe pode assumir.");
+  const candidates = on ? [...new Set([...slot.offer.candidates, memberId])] : slot.offer.candidates.filter((x) => x !== memberId);
+  return patchSlot(s, slotId, { offer: { ...slot.offer, candidates } }, { by: memberId, action: on ? "offer_apply" : "offer_withdraw", details: { slotId } });
+}
+/** A gestão aceita um candidato: o plantão passa para ele (fica como alteração a republicar) e a oferta fecha. */
+export function acceptOffer(s: MonthSchedule, config: SectorConfig, slotId: string, candidateId: string, by: string): MonthSchedule {
+  const slot = s.slots.find((x) => x.id === slotId);
+  if (!slot?.offer?.candidates.includes(candidateId)) throw new EscalaError("NO_OFFER", "Esse médico não está entre os interessados.");
+  const moved = setSlot(s, config, slotId, candidateId, `Oferta de plantão aceita (de ${memberName(config, slot.offer.by)})`, by);
+  return { ...moved, slots: moved.slots.map((x) => (x.id === slotId ? { ...x, offer: null } : x)) };
+}
+/** Check-in do próprio médico: confirma que fez (ou assumiu) o plantão. Se havia oferta sem aceite, ela fecha. */
+export function selfCheck(s: MonthSchedule, slotId: string, memberId: string, name: string, on: boolean): MonthSchedule {
+  ownSlot(s, slotId, memberId);
+  return patchSlot(s, slotId, on ? { check: { status: "feito", coveredBy: null, at: now(), by: name }, offer: null } : { check: null }, { by: name, action: on ? "self_check" : "self_uncheck", details: { slotId } });
+}
+/** Ofertas abertas do mês, para a gestão e para os colegas. */
+export const openOffers = (s: MonthSchedule | null) => (s?.slots ?? []).filter((x) => x.offer && x.publishedProfileId === x.offer.by).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
