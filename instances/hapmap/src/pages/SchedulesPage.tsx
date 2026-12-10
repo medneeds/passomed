@@ -331,6 +331,12 @@ export default function SchedulesPage() {
           </button>
         )}
         <span className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", schedule?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{status}</span>
+        {!readOnly && (
+          <label title="Importar arquivo de escala (.json): equipe, turnos, padrão e o mês" className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card/70 px-4 text-sm font-semibold shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-md">
+            <Upload className="h-4 w-4" /> Importar
+            <input type="file" accept="application/json,.json,text/plain" className="sr-only" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        )}
         {!readOnly && <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>}
         <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), group: groups.length > 1 ? groups.find((g) => g.id === group)?.name : undefined, monthLabel: monthLabel(month) })}>PDF</GlassAction>
         {!readOnly && <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>}
