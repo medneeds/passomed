@@ -45,7 +45,7 @@ export async function setEscalasPassword(unit: string, kind: "gestao" | "profiss
   try { const { error } = await rpc("esc_set_password", { p_unit: unit, p_kind: kind, p_password: password }); return !error; } catch { return false; }
 }
 
-export function useEscalas(unitId: string | undefined, department: string, month: string, group = "") {
+export function useEscalas(unitId: string | undefined, department: string, month: string, group = "", reloadKey: unknown = 0) {
   const prefix = group ? `${group}:` : "";
   const [groups, setGroupsState] = useState<EscalaGroup[]>(() => defaultGroups(department));
   const [config, setConfigState] = useState<SectorConfig>(emptyConfig);
@@ -76,7 +76,7 @@ export function useEscalas(unitId: string | undefined, department: string, month
       setLoading(false);
     })();
     return () => { alive = false; };
-  }, [unitId, department, month, prefix, group]);
+  }, [unitId, department, month, prefix, group, reloadKey]);
 
   const persist = useCallback((key: string, value: Stored) => {
     const { unit, dept } = scope.current;
@@ -119,4 +119,22 @@ export async function saveImported(unit: string, department: string, month: stri
   const put = async (key: string, value: Stored) => { localSave(localKey(unit, department, key), value); await remoteSave(unit, department, key, value); };
   await put("groups", entries.map((e) => e.group));
   for (const e of entries) { const prefix = e.group.id ? `${e.group.id}:` : ""; await put(prefix + "config", e.config); await put(prefix + month, e.schedule); }
+}
+
+/**
+ * Demonstração: enquanto o setor não tem nenhuma escala guardada, carrega as escalas de
+ * Líderes e Porta de dezembro/2026 (arquivo à parte, baixado só ao abrir as Escalas).
+ * Roda uma vez por navegador; depois disso vale o que o gestor editar.
+ */
+export async function ensureDemo(unit: string, department: string, by: string): Promise<boolean> {
+  if (!(/URG|EMERG/i.test(department) && /ADULT/i.test(department))) return false;
+  const marker = `escalas.demo.${unit}.${department}`;
+  try { if (localStorage.getItem(marker)) return false; } catch { return false; }
+  const has = async (key: string) => !!localLoad(localKey(unit, department, key)) || !!(await remoteLoad(unit, department, key)).data;
+  if ((await has("config")) || (await has("porta:config")) || (await has("groups"))) { try { localStorage.setItem(marker, "tinha-dados"); } catch { /* segue */ } return false; }
+  const [{ default: file }, { importFile }] = await Promise.all([import("./demo-dez-2026.json"), import("./model")]);
+  const entries = importFile(file as unknown as Parameters<typeof importFile>[0], by);
+  await saveImported(unit, department, (file as { month: string }).month, entries);
+  try { localStorage.setItem(marker, "carregada"); } catch { /* segue */ }
+  return true;
 }

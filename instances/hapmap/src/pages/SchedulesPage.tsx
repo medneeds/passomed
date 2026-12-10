@@ -14,7 +14,7 @@ import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
   setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, buildNotices, findMember, importFile, type EscalaFile, type NoticeKind, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
-import { saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
+import { ensureDemo, saveImported, setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
 
 type Tab = "painel" | "mes" | "padrao" | "equipe" | "ausencias" | "regras";
@@ -128,7 +128,15 @@ export default function SchedulesPage() {
   const [gate, setGate] = useState("");
   const [group, setGroup] = useState("");
   const readOnly = mode === "profissional";
-  const { config, schedule: stored, previous, loading, shared, groups, setConfig, setSchedule, setGroups } = useEscalas(mode ? currentHospital?.id : undefined, currentDepartment, month, group);
+  // Demonstração: na primeira entrada, sem nada guardado, carrega as escalas de exemplo do setor.
+  const [seed, setSeed] = useState(0);
+  useEffect(() => {
+    if (!mode || !currentHospital) return;
+    let alive = true;
+    void ensureDemo(currentHospital.id, currentDepartment, "demonstração").then((loaded) => { if (alive && loaded) { setMonth("2026-12"); setSeed((n) => n + 1); } }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [mode, currentHospital, currentDepartment]);
+  const { config, schedule: stored, previous, loading, shared, groups, setConfig, setSchedule, setGroups } = useEscalas(mode ? currentHospital?.id : undefined, currentDepartment, month, group, seed);
   // O profissional vê só o que foi publicado: nunca o rascunho nem as alterações ainda não publicadas.
   const schedule = useMemo(() => (readOnly && stored ? (stored.version > 0 ? { ...stored, slots: stored.slots.map((x) => ({ ...x, profileId: x.publishedProfileId })) } : null) : stored), [stored, readOnly]);
 
@@ -154,7 +162,7 @@ export default function SchedulesPage() {
 
   const cov = useMemo(() => coverage(config, schedule), [config, schedule]);
   const load = useMemo(() => workload(config, schedule), [config, schedule]);
-  const overview = useEscalasOverview(mode ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}`);
+  const overview = useEscalasOverview(mode ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}|${seed}`);
   // Profissional: os plantões publicados do usuário logado, em todos os grupos do setor.
   const mine = useMemo(() => {
     const names = [String(user?.user_metadata?.full_name ?? ""), scheduleUsername(user)];
