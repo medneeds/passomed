@@ -112,7 +112,7 @@ export function RequestBedAllocationDialog({
               {!patient.admissionHistory && (
                 <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
                   <p className="text-sm text-amber-500">
-                    ⚠️ Recomendado: Preencha a História Admissional na Edição Avançada antes de solicitar a alocação.
+                    ⚠️ Recomendado: Preencha a História Admissional nas notas clínicas antes de solicitar a alocação.
                   </p>
                 </div>
               )}

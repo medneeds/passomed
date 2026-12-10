@@ -244,6 +244,9 @@ export default function AuthPage() {
           paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
         }}
       >
+        {/* Foto de fundo, bem discreta: fica atrás das luzes e partículas e some nas bordas.
+            Basta colocar o arquivo em public/login-bg.jpg; sem o arquivo, nada aparece. */}
+        <div aria-hidden className="auth-photo" />
         {/* Animated background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/4 -left-32 w-[600px] h-[600px] bg-white/5 rounded-full blur-3xl animate-pulse" />

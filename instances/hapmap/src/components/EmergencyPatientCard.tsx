@@ -355,11 +355,6 @@ export function EmergencyPatientCard({
   // e no canto da linha do paciente (celular).
   const actionControls = (
     <>
-              {canEdit && (
-                <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)} className="h-6 w-6 text-muted-foreground hover:text-primary" title="Edição avançada">
-                  <Edit className="h-3 w-3" />
-                </Button>
-              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" title="Ações do paciente">

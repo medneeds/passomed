@@ -498,7 +498,7 @@ export function BedAllocationNotifications() {
                         Nenhuma informação clínica cadastrada
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        O médico da porta pode adicionar dados clínicos na "Edição Avançada" do paciente
+                        O médico da porta pode adicionar dados clínicos nas notas clínicas do paciente
                       </p>
                     </motion.div>
                   )}
