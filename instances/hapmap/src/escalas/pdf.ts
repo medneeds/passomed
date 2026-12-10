@@ -1,24 +1,25 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { weeksOfCalendar } from "./engine";
-import { activeShifts, memberName, weekNumber, type MonthSchedule, type SectorConfig } from "./model";
+import { activeShifts, coverage, memberName, weekNumber, type MonthSchedule, type SectorConfig } from "./model";
 
 const DAYS = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
 const NAVY: [number, number, number] = [1, 59, 166];
 
 /** PDF da escala no formato que a equipe já conhece: um bloco por semana, turnos nas linhas, dias nas colunas. */
-export function exportSchedulePdf(args: { config: SectorConfig; schedule: MonthSchedule; institution: string; sector: string; monthLabel: string }) {
+export function exportSchedulePdf(args: { config: SectorConfig; schedule: MonthSchedule; institution: string; sector: string; group?: string; monthLabel: string }) {
   const { config, schedule } = args;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const header = () => {
     doc.setFillColor(...NAVY); doc.rect(0, 0, W, 16, "F");
     doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(12);
-    doc.text(`ESCALA · ${args.sector.toUpperCase()} · ${args.institution.toUpperCase()}`, 10, 10);
+    doc.text(`ESCALA${args.group ? " DE " + args.group.toUpperCase() : ""} · ${args.sector.toUpperCase()} · ${args.institution.toUpperCase()}`, 10, 10);
     doc.setFont("helvetica", "normal"); doc.setFontSize(10);
     doc.text(args.monthLabel.toUpperCase(), W - 10, 10, { align: "right" });
   };
   header();
+  const cov = coverage(config, schedule);
   let y = 21;
   const shifts = activeShifts(config);
   for (const week of weeksOfCalendar(schedule.month)) {
@@ -32,7 +33,8 @@ export function exportSchedulePdf(args: { config: SectorConfig; schedule: MonthS
         for (const date of week) {
           const slot = date ? schedule.slots.find((s) => s.date === date && s.shiftId === sh.id && s.positionKey === pos.key) : null;
           const name = slot?.profileId ? memberName(config, slot.profileId).toUpperCase() : "";
-          row.push({ content: date ? name || (slot ? "—" : "") : "", styles: !date ? { fillColor: [245, 246, 248] } : !name && slot ? { textColor: [176, 58, 46] } : {} });
+          const furo = !!slot && !name && cov.shortSlots.has(slot.id);
+          row.push({ content: date ? name || (furo ? "FURO" : "") : "", styles: !date ? { fillColor: [245, 246, 248] } : furo ? { textColor: [176, 58, 46], fillColor: [253, 236, 233], fontStyle: "bold" } : {} });
         }
         body.push(row);
       });
@@ -54,10 +56,11 @@ export function exportSchedulePdf(args: { config: SectorConfig; schedule: MonthS
   const stamp = schedule.version
     ? `Versão ${schedule.version} · publicada em ${new Date(schedule.publishedAt!).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`
     : "RASCUNHO · ainda não publicada";
+  const summary = `Cobertura ${cov.percent ?? 0}% · ${cov.furos} ${cov.furos === 1 ? "furo" : "furos"}`;
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p); doc.setFontSize(7); doc.setTextColor(110);
-    doc.text(stamp, 10, doc.internal.pageSize.getHeight() - 5);
+    doc.text(`${stamp} · ${summary}`, 10, doc.internal.pageSize.getHeight() - 5);
     doc.text(`HapMap · Escalas (MedNeeds) · página ${p} de ${pages}`, W - 10, doc.internal.pageSize.getHeight() - 5, { align: "right" });
   }
-  doc.save(`escala-${args.sector.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}-${schedule.month}.pdf`);
+  doc.save(`escala-${args.group ? args.group.toLowerCase().replace(/[^a-z0-9]+/gi, "-") + "-" : ""}${args.sector.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}-${schedule.month}.pdf`);
 }

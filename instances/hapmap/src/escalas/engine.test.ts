@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMonthSlots, weekStartOf, weeksOfCalendar, scheduleWarnings, shiftDurationMinutes, type FixedPattern, type Rules, type Shift, type Weekday } from "./engine";
-import { acknowledge, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
+import { acknowledge, coverage, workload, weekNumber, emptyConfig, EscalaError, generateMonth, publish, setSlot, type SectorConfig } from "./model";
 
 const ALL: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const shifts: Shift[] = [
@@ -76,6 +76,21 @@ describe("padrão de duas semanas (Semana 1 / Semana 2), como na planilha", () =
     const w = weeksOfCalendar("2026-12");
     expect(w).toHaveLength(5);
     expect(w[0]).toEqual([null, null, "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"]);
+  });
+});
+
+describe("cobertura: furo é o que falta para o mínimo do turno", () => {
+  it("conta furos pelo mínimo e marca só as primeiras posições vazias como furo", () => {
+    const c = config([], { shifts: [{ id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: [2], positions: [{ key: "p1", name: "1" }, { key: "p2", name: "2" }, { key: "p3", name: "3" }], minStaff: 2 }] });
+    let s = generateMonth(c, "2026-12", null, { by: "g" });
+    expect(coverage(c, s).furos).toBe(10); // 5 terças x mínimo 2
+    s = setSlot(s, c, "2026-12-01_m_p3", "ana", "", "g");
+    const cov = coverage(c, s);
+    expect(cov.furos).toBe(9);
+    expect(cov.percent).toBe(10);
+    expect(cov.shortSlots.has("2026-12-01_m_p1")).toBe(true);
+    expect(cov.shortSlots.has("2026-12-01_m_p2")).toBe(false);
+    expect(workload(c, s).find((w) => w.member.id === "ana")).toMatchObject({ count: 1, hours: 6 });
   });
 });
 

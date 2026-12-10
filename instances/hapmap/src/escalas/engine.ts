@@ -5,7 +5,11 @@
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface Position { key: string; name: string }
-export interface Shift { id: string; name: string; startTime: string; endTime: string; weekdays: Weekday[]; positions: Position[]; active?: boolean }
+export interface Shift {
+  id: string; name: string; startTime: string; endTime: string; weekdays: Weekday[]; positions: Position[]; active?: boolean;
+  /** Quantos médicos o turno precisa por dia. Abaixo disso é furo; as posições além disso são vagas opcionais. */
+  minStaff?: number;
+}
 export interface FixedPattern {
   id: string; shiftId: string; positionKey: string; profileId: string; weekdays: Weekday[];
   weeksOfMonth?: number[]; alternateWeeks?: boolean; cycleStart?: string | null; validFrom?: string | null; validUntil?: string | null;

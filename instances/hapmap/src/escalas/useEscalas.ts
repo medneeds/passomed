@@ -91,3 +91,25 @@ export function useEscalas(unitId: string | undefined, department: string, month
 
   return { config, schedule, previous, loading, shared, groups, setConfig, setSchedule, setGroups };
 }
+
+/** Resumo de todos os grupos do setor no mês, para o painel do gestor. */
+export function useEscalasOverview(unitId: string | undefined, department: string, month: string, groups: EscalaGroup[], refreshKey: unknown) {
+  const [data, setData] = useState<{ group: EscalaGroup; config: SectorConfig; schedule: MonthSchedule | null }[]>([]);
+  const ids = groups.map((g) => g.id).join(",");
+  useEffect(() => {
+    if (!unitId) return;
+    let alive = true;
+    (async () => {
+      const out = await Promise.all(groups.map(async (group) => {
+        const prefix = group.id ? `${group.id}:` : "";
+        const get = async (key: string) => { const r = await remoteLoad(unitId, department, key); return (r.ok ? r.data : null) ?? localLoad(localKey(unitId, department, key)); };
+        const [c, s] = await Promise.all([get(prefix + "config"), get(prefix + month)]);
+        return { group, config: { ...(group.id === "porta" ? portaConfig() : emptyConfig()), ...((c as SectorConfig) ?? {}) }, schedule: (s as MonthSchedule) ?? null };
+      }));
+      if (alive) setData(out);
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unitId, department, month, ids, refreshKey]);
+  return data;
+}

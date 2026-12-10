@@ -44,11 +44,11 @@ const trio = () => [{ key: "p1", name: "1º" }, { key: "p2", name: "2º" }, { ke
 export const portaConfig = (): SectorConfig => ({
   ...emptyConfig(),
   shifts: [
-    { id: "a", name: "Madrugada/manhã", startTime: "06:00", endTime: "12:00", weekdays: ALL, positions: positions(1) },
-    { id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: ALL, positions: positions(11) },
-    { id: "i", name: "Intermediário", startTime: "09:00", endTime: "15:00", weekdays: ALL, positions: positions(2) },
-    { id: "t", name: "Tarde", startTime: "13:00", endTime: "19:00", weekdays: ALL, positions: positions(13) },
-    { id: "n", name: "Noite", startTime: "19:00", endTime: "07:00", weekdays: ALL, positions: positions(3) },
+    { id: "a", name: "Madrugada", startTime: "06:00", endTime: "12:00", weekdays: ALL, positions: positions(1), minStaff: 1 },
+    { id: "m", name: "Manhã", startTime: "07:00", endTime: "13:00", weekdays: ALL, positions: positions(11), minStaff: 9 },
+    { id: "i", name: "Intermediário", startTime: "09:00", endTime: "15:00", weekdays: ALL, positions: positions(2), minStaff: 1 },
+    { id: "t", name: "Tarde", startTime: "13:00", endTime: "19:00", weekdays: ALL, positions: positions(13), minStaff: 8 },
+    { id: "n", name: "Noite", startTime: "19:00", endTime: "07:00", weekdays: ALL, positions: positions(3), minStaff: 2 },
   ],
 });
 export const emptyConfig = (): SectorConfig => ({
@@ -204,3 +204,52 @@ export const warningText = (w: Warning) =>
   : w.code === "CONSECUTIVE_HOURS" ? `${w.hours} h seguidas (máximo ${w.maxConsecutiveHours} h)`
   : `escalado durante ${w.kind}`;
 export { isAbsent };
+
+/** Modelos para o gestor cadastrar um turno com um clique; tudo pode ser editado depois. */
+export const SHIFT_PRESETS: { name: string; startTime: string; endTime: string }[] = [
+  { name: "Madrugada", startTime: "01:00", endTime: "07:00" },
+  { name: "Manhã", startTime: "07:00", endTime: "13:00" },
+  { name: "Intermediário", startTime: "09:00", endTime: "15:00" },
+  { name: "Tarde", startTime: "13:00", endTime: "19:00" },
+  { name: "Noite", startTime: "19:00", endTime: "07:00" },
+  { name: "Diurno 12 h", startTime: "07:00", endTime: "19:00" },
+];
+export const newShift = (preset: { name: string; startTime: string; endTime: string }): Shift => ({ id: uid(), ...preset, weekdays: ALL, positions: positions(1), minStaff: 1 });
+export const requiredOf = (sh: Shift) => Math.min(sh.positions.length, Math.max(0, sh.minStaff ?? sh.positions.length));
+
+export interface ShiftDay { date: string; shift: Shift; filled: number; required: number; shortage: number }
+/** Cobertura do mês: furo é o que falta para o mínimo do turno; posição além do mínimo é vaga opcional. */
+export function coverage(config: SectorConfig, schedule: MonthSchedule | null) {
+  const days: ShiftDay[] = [];
+  const shortSlots = new Set<string>();
+  if (schedule) {
+    const by = new Map<string, Slot[]>();
+    for (const s of schedule.slots) { const k = `${s.date}|${s.shiftId}`; by.set(k, [...(by.get(k) ?? []), s]); }
+    for (const [k, list] of by) {
+      const shift = config.shifts.find((x) => x.id === k.split("|")[1]);
+      if (!shift) continue;
+      const filled = list.filter((s) => s.profileId).length;
+      const required = requiredOf(shift);
+      const shortage = Math.max(0, required - filled);
+      days.push({ date: list[0].date, shift, filled, required, shortage });
+      list.filter((s) => !s.profileId).sort((a, b) => a.positionKey.localeCompare(b.positionKey)).slice(0, shortage).forEach((s) => shortSlots.add(s.id));
+    }
+  }
+  days.sort((a, b) => a.date.localeCompare(b.date) || a.shift.startTime.localeCompare(b.shift.startTime));
+  const required = days.reduce((a, d) => a + d.required, 0);
+  const covered = days.reduce((a, d) => a + Math.min(d.filled, d.required), 0);
+  return { days, shortSlots, required, covered, furos: required - covered, percent: required ? Math.round((covered / required) * 100) : null };
+}
+
+/** Plantões e horas de cada médico no mês. */
+export function workload(config: SectorConfig, schedule: MonthSchedule | null) {
+  const map = new Map<string, { count: number; hours: number }>();
+  for (const s of schedule?.slots ?? []) {
+    if (!s.profileId) continue;
+    const cur = map.get(s.profileId) ?? { count: 0, hours: 0 };
+    cur.count += 1; cur.hours += (new Date(s.endsAt).getTime() - new Date(s.startsAt).getTime()) / 3600000;
+    map.set(s.profileId, cur);
+  }
+  return config.team.filter((m) => m.active !== false || map.has(m.id)).map((m) => ({ member: m, ...(map.get(m.id) ?? { count: 0, hours: 0 }) })).sort((a, b) => b.hours - a.hours);
+}
+export const pendingAck = (schedule: MonthSchedule | null) => new Set((schedule?.slots ?? []).filter((s) => s.ackStatus === "pending" && s.publishedProfileId).map((s) => s.publishedProfileId as string)).size;

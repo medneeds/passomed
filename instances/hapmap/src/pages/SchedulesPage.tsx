@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, HandHelping, Megaphone, Repeat2, KeyRound, ShieldCheck, Stethoscope, CalendarClock, CalendarPlus, Check, ChevronLeft, ChevronRight, FileDown, LockKeyhole, Plus, Send, Trash2, UserRound, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHospital } from "@/contexts/HospitalContext";
 import { getDepartmentLabel, useDepartment } from "@/contexts/DepartmentContext";
@@ -12,12 +12,12 @@ import { GlassSidePanel } from "@/components/app/GlassSidePanel";
 import { addMonths, holidayName, weeksOfCalendar, type Shift, type Slot } from "@/escalas/engine";
 import {
   acknowledge, activeMembers, activeShifts, activeWarnings, cellKey, EscalaError, generateMonth, isAbsent, keepWarning, memberName, previewMonth, publish,
-  setSlot, shortName, swapSlots, uid, warningText, weekNumber, type MonthSchedule, type SectorConfig, type WeekNo,
+  setSlot, shortName, swapSlots, uid, warningText, weekNumber, coverage, workload, pendingAck, newShift, requiredOf, SHIFT_PRESETS, type MonthSchedule, type SectorConfig, type WeekNo,
 } from "@/escalas/model";
-import { setEscalasPassword, unlockEscalas, useEscalas } from "@/escalas/useEscalas";
+import { setEscalasPassword, unlockEscalas, useEscalas, useEscalasOverview } from "@/escalas/useEscalas";
 import { exportSchedulePdf } from "@/escalas/pdf";
 
-type Tab = "mes" | "padrao" | "equipe" | "ausencias" | "regras";
+type Tab = "painel" | "mes" | "padrao" | "equipe" | "ausencias" | "regras";
 type Drag = { kind: "member"; id: string } | { kind: "slot"; id: string } | { kind: "cell"; week: WeekNo; key: string };
 const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const LABEL = "text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
@@ -30,7 +30,7 @@ const getDrag = (e: DragEvent): Drag | null => { try { return JSON.parse(e.dataT
 
 /** Uma célula da grade (mês ou padrão): mostra o médico e aceita arrastar e soltar. */
 function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, drag, muted }: {
-  name: string; tone: "fixo" | "manual" | "vazio" | "fora"; title?: string; badge?: string; warn?: boolean; selected?: boolean; muted?: string;
+  name: string; tone: "fixo" | "manual" | "vazio" | "furo" | "fora"; title?: string; badge?: string; warn?: boolean; selected?: boolean; muted?: string;
   onClick?: () => void; onDropItem?: (d: Drag) => void; drag?: Drag;
 }) {
   const [over, setOver] = useState(false);
@@ -50,6 +50,7 @@ function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, d
         tone === "fixo" && "border-primary/15 bg-primary/[0.07] text-foreground hover:border-primary/40",
         tone === "manual" && "border-amber-500/30 bg-amber-500/10 text-foreground hover:border-amber-500/60",
         tone === "vazio" && "border-dashed border-border/70 bg-transparent font-normal italic text-muted-foreground/70 hover:border-primary/40",
+        tone === "furo" && "border-destructive/45 bg-destructive/10 font-bold uppercase tracking-wide text-destructive hover:border-destructive",
         over && "scale-[1.04] border-primary bg-primary/15 shadow-md",
         selected && "ring-2 ring-primary",
       )}
@@ -63,7 +64,7 @@ function Cell({ name, tone, title, badge, warn, selected, onClick, onDropItem, d
 
 /** Bloco de uma semana no formato da planilha: turnos nas linhas, dias nas colunas. */
 function WeekBlock({ title, subtitle, shifts, headers, renderCell, count }: {
-  title: string; subtitle?: string; shifts: Shift[]; headers: { label: string; sub?: string; dim?: boolean; accent?: boolean }[];
+  title: string; subtitle?: string; shifts: Shift[]; headers: { label: string; sub?: string; dim?: boolean; accent?: boolean; alert?: number }[];
   renderCell: (shift: Shift, positionKey: string, column: number) => ReactNode;
   /** Quantos médicos há no turno em cada coluna (linha de contagem, como "09 médicos" da planilha). */
   count?: (shift: Shift, column: number) => number | null;
@@ -80,6 +81,7 @@ function WeekBlock({ title, subtitle, shifts, headers, renderCell, count }: {
           {headers.map((h, i) => (
             <div key={i} className={cn("pb-0.5 text-center text-[10px] font-semibold uppercase tracking-wide", h.dim ? "text-muted-foreground/40" : h.accent ? "text-primary" : "text-muted-foreground")}>
               {h.label}{h.sub && <span className="ml-1 text-[12px] font-bold tabular-nums text-foreground">{h.sub}</span>}
+              {!!h.alert && <span title={`${h.alert} ${h.alert === 1 ? "furo" : "furos"} neste dia`} className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{h.alert}</span>}
             </div>
           ))}
           {shifts.map((sh) => (
@@ -116,7 +118,7 @@ export default function SchedulesPage() {
   const released = canAccessSchedules(user);
   const by = scheduleUsername(user) || "gestor";
   const [month, setMonth] = useState(thisMonth);
-  const [tab, setTab] = useState<Tab>("mes");
+  const [tab, setTab] = useState<Tab>("painel");
   // Entrada do ambiente: gestão (monta e publica) ou profissional (consulta a escala publicada).
   const [mode, setModeState] = useState<"gestao" | "profissional" | null>(() => { try { return (sessionStorage.getItem("escalas.modo") as "gestao" | "profissional" | null) || null; } catch { return null; } });
   const setMode = (m: "gestao" | "profissional" | null) => { setModeState(m); try { if (m) sessionStorage.setItem("escalas.modo", m); else sessionStorage.removeItem("escalas.modo"); } catch { /* segue sem lembrar */ } };
@@ -149,6 +151,11 @@ export default function SchedulesPage() {
     for (const s of schedule?.slots ?? []) if (s.profileId) map.set(s.profileId, (map.get(s.profileId) ?? 0) + 1);
     return map;
   }, [schedule]);
+
+  const cov = useMemo(() => coverage(config, schedule), [config, schedule]);
+  const load = useMemo(() => workload(config, schedule), [config, schedule]);
+  const overview = useEscalasOverview(mode === "gestao" ? currentHospital?.id : undefined, currentDepartment, month, groups, `${stored?.audit.length ?? 0}|${tab}`);
+  const furosByDay = useMemo(() => { const m = new Map<string, number>(); for (const d of cov.days) if (d.shortage) m.set(d.date, (m.get(d.date) ?? 0) + d.shortage); return m; }, [cov]);
 
   const run = (fn: () => void) => { try { fn(); } catch (e) { toast({ title: e instanceof EscalaError ? e.message : "Não foi possível concluir.", variant: "destructive" }); } };
 
@@ -281,22 +288,86 @@ export default function SchedulesPage() {
         </div>
         <span className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", schedule?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{status}</span>
         {!readOnly && <GlassAction icon={CalendarPlus} onClick={() => setGenOpen(true)}>Gerar mês</GlassAction>}
-        <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), monthLabel: monthLabel(month) })}>PDF</GlassAction>
+        <GlassAction icon={FileDown} disabled={!total} onClick={() => schedule && exportSchedulePdf({ config, schedule, institution: currentHospital?.name || whitelabel.institution.hospitalName, sector: getDepartmentLabel(currentDepartment), group: groups.length > 1 ? groups.find((g) => g.id === group)?.name : undefined, monthLabel: monthLabel(month) })}>PDF</GlassAction>
         {!readOnly && <GlassAction primary icon={Send} disabled={!total} onClick={() => { setReason(""); setPubOpen(true); }}>{schedule?.version ? "Republicar" : "Publicar"}</GlassAction>}
       </header>
 
       <div className={cn("mb-4 flex flex-wrap items-center gap-3", readOnly && "hidden")}>
-        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
+        <GlassSegmented<Tab> label="Seção" value={tab} onChange={setTab} options={[["painel", "Painel"], ["mes", "Escala do mês"], ["padrao", "Padrão"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ["regras", "Turnos e regras"]]} className="max-w-full !overflow-x-auto" />
         {!shared && !loading && <p className="text-[11px] text-muted-foreground">Salvo só neste navegador, por enquanto.</p>}
       </div>
 
       {loading ? (
         <GlassPanel className="p-10 text-center text-sm text-muted-foreground">Carregando…</GlassPanel>
+      ) : tab === "painel" && !readOnly ? (
+        <div className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            {overview.map(({ group: g, config: gc, schedule: gs }) => {
+              const c = coverage(gc, gs); const pend = pendingAck(gs);
+              return (
+                <button key={g.id} type="button" onClick={() => { setGroup(g.id); setTab("mes"); }} className="text-left">
+                  <GlassPanel className={cn("p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg", g.id === group ? "border-primary/45" : "hover:border-primary/35")}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-base font-bold tracking-tight">{g.name}</p>
+                      <span className={cn("rounded-full border px-2.5 py-1 text-[11px] font-semibold", gs?.version ? "border-primary/35 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground")}>{!gs ? "Sem escala" : gs.version ? `Publicada v${gs.version}${gs.hasUnpublishedChanges ? " · há alterações" : ""}` : "Rascunho"}</span>
+                    </div>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", (c.percent ?? 0) >= 100 ? "bg-emerald-500" : "bg-primary")} style={{ width: `${c.percent ?? 0}%` }} /></div>
+                    <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                      {([[c.percent === null ? "—" : `${c.percent}%`, "cobertura", false], [c.furos, "furos", c.furos > 0], [activeWarnings(gs, gc).length, "avisos", false], [pend, "sem ciência", false]] as const).map(([v, l, bad]) => (
+                        <div key={l}><p className={cn("text-xl font-bold tabular-nums", bad && "text-destructive")}>{v}</p><p className="text-[10px] text-muted-foreground">{l}</p></div>
+                      ))}
+                    </div>
+                  </GlassPanel>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            {([[Repeat2, "Permutas", "Trocas pedidas entre médicos"], [Megaphone, "Ofertas de plantão", "Plantões oferecidos à equipe"], [HandHelping, "Passagens de plantão", "Plantões passados a um colega"]] as const).map(([Icon, title, text]) => (
+              <GlassPanel key={title} className="p-4">
+                <div className="flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><p className="text-sm font-bold">{title}</p><span className="ml-auto text-xl font-bold tabular-nums text-muted-foreground/60">0</span></div>
+                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{text}. Os pedidos chegam aqui quando o ambiente do profissional for liberado.</p>
+              </GlassPanel>
+            ))}
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <GlassPanel className="p-4">
+              <div className="flex items-center justify-between gap-2"><p className={LABEL}>Furos de {groups.find((g) => g.id === group)?.name ?? "escala"} · {monthLabel(month).toLowerCase()}</p><button type="button" className="text-[11px] font-semibold text-primary hover:underline" onClick={() => setTab("mes")}>Abrir a grade</button></div>
+              {!schedule ? <p className="mt-3 text-sm text-muted-foreground">Gere o mês para ver os furos.</p> : cov.furos === 0 ? <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-emerald-600"><Check className="h-4 w-4" />Nenhum furo: todos os turnos atingem o mínimo.</p> : (
+                <ul className="notes-scroll mt-2 max-h-72 divide-y divide-border/50 overflow-y-auto">
+                  {cov.days.filter((d) => d.shortage).map((d) => (
+                    <li key={d.date + d.shift.id} className="flex items-center gap-3 py-2 text-sm">
+                      <span className="w-14 shrink-0 font-bold tabular-nums">{br(d.date).slice(0, 5)}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground">{d.shift.name} · {d.shift.startTime}–{d.shift.endTime}</span>
+                      <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">{d.shortage === 1 ? "falta 1" : `faltam ${d.shortage}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </GlassPanel>
+            <GlassPanel className="p-4">
+              <p className={LABEL}>Carga por médico</p>
+              {load.every((l) => !l.count) ? <p className="mt-3 text-sm text-muted-foreground">Ninguém escalado neste mês ainda.</p> : (
+                <ul className="notes-scroll mt-2 max-h-72 space-y-2 overflow-y-auto">
+                  {load.filter((l) => l.count).map((l) => (
+                    <li key={l.member.id} className="text-xs">
+                      <div className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold">{l.member.name}</span><span className="shrink-0 tabular-nums text-muted-foreground">{l.count} plantões · {l.hours} h</span></div>
+                      <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.round((l.hours / (load[0].hours || 1)) * 100)}%` }} /></div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </GlassPanel>
+          </div>
+          {warnings.length > 0 && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="h-3.5 w-3.5 text-destructive" />{warnings.length} avisos em aberto neste grupo. Veja na grade do mês.</p>}
+        </div>
       ) : tab === "mes" || readOnly ? (
         <>
           <div className={cn("mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4", readOnly && "hidden")}>
-            {[[total, "posições no mês"], [total ? `${Math.round((filled / total) * 100)}%` : "—", "cobertura"], [total - filled, "vagas em aberto"], [warnings.length, "avisos"]].map(([v, l]) => (
-              <GlassPanel key={String(l)} className="px-4 py-3"><p className="text-2xl font-bold tabular-nums tracking-tight">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
+            {([[cov.required, "plantões necessários", false], [cov.percent === null ? "—" : `${cov.percent}%`, "cobertura", false], [cov.furos, "furos", cov.furos > 0], [warnings.length, "avisos", false]] as const).map(([v, l, bad]) => (
+              <GlassPanel key={l} className={cn("px-4 py-3", bad && "border-destructive/40")}><p className={cn("text-2xl font-bold tabular-nums tracking-tight", bad && "text-destructive")}>{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></GlassPanel>
             ))}
           </div>
           {!total ? (
@@ -313,15 +384,15 @@ export default function SchedulesPage() {
                   const ref = week.find(Boolean)!;
                   return (
                     <WeekBlock key={ref} title={`Semana ${weekNumber(config, ref)}`} subtitle={`${br(week.find(Boolean)!).slice(0, 5)} a ${br([...week].reverse().find(Boolean)!).slice(0, 5)}`} shifts={shifts}
-                      headers={week.map((d, i) => ({ label: DAYS[i], sub: d ? d.slice(8) : undefined, dim: !d, accent: !!d && (i === 0 || i === 6 || !!holidayName(d)) }))}
+                      headers={week.map((d, i) => ({ label: DAYS[i], sub: d ? d.slice(8) : undefined, dim: !d, accent: !!d && (i === 0 || i === 6 || !!holidayName(d)), alert: d && !readOnly ? furosByDay.get(d) : undefined }))}
                       count={(sh, col) => (week[col] ? schedule!.slots.filter((x) => x.date === week[col] && x.shiftId === sh.id && x.profileId).length : null)}
                       renderCell={(sh, pk, col) => {
                         const date = week[col]; const slot = date ? slotAt(date, sh.id, pk) : undefined;
                         if (!date || !slot) return <Cell name="" tone="fora" />;
                         return (
                           <Cell
-                            name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : "vazio"}
-                            muted={readOnly ? "—" : slot.emptyReason === "ausencia" ? "ausência" : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
+                            name={shortName(config, slot.profileId)} tone={slot.profileId ? (slot.origin === "manual" ? "manual" : "fixo") : !readOnly && cov.shortSlots.has(slot.id) ? "furo" : "vazio"}
+                            muted={readOnly ? "—" : cov.shortSlots.has(slot.id) ? (slot.emptyReason === "ausencia" ? "furo · ausência" : "furo") : "vaga"} title={slot.profileId ? memberName(config, slot.profileId) : "Furo"}
                             warn={!readOnly && flagged.has(slot.id)} badge={schedule!.version > 1 && slot.changedInVersion === schedule!.version ? "novo" : undefined}
                             drag={readOnly ? undefined : { kind: "slot", id: slot.id }} onDropItem={readOnly ? undefined : (d) => dropOnSlot(slot, d)} onClick={readOnly ? undefined : () => { setReason(""); setEditing({ slot, profileId: slot.profileId }); }}
                           />
@@ -436,22 +507,40 @@ export default function SchedulesPage() {
         </div>
       ) : (
         <div className="mx-auto grid max-w-3xl gap-3 md:grid-cols-2">
-          <GlassPanel className="space-y-3 p-4">
-            <p className={LABEL}>Turnos</p>
+          <GlassPanel className="space-y-4 p-4 md:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className={LABEL}>Turnos deste grupo</p>
+              <select aria-label="Cadastrar turno" className={cn(INPUT, "h-9 w-auto text-xs font-semibold")} value="" onChange={(e) => { const preset = e.target.value === "custom" ? { name: "Novo turno", startTime: "07:00", endTime: "13:00" } : SHIFT_PRESETS.find((p) => p.name === e.target.value); if (preset) setConfig({ ...config, shifts: [...config.shifts, newShift(preset)] }); }}>
+                <option value="">+ Cadastrar turno</option>
+                {SHIFT_PRESETS.map((p) => <option key={p.name} value={p.name}>{p.name} · {p.startTime}–{p.endTime}</option>)}
+                <option value="custom">Personalizado</option>
+              </select>
+            </div>
             {config.shifts.map((sh) => {
               const patch = (p: Partial<Shift>) => setConfig({ ...config, shifts: config.shifts.map((x) => (x.id === sh.id ? { ...x, ...p } : x)) });
               return (
-                <div key={sh.id} className="grid grid-cols-[1fr_86px_86px_58px] items-end gap-2">
-                  <Field label="Nome"><input className={INPUT} value={sh.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
-                  <Field label="Início"><input type="time" className={INPUT} value={sh.startTime} onChange={(e) => e.target.value && patch({ startTime: e.target.value })} /></Field>
-                  <Field label="Fim"><input type="time" className={INPUT} value={sh.endTime} onChange={(e) => e.target.value && patch({ endTime: e.target.value })} /></Field>
-                  <Field label="Posições"><input type="number" min={1} max={20} className={INPUT} value={sh.positions.length} onChange={(e) => { const n = Math.max(1, Math.min(20, Number(e.target.value) || 1)); patch({ positions: Array.from({ length: n }, (_, i) => sh.positions[i] ?? { key: `p${String(i + 1).padStart(2, "0")}x`, name: `${i + 1}` }) }); }} /></Field>
+                <div key={sh.id} className="rounded-xl border border-border/50 p-3">
+                  <div className="grid grid-cols-2 items-end gap-2 md:grid-cols-[1.4fr_96px_96px_84px_84px_36px]">
+                    <Field label="Nome"><input className={INPUT} value={sh.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
+                    <Field label="Início"><input type="time" className={INPUT} value={sh.startTime} onChange={(e) => e.target.value && patch({ startTime: e.target.value })} /></Field>
+                    <Field label="Fim"><input type="time" className={INPUT} value={sh.endTime} onChange={(e) => e.target.value && patch({ endTime: e.target.value })} /></Field>
+                    <Field label="Posições"><input type="number" min={1} max={20} className={INPUT} value={sh.positions.length} onChange={(e) => { const n = Math.max(1, Math.min(20, Number(e.target.value) || 1)); patch({ positions: Array.from({ length: n }, (_, i) => sh.positions[i] ?? { key: `p${String(i + 1).padStart(2, "0")}x`, name: `${i + 1}` }), minStaff: Math.min(requiredOf(sh), n) }); }} /></Field>
+                    <Field label="Mínimo"><input type="number" min={0} max={sh.positions.length} className={INPUT} title="Abaixo desse número de médicos, o dia fica com furo" value={requiredOf(sh)} onChange={(e) => patch({ minStaff: Math.max(0, Math.min(sh.positions.length, Number(e.target.value) || 0)) })} /></Field>
+                    <button type="button" aria-label={`Remover turno ${sh.name}`} title="Remover turno: vale para os próximos meses gerados" disabled={config.shifts.length <= 1} onClick={() => { if (window.confirm(`Remover o turno ${sh.name}? Escalas já geradas não mudam.`)) setConfig({ ...config, shifts: config.shifts.filter((x) => x.id !== sh.id) }); }} className="grid h-10 w-9 place-items-center rounded-xl text-muted-foreground hover:text-destructive disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Dias</span>
+                    {DAYS.map((d, i) => {
+                      const on = sh.weekdays.includes(i as 0);
+                      return <button key={d} type="button" aria-pressed={on} onClick={() => patch({ weekdays: (on ? sh.weekdays.filter((w) => w !== i) : [...sh.weekdays, i as 0].sort()) as Shift["weekdays"] })} className={cn("h-7 rounded-lg border px-2 text-[11px] font-semibold transition-colors", on ? "border-primary/45 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:border-primary/35")}>{d}</button>;
+                    })}
+                  </div>
                 </div>
               );
             })}
-            <p className="text-[11px] text-muted-foreground">Mudar turnos vale para os próximos meses gerados.</p>
+            <p className="text-[11px] text-muted-foreground">Mudar turnos vale para os próximos meses gerados. "Mínimo" é quantos médicos o turno precisa: abaixo disso, a grade marca furo.</p>
           </GlassPanel>
-          <GlassPanel className="space-y-3 p-4">
+          <GlassPanel className="space-y-3 p-4 md:col-span-2">
             <p className={LABEL}>Regras do setor · 0 desliga</p>
             {([["monthlyShiftLimit", "Limite de plantões no mês"], ["minRestHours", "Descanso mínimo entre plantões (h)"], ["maxConsecutiveHours", "Máximo de horas seguidas"], ["ackDeadlineHours", "Prazo da ciência (h)"]] as const).map(([k, l]) => (
               <Field key={k} label={l}><input type="number" min={0} className={INPUT} value={config.rules[k]} onChange={(e) => setConfig({ ...config, rules: { ...config.rules, [k]: Math.max(0, Number(e.target.value) || 0) } })} /></Field>
