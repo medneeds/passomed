@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ROLES } from "@/lib/roles";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +57,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
     email: "",
     username: "",
     password: "",
-    role: "medico" as string,
+    role: "plantonista" as string,
   });
 
   const resetForm = () => {
@@ -68,7 +69,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
       email: "",
       username: "",
       password: "",
-      role: "medico",
+      role: "plantonista",
     });
     setSuccess(false);
     setCreatedUsername("");
@@ -128,15 +129,11 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
   };
 
   const ROLE_OPTIONS = [
-    { value: "medico", label: "Líder", icon: Stethoscope, description: "Edita livremente os pacientes do mapa", regLabel: "CRM" },
-    { value: "porta", label: "Porta", icon: DoorOpen, description: "Edita apenas pacientes que solicitou leito", regLabel: "CRM" },
-    { value: "prescritor", label: "Prescritor", icon: Stethoscope, description: "Acesso para prescrição médica", regLabel: "CRM" },
-    { value: "uti", label: "UTI", icon: Stethoscope, description: "Acesso dedicado à UTI", regLabel: "CRM" },
-    { value: "enfermagem", label: "Enfermagem", icon: User, description: "Acompanhamento + Documentos", regLabel: "COREN" },
-    { value: "fisioterapia", label: "Fisioterapia", icon: User, description: "Reabilitação e fisioterapia", regLabel: "CREFITO" },
-    { value: "recepcao", label: "Recepção", icon: Eye, description: "Acompanhamento — sem edição", regLabel: "" },
-    { value: "admin", label: "Coordenador", icon: Shield, description: "Acesso administrativo", regLabel: "CRM" },
-    { value: "visitante", label: "Visitante", icon: Eye, description: "Apenas visualização", regLabel: "" },
+    // Só os papéis que entram no sistema (ver src/lib/roles.ts).
+    ...ROLES.map((role) => ({
+      value: role.value, label: role.label, description: role.description, regLabel: "CRM",
+      icon: role.value === "admin" ? Shield : role.value === "porta" ? DoorOpen : Stethoscope,
+    })),
   ];
 
   const currentRegLabel = ROLE_OPTIONS.find(r => r.value === formData.role)?.regLabel || "CRM";

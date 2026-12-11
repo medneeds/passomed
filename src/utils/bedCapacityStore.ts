@@ -15,21 +15,22 @@ export type CapacityRow = {
 };
 
 export const DEFAULT_FIXED_COUNTS: Record<string, Record<string, number>> = {
-  UTI: { blue: 10, yellow: 10 },
+  // Unidades 3 e 4 (green, purple) nascem sem leitos e desligadas.
+  UTI: { blue: 10, yellow: 10, green: 0, purple: 0 },
   // Enfermaria nasce sem leitos: a unidade define o quantitativo que contratou.
-  ENFERMARIA: { blue: 0, yellow: 0 },
+  ENFERMARIA: { blue: 0, yellow: 0, green: 0, purple: 0 },
   __default__: { red: 7, yellow: 6, blue: 6 },
 };
 
 export const DEFAULT_PREFIXES: Record<string, Record<string, string>> = {
-  UTI: { blue: 'U', yellow: 'U' },
-  ENFERMARIA: { blue: 'E', yellow: 'E' },
+  UTI: { blue: 'U', yellow: 'U', green: 'U', purple: 'U' },
+  ENFERMARIA: { blue: 'E', yellow: 'E', green: 'E', purple: 'E' },
   __default__: { red: 'V', yellow: 'A', blue: 'Z' },
 };
 
 export const CONFIGURABLE_SECTORS: Record<string, string[]> = {
-  UTI: ['blue', 'yellow'],
-  ENFERMARIA: ['blue', 'yellow'],
+  UTI: ['blue', 'yellow', 'green', 'purple'],
+  ENFERMARIA: ['blue', 'yellow', 'green', 'purple'],
   __default__: ['red', 'yellow', 'blue'],
 };
 

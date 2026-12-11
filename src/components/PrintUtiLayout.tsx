@@ -9,6 +9,8 @@ interface PrintUtiLayoutProps {
   outsidePatients: Patient[];
   mode: 'compact' | 'detailed';
   isPreview?: boolean;
+  /** Unidade única impressa com nome próprio (unidades 3 e 4, ou nome dado pela instituição). */
+  singleUnitLabel?: string;
 }
 
 export function PrintUtiLayout({ 
@@ -16,7 +18,8 @@ export function PrintUtiLayout({
   uti2Patients,
   outsidePatients, 
   mode,
-  isPreview = false 
+  isPreview = false,
+  singleUnitLabel,
 }: PrintUtiLayoutProps) {
 
   const isCompact = mode === 'compact';
@@ -182,7 +185,7 @@ export function PrintUtiLayout({
                 color: '#000000',
                 letterSpacing: '0.4px'
               }}>
-                Mapa UTI{unitSuffix} - {whitelabel.institution.hospitalName}
+                {singleUnitLabel ? `Mapa ${singleUnitLabel}` : `Mapa UTI${unitSuffix}`} - {whitelabel.institution.hospitalName}
                 {unitCount !== null && (
                   <span style={{ fontSize: isCompact ? '10pt' : '11pt', fontWeight: 600, color: '#4b5563', marginLeft: '8px', letterSpacing: '0.2px' }}>
                     ({unitCount} {unitCount === 1 ? 'paciente' : 'pacientes'})
@@ -221,7 +224,7 @@ export function PrintUtiLayout({
             <div className="print-content-area">
               <PrintableSectorSection
                 patients={uti1Patients}
-                sectorName="Unidade de Terapia Intensiva 1"
+                sectorName={singleUnitLabel ?? "Unidade de Terapia Intensiva 1"}
                 bgColor="#eff6ff"
                 borderColor="#3b82f6"
                 textColor="#1d4ed8"

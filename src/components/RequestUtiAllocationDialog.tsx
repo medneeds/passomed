@@ -1,3 +1,5 @@
+import { useUtiUnits } from "@/hooks/useUtiUnits";
+import { sectorOfUnit, UTI_UNITS, type UtiUnit } from "@/utils/utiUnits";
 import { useState, useRef, useEffect, KeyboardEvent } from "react";
 import { Bed, Send, ChevronDown, User, Stethoscope, FileText, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,10 +43,7 @@ interface RequestUtiAllocationDialogProps {
 }
 
 // Map UTI sectors to internal representation
-const utiSectorMap: Record<string, Patient['sector']> = {
-  "UTI 1": "blue",
-  "UTI 2": "yellow",
-};
+const utiSectorMap: Record<string, Patient['sector']> = Object.fromEntries(UTI_UNITS.map((item) => [item.unit, item.sector]));
 
 // Editable list item component
 interface EditableListItemProps {
@@ -119,7 +118,8 @@ export function RequestUtiAllocationDialog({ open, onOpenChange }: RequestUtiAll
   const { createRequest } = useBedAllocationRequests();
 
   // Form state
-  const [targetUti, setTargetUti] = useState<"UTI 1" | "UTI 2">("UTI 1");
+  const utiUnits = useUtiUnits("UTI");
+  const [targetUti, setTargetUti] = useState<UtiUnit>("UTI 1");
   const [requestingDoctorName, setRequestingDoctorName] = useState("");
   const [requestingOfficeNumber, setRequestingOfficeNumber] = useState("");
   const [patientName, setPatientName] = useState("");
@@ -291,7 +291,7 @@ export function RequestUtiAllocationDialog({ open, onOpenChange }: RequestUtiAll
       const createdPatient = await createPatient(patientData, "UTI");
 
       // Create allocation request - passes patientId, sector, bed, doctorName, officeNumber
-      const requestedSector = targetUti === "UTI 1" ? "blue" : "yellow";
+      const requestedSector = sectorOfUnit(targetUti);
       await createRequest(
         createdPatient.id,
         requestedSector,
@@ -335,23 +335,19 @@ export function RequestUtiAllocationDialog({ open, onOpenChange }: RequestUtiAll
           {/* UTI Selection */}
           <div className="space-y-2">
             <Label className="text-xs font-semibold uppercase">UTI de Destino</Label>
-            <Select value={targetUti} onValueChange={(v) => setTargetUti(v as "UTI 1" | "UTI 2")}>
+            <Select value={targetUti} onValueChange={(v) => setTargetUti(v as UtiUnit)}>
               <SelectTrigger className="h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="UTI 1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-primary border border-primary/40 bg-primary/10 px-1.5 py-0.5 rounded">1</span>
-                    <span>UTI 1</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="UTI 2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 border border-amber-400/40 bg-amber-500/10 px-1.5 py-0.5 rounded">2</span>
-                    <span>UTI 2</span>
-                  </div>
-                </SelectItem>
+                {utiUnits.map((item) => (
+                  <SelectItem key={item.unit} value={item.unit}>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${item.variant === "blue" ? "text-primary border-primary/40 bg-primary/10" : "text-amber-600 dark:text-amber-400 border-amber-400/40 bg-amber-500/10"}`}>{item.index}</span>
+                      <span>{item.label}</span>
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

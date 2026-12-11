@@ -1,3 +1,4 @@
+import { isUtiBedSector } from "@/utils/utiUnits";
 import { isInpatientDepartment } from "@/utils/departments";
 import { supabase } from "@/integrations/supabase/client";
 import { vacantPatientSlotPayload } from "@/utils/patientSlotPayload";
@@ -15,7 +16,7 @@ export function isFixedBed(
   bedNumber: string | null | undefined,
 ): boolean {
   if (!sector || !bedNumber) return false;
-  if (isInpatientDepartment(department) && sector !== "blue" && sector !== "yellow") return false;
+  if (isInpatientDepartment(department) && !isUtiBedSector(sector)) return false;
   return isWithinFixedRange(department, sector, bedNumber);
 }
 

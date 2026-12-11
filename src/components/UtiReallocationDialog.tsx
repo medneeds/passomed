@@ -1,3 +1,4 @@
+import { useUtiUnits } from "@/hooks/useUtiUnits";
 import { isInpatientDepartment, inpatientNoun, inpatientLongName, inpatientUnitLabel } from "@/utils/departments";
 import { encodePsm } from "@/utils/psmValue";
 import { useState, useEffect, useMemo } from "react";
@@ -50,6 +51,7 @@ export function UtiReallocationDialog({
   const { toast } = useToast();
   const { currentState, currentHospital } = useHospital();
   const { currentDepartment } = useDepartment();
+  const units = useUtiUnits();
 
   // Reset form when dialog opens
   useEffect(() => {
@@ -90,14 +92,12 @@ export function UtiReallocationDialog({
         return numA - numB;
       });
 
-    return {
-      "UTI 1": filterBySector("blue"),
-      "UTI 2": filterBySector("yellow"),
-    };
-  }, [allPatients, patient?.id, currentDepartment]);
+    // Um grupo de leitos vagos por unidade ativa (até quatro).
+    return Object.fromEntries(units.map((item) => [item.unit, filterBySector(item.sector)])) as Record<string, Patient[]>;
+  }, [allPatients, patient?.id, currentDepartment, units]);
 
   // Get available beds for selected unit
-  const availableBeds = targetUnit ? emptyBeds[targetUnit as keyof typeof emptyBeds] || [] : [];
+  const availableBeds = targetUnit ? emptyBeds[targetUnit] || [] : [];
 
   // Get selected target bed patient record
   const targetBedPatient = useMemo(() => {
@@ -293,7 +293,7 @@ export function UtiReallocationDialog({
 
   if (!patient) return null;
 
-  const totalEmptyBeds = emptyBeds["UTI 1"].length + emptyBeds["UTI 2"].length;
+  const totalEmptyBeds = units.reduce((sum, item) => sum + (emptyBeds[item.unit]?.length ?? 0), 0);
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -331,24 +331,17 @@ export function UtiReallocationDialog({
                 <SelectValue placeholder="Selecione a unidade" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="UTI 1">
-                  <div className="flex items-center gap-2">
-                    <BedDouble className="h-4 w-4 text-blue-500" />
-                    <span>{inpatientNoun(currentDepartment)} Unidade 1</span>
-                    <Badge variant="secondary" className="ml-2 text-xs">
-                      {emptyBeds["UTI 1"].length} vago(s)
-                    </Badge>
-                  </div>
-                </SelectItem>
-                <SelectItem value="UTI 2">
-                  <div className="flex items-center gap-2">
-                    <BedDouble className="h-4 w-4 text-amber-500" />
-                    <span>{inpatientNoun(currentDepartment)} Unidade 2</span>
-                    <Badge variant="secondary" className="ml-2 text-xs">
-                      {emptyBeds["UTI 2"].length} vago(s)
-                    </Badge>
-                  </div>
-                </SelectItem>
+                {units.map((item) => (
+                  <SelectItem key={item.unit} value={item.unit}>
+                    <div className="flex items-center gap-2">
+                      <BedDouble className={`h-4 w-4 ${item.variant === "blue" ? "text-blue-500" : "text-amber-500"}`} />
+                      <span>{item.label}</span>
+                      <Badge variant="secondary" className="ml-2 text-xs">
+                        {emptyBeds[item.unit]?.length ?? 0} vago(s)
+                      </Badge>
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

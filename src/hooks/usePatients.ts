@@ -1,3 +1,4 @@
+import { isUtiBedSector, UTI_BED_SECTORS } from "@/utils/utiUnits";
 import { useEffect, useRef, useState } from "react";
 import { getChangedPatientFields } from "@/utils/patientDiff";
 import { decodePsm, encodePsm } from "@/utils/psmValue";
@@ -17,7 +18,7 @@ import { isInpatientDepartment } from "@/utils/departments";
 
 const UTI_FIXED_BEDS = Array.from({ length: 10 }, (_, index) => `U${String(index + 1).padStart(2, '0')}`);
 const isFixedUtiBed = (sector?: string, bedNumber?: string, department: string = 'UTI') =>
-  (sector === 'blue' || sector === 'yellow') && !!bedNumber && isWithinFixedRange(department, sector, bedNumber);
+  isUtiBedSector(sector) && !!bedNumber && isWithinFixedRange(department, sector, bedNumber);
 
 
 export function usePatients(department?: Department) {
@@ -146,8 +147,8 @@ export function usePatients(department?: Department) {
       // Self-heal: UTI 1 (blue) and UTI 2 (yellow) are fixed capacity units.
       if (department && isInpatientDepartment(department)) {
         const FIXED_UTI_BEDS: { bed_number: string; sector: string; display_order: number }[] = [
-          ...getFixedBedNumbers(department, 'blue').map((b, index) => ({ bed_number: b, sector: 'blue', display_order: index + 1 })),
-          ...getFixedBedNumbers(department, 'yellow').map((b, index) => ({ bed_number: b, sector: 'yellow', display_order: index + 1 })),
+          // Unidades 3 e 4 (green, purple) têm zero leitos até a instituição contratá-las.
+          ...UTI_BED_SECTORS.flatMap((sector) => getFixedBedNumbers(department, sector).map((b, index) => ({ bed_number: b, sector, display_order: index + 1 }))),
         ];
         const existingKeys = new Set((data || []).map((p: any) => `${p.sector}:${p.bed_number}`));
         const missing = FIXED_UTI_BEDS.filter(b => !existingKeys.has(`${b.sector}:${b.bed_number}`));
@@ -196,7 +197,7 @@ export function usePatients(department?: Department) {
         name: p.name || '',
         age: p.age || '',
         birthDate: formatBirthDateDisplay((p as any).birth_date),
-        sector: p.sector as 'red' | 'yellow' | 'blue' | 'outside',
+        sector: p.sector as Patient['sector'],
         diagnoses: p.diagnoses ? p.diagnoses.split('\n').filter(Boolean) : [],
         medicalHistory: p.medical_history ? p.medical_history.split('\n').filter(Boolean) : [],
         relevantExams: p.relevant_exams ? p.relevant_exams.split('\n').filter(Boolean) : [],
@@ -511,7 +512,7 @@ export function usePatients(department?: Department) {
         name: data.name || '',
         age: data.age || '',
         birthDate: formatBirthDateDisplay((data as any).birth_date),
-        sector: data.sector as 'red' | 'yellow' | 'blue' | 'outside',
+        sector: data.sector as Patient['sector'],
         diagnoses: data.diagnoses ? data.diagnoses.split('\n').filter(Boolean) : [],
         medicalHistory: data.medical_history ? data.medical_history.split('\n').filter(Boolean) : [],
         relevantExams: data.relevant_exams ? data.relevant_exams.split('\n').filter(Boolean) : [],
@@ -730,7 +731,7 @@ export function usePatients(department?: Department) {
     name: record.name || '',
     age: record.age || '',
     birthDate: formatBirthDateDisplay(record.birth_date),
-    sector: record.sector as 'red' | 'yellow' | 'blue' | 'outside',
+    sector: record.sector as Patient['sector'],
     diagnoses: record.diagnoses ? record.diagnoses.split('\n').filter(Boolean) : [],
     medicalHistory: record.medical_history ? record.medical_history.split('\n').filter(Boolean) : [],
     relevantExams: record.relevant_exams ? record.relevant_exams.split('\n').filter(Boolean) : [],

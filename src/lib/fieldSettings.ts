@@ -107,13 +107,15 @@ export const SECTOR_NAMES_SCOPE = "SETORES_NOMES";
 export const SECTOR_FORMATS: (FieldOption & { format: string; defaultName: string })[] = [
   { key: "URGÊNCIA E EMERGÊNCIA ADULTO", label: "Emergência adulto", defaultName: "UE ADULTO", format: "Cartão em cinco colunas, PSM e notas clínicas, em três áreas por gravidade." },
   { key: "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA", label: "Emergência pediátrica", defaultName: "UE PEDIÁTRICA", format: "Mesmo formato da emergência adulto, com mapa e equipe próprios." },
-  { key: "UTI", label: "UTI", defaultName: "UTI", format: "Leitos fixos em até duas unidades, cartão completo de terapia intensiva." },
-  { key: "ENFERMARIA", label: "Enfermaria", defaultName: "ENFERMARIA", format: "Leitos fixos em até duas unidades, no formato de internação." },
+  { key: "UTI", label: "UTI", defaultName: "UTI", format: "Leitos fixos em até quatro unidades, cartão completo de terapia intensiva." },
+  { key: "ENFERMARIA", label: "Enfermaria", defaultName: "ENFERMARIA", format: "Leitos fixos em até quatro unidades, no formato de internação." },
 ];
 
 /**
- * Subsetores (áreas) de cada setor: a emergência tem até três, UTI e enfermaria até duas.
+ * Subsetores (áreas) de cada setor: a emergência tem até três, UTI e enfermaria até quatro.
  * SUBSETORES = "FORMATO|área" desligadas; SUBSETORES_NOMES = "FORMATO|área=Nome".
+ * As unidades 3 e 4 de UTI/enfermaria são opcionais: nascem desligadas e só valem quando a
+ * instituição as liga, o que fica gravado como "+FORMATO|área" na mesma lista.
  */
 export const SUBSECTORS_SCOPE = "SUBSETORES";
 export const SUBSECTOR_NAMES_SCOPE = "SUBSETORES_NOMES";
@@ -122,9 +124,11 @@ const UE_AREAS = { red: "Sala Vermelha", yellow: "Observação Amarela", blue: "
 export const SUBSECTOR_DEFAULTS: Record<string, Record<string, string>> = {
   "URGÊNCIA E EMERGÊNCIA ADULTO": UE_AREAS,
   "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA": UE_AREAS,
-  UTI: { blue: "UTI 1", yellow: "UTI 2" },
-  ENFERMARIA: { blue: "Enfermaria 1", yellow: "Enfermaria 2" },
+  UTI: { blue: "UTI 1", yellow: "UTI 2", green: "UTI 3", purple: "UTI 4" },
+  ENFERMARIA: { blue: "Enfermaria 1", yellow: "Enfermaria 2", green: "Enfermaria 3", purple: "Enfermaria 4" },
 };
+const OPTIONAL_SUBSECTORS = new Set(["UTI|green", "UTI|purple", "ENFERMARIA|green", "ENFERMARIA|purple"]);
+export const isOptionalSubsector = (department: string, sector: string) => OPTIONAL_SUBSECTORS.has(`${department}|${sector}`);
 const subsectorKey = (department: string, sector: string) => `${department}|${sector}`;
 const isKnownSubsector = (key: string) => {
   const [department, sector] = key.split("|");
@@ -142,9 +146,18 @@ export function subsectorDisplayName(settings: HiddenFieldsByDepartment, departm
   return subsectorCustomName(settings, department, sector) ?? SUBSECTOR_DEFAULTS[department ?? ""]?.[sector] ?? sector;
 }
 export function isSubsectorEnabled(settings: HiddenFieldsByDepartment, department: string | null | undefined, sector: string): boolean {
-  return !(settings[SUBSECTORS_SCOPE] ?? []).includes(subsectorKey(department ?? "", sector));
+  const key = subsectorKey(department ?? "", sector);
+  const list = settings[SUBSECTORS_SCOPE] ?? [];
+  return OPTIONAL_SUBSECTORS.has(key) ? list.includes(`+${key}`) : !list.includes(key);
 }
-export function subsectorToggleEntry(department: string, sector: string): string { return subsectorKey(department, sector); }
+/** Lista de SUBSETORES depois de ligar ou desligar uma área. */
+export function subsectorToggleList(current: string[], department: string, sector: string, on: boolean): string[] {
+  const key = subsectorKey(department, sector);
+  const entry = OPTIONAL_SUBSECTORS.has(key) ? `+${key}` : key;
+  const without = current.filter((item) => item !== entry);
+  // Área comum: fica na lista quando desligada. Área opcional: fica na lista quando ligada.
+  return OPTIONAL_SUBSECTORS.has(key) === on ? [...without, entry] : without;
+}
 export function subsectorNameEntry(department: string, sector: string, name: string): string { return `${subsectorKey(department, sector)}=${name}`; }
 
 /** Lê "FORMATO=Nome" e devolve o nome usado na instituição (ou o padrão). */
@@ -170,7 +183,10 @@ export type HiddenFieldsByDepartment = Record<string, string[]>;
 
 /** Remove chaves desconhecidas ou travadas antes de salvar. */
 export function sanitizeHiddenFields(department: string, hidden: string[]): string[] {
-  if (department === SUBSECTORS_SCOPE) return Array.from(new Set(hidden.filter(isKnownSubsector))).sort();
+  if (department === SUBSECTORS_SCOPE) {
+    const valid = (item: string) => item.startsWith("+") ? OPTIONAL_SUBSECTORS.has(item.slice(1)) : isKnownSubsector(item) && !OPTIONAL_SUBSECTORS.has(item);
+    return Array.from(new Set(hidden.filter(valid))).sort();
+  }
   if (department === SUBSECTOR_NAMES_SCOPE) {
     const byArea = new Map<string, string>();
     for (const item of hidden) {

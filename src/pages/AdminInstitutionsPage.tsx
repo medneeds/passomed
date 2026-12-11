@@ -46,8 +46,12 @@ const SECTORS: { department: string; sector: string; label: string }[] = [
   { department: UE_PED, sector: "blue", label: "UE Pediátrica · Observação Azul" },
   { department: "UTI", sector: "blue", label: "UTI 1" },
   { department: "UTI", sector: "yellow", label: "UTI 2" },
+  { department: "UTI", sector: "green", label: "UTI 3" },
+  { department: "UTI", sector: "purple", label: "UTI 4" },
   { department: "ENFERMARIA", sector: "blue", label: "Enfermaria 1" },
   { department: "ENFERMARIA", sector: "yellow", label: "Enfermaria 2" },
+  { department: "ENFERMARIA", sector: "green", label: "Enfermaria 3" },
+  { department: "ENFERMARIA", sector: "purple", label: "Enfermaria 4" },
 ];
 const keyOf = (department: string, sector: string) => `${department}|${sector}`;
 

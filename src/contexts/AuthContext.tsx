@@ -3,6 +3,8 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/app-client";
 import { useNavigate } from "react-router-dom";
 
+import { permissionRole } from "@/lib/roles";
+
 type UserRole = "admin" | "medico" | "porta" | "visitante" | "prescritor" | "uti" | "recepcao" | "enfermagem" | "fisioterapia" | null;
 type UserStatus = "pending" | "approved" | "rejected" | "suspended" | null;
 
@@ -97,7 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setRole("medico");
       } else {
-        setRole(roleData?.role as UserRole);
+        // Rotineiro e plantonista entram com as permissões do líder.
+        setRole(permissionRole(roleData?.role as string) as UserRole);
       }
 
       // Fetch user status from profiles

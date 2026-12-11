@@ -1,4 +1,7 @@
-export type SectorType = 'red' | 'yellow' | 'blue' | 'outside';
+// green e purple: terceira e quarta unidades do formato UTI/enfermaria (src/utils/utiUnits.ts).
+export type SectorType = 'red' | 'yellow' | 'blue' | 'outside' | 'green' | 'purple';
+/** Áreas do formato emergência (os cartões de UE só conhecem estas). */
+export type EmergencySectorType = 'red' | 'yellow' | 'blue' | 'outside';
 
 export type MedicalResponsibilityType = 'porta' | 'lider' | 'conjunto' | 'obstetra' | 'cirurgiao_geral' | 'traumatologista' | null;
 

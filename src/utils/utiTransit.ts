@@ -1,3 +1,4 @@
+import { isUtiUnit, unitOfSector } from "@/utils/utiUnits";
 import type { Patient } from "@/types/patient";
 import { formatBirthDateDisplay } from "@/utils/calculateDetailedAge";
 import { isBedInUtiUnit, type UtiUnit } from "@/utils/utiTransfer";
@@ -37,7 +38,7 @@ export function mapTransitRow(p: any): TransitPatient {
     medicalRecordNumber: p.medical_record_number || null,
     attendanceNumber: p.attendance_number || null,
     isVacant: false,
-    transitTargetUnit: p.transit_target_unit === "UTI 2" ? "UTI 2" : "UTI 1",
+    transitTargetUnit: isUtiUnit(p.transit_target_unit) ? p.transit_target_unit : "UTI 1",
     transitStartedAt: p.transit_started_at || null,
   };
 }
@@ -69,7 +70,7 @@ export function vacantBedsOfUnit(beds: Patient[], unit: UtiUnit): Patient[] {
 
 /** UTI unit of a fixed UTI bed (UTI 1 = blue/red, UTI 2 = yellow). */
 export function unitOfUtiBed(sector: string): UtiUnit {
-  return sector === "yellow" ? "UTI 2" : "UTI 1";
+  return unitOfSector(sector);
 }
 
 /** Minutes the patient has been waiting in transit. */

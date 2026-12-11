@@ -1,3 +1,4 @@
+import { useUtiUnits } from "@/hooks/useUtiUnits";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, BedDouble, ChevronDown, Clock, Loader2, MessageSquare, UserPlus, XCircle } from "lucide-react";
 import type { Patient } from "@/types/patient";
@@ -23,7 +24,6 @@ import {
 
 type AllocateFn = (transitId: string, bedId: string) => Promise<{ data: { target_bed?: string; unit?: string } | null; error: { message: string } | null }>;
 
-const UNITS: UtiUnit[] = ["UTI 1", "UTI 2"];
 
 function useNowTick(ms = 60000) {
   const [now, setNow] = useState(() => new Date());
@@ -182,6 +182,7 @@ function PickBedDialog({
   onAllocated?: () => void;
 }) {
   const { toast } = useToast();
+  const units = useUtiUnits("UTI");
   const [unit, setUnit] = useState<UtiUnit>("UTI 1");
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -224,9 +225,9 @@ function PickBedDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            {UNITS.map((u) => (
+            {units.map(({ unit: u, label }) => (
               <Button key={u} type="button" variant={unit === u ? "default" : "outline"} onClick={() => { setUnit(u); setSelected(null); }}>
-                {u}
+                {label}
               </Button>
             ))}
           </div>

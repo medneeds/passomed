@@ -1,12 +1,15 @@
 import type { Patient } from "@/types/patient";
 
-export type UtiUnit = 'UTI 1' | 'UTI 2';
+import { isSectorInUnit, type UtiUnit } from "@/utils/utiUnits";
+export type { UtiUnit };
 
 const UE_WARD_LABEL: Record<Patient['sector'], string> = {
   red: 'CUIDADOS ESPECIAIS',
   yellow: 'OBSERVAÇÃO AMARELA',
   blue: 'OBSERVAÇÃO AZUL',
   outside: 'FORA DAS ALAS',
+  green: 'ALA 3',
+  purple: 'ALA 4',
 };
 
 const UE_DEPARTMENT_SHORT: Record<string, string> = {
@@ -26,9 +29,9 @@ export function buildUtiDestinationLabel(unit: UtiUnit, bedNumber: string): stri
   return `${unit} – ${bedNumber}`;
 }
 
-/** UTI 1 = sectors blue/red, UTI 2 = yellow (same rule as the UTI unit selector). */
+/** UTI 1 = sectors blue/red, UTI 2 = yellow, UTI 3 = green, UTI 4 = purple. */
 export function isBedInUtiUnit(sector: string, unit: UtiUnit): boolean {
-  return unit === 'UTI 2' ? sector === 'yellow' : sector === 'blue' || sector === 'red';
+  return isSectorInUnit(sector, unit);
 }
 
 export interface UtiBedRow {

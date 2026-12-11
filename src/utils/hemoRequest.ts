@@ -1,3 +1,4 @@
+import { unitOfSector } from "@/utils/utiUnits";
 import type { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
 import { getDepartmentLabel } from "@/contexts/DepartmentContext";
@@ -70,7 +71,7 @@ export const MONTHS_PT = [
 
 /** Short sector label that fits the forms: UE ADULTO, UE PEDIÁTRICA, UTI 1, UTI 2. */
 export function hemoSectorLabel(department: string, sector: Patient["sector"]): string {
-  if (department === "UTI") return sector === "yellow" ? "UTI 2" : "UTI 1";
+  if (department === "UTI") return unitOfSector(sector);
   return getDepartmentLabel(department);
 }
 

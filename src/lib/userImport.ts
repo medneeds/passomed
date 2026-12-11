@@ -19,14 +19,10 @@ export const IMPORT_COLUMNS = [
 
 /** Papel escrito na planilha → papel do sistema. */
 export const ROLE_OPTIONS: { value: string; label: string; aliases: string[] }[] = [
-  { value: "medico", label: "Médico assistente", aliases: ["medico", "medico assistente", "assistente", "lider", "plantonista", "medico plantonista"] },
+  { value: "plantonista", label: "Plantonista", aliases: ["plantonista", "medico plantonista", "medica plantonista", "plantao"] },
+  { value: "rotineiro", label: "Rotineiro", aliases: ["rotineiro", "rotineira", "medico rotineiro", "medica rotineira", "diarista", "medico diarista", "rotina"] },
+  { value: "medico", label: "Líder", aliases: ["medico", "medico assistente", "assistente", "lider", "chefe de plantao"] },
   { value: "porta", label: "Médico da porta", aliases: ["porta", "medico da porta", "medico porta"] },
-  { value: "prescritor", label: "Prescritor", aliases: ["prescritor", "medico prescritor"] },
-  { value: "uti", label: "Médico da UTI", aliases: ["uti", "medico da uti", "medico uti", "intensivista"] },
-  { value: "enfermagem", label: "Enfermagem", aliases: ["enfermagem", "enfermeiro", "enfermeira"] },
-  { value: "fisioterapia", label: "Fisioterapia", aliases: ["fisioterapia", "fisioterapeuta"] },
-  { value: "recepcao", label: "Recepção", aliases: ["recepcao", "administrativo"] },
-  { value: "visitante", label: "Visitante", aliases: ["visitante", "somente leitura"] },
   { value: "admin", label: "Coordenador médico", aliases: ["admin", "coordenador", "coordenador medico", "coordenadora", "coordenacao"] },
 ];
 
@@ -215,7 +211,7 @@ export async function readSpreadsheet(file: File): Promise<unknown[][]> {
 /** Gera e baixa o modelo padrão, já com o nome da unidade e uma linha de exemplo. */
 export async function downloadTemplate(unitName: string): Promise<void> {
   const XLSX = await import("xlsx");
-  const example = ["EXEMPLO: Maria José da Silva (apague esta linha)", "529.982.247-25", "17/05/1988", "maria@exemplo.com", "(98) 99999-0000", "12345", "MA", unitName, "Médico assistente", "UTI"];
+  const example = ["EXEMPLO: Maria José da Silva (apague esta linha)", "529.982.247-25", "17/05/1988", "maria@exemplo.com", "(98) 99999-0000", "12345", "MA", unitName, "Plantonista", "UTI"];
   const sheet = XLSX.utils.aoa_to_sheet([Array.from(IMPORT_COLUMNS), example]);
   sheet["!cols"] = [{ wch: 44 }, { wch: 16 }, { wch: 20 }, { wch: 30 }, { wch: 18 }, { wch: 10 }, { wch: 11 }, { wch: 30 }, { wch: 22 }, { wch: 28 }];
   const guide = XLSX.utils.aoa_to_sheet([

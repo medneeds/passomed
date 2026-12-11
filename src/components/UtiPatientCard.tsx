@@ -1,3 +1,4 @@
+import { unitOfSector } from "@/utils/utiUnits";
 import { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
 import { ComorbidityTemplates, CopyMini, ItemStatusButton, PatientTimelineButton, QuickTemplates, QUICK_ALLERGIES, QUICK_DEVICES, QUICK_DIAGNOSES, QUICK_EXAMS, QUICK_PLAN, QUICK_SPECIALTIES } from "@/components/patient-card/ColumnExtras";
@@ -174,7 +175,7 @@ export function UtiPatientCard({
   const [isReallocationDialogOpen, setIsReallocationDialogOpen] = useState(false);
 
   // Derive current UTI unit from colorVariant if not provided
-  const derivedUtiUnit = currentUtiUnit || (colorVariant === 'blue' ? 'UTI 1' : 'UTI 2');
+  const derivedUtiUnit = currentUtiUnit || unitOfSector(patient.sector);
   const { namesHidden } = usePrivacy();
   const { role } = useAuth();
   const canMove = role === 'medico' || role === 'admin';

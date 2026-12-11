@@ -1,3 +1,5 @@
+import { useUtiUnits } from "@/hooks/useUtiUnits";
+import { isSectorInUnit, type UtiUnit } from "@/utils/utiUnits";
 import { isInpatientDepartment, inpatientNoun, inpatientLongName, inpatientUnitLabel } from "@/utils/departments";
 import { Patient } from "@/types/patient";
 import { Activity, ArrowRight, BedDouble, Users } from "lucide-react";
@@ -7,7 +9,7 @@ import { getFixedBedNumbers } from "@/utils/bedCapacityStore";
 
 interface UtiUnitSelectorProps {
   patients: Patient[];
-  onSelect: (unit: 'UTI 1' | 'UTI 2') => void;
+  onSelect: (unit: UtiUnit) => void;
 }
 
 export function UtiUnitSelector({ patients, onSelect }: UtiUnitSelectorProps) {
@@ -18,37 +20,20 @@ export function UtiUnitSelector({ patients, onSelect }: UtiUnitSelectorProps) {
     const beds = getFixedBedNumbers(currentDepartment, sector);
     return beds.length ? `Leitos ${beds[0]} — ${beds[beds.length - 1]}` : 'Sem leitos configurados';
   };
-  // UTI 1 = sector 'blue' or 'red' | UTI 2 = sector 'yellow'
-  const uti1 = patients.filter(p => p.sector === 'blue' || p.sector === 'red');
-  const uti2 = patients.filter(p => p.sector === 'yellow');
+  const units = useUtiUnits();
 
   const occ = (list: Patient[]) => list.filter(p => p.name && !p.isVacant).length;
 
-  const cards: Array<{
-    unit: 'UTI 1' | 'UTI 2';
-    title: string;
-    subtitle: string;
-    accentBorder: string;
-    accentDot: string;
-    list: Patient[];
-  }> = [
-    {
-      unit: 'UTI 1',
-      title: `${longName} 1`,
-      subtitle: bedRange('blue'),
-      accentBorder: 'border-l-primary/70',
-      accentDot: 'bg-primary',
-      list: uti1,
-    },
-    {
-      unit: 'UTI 2',
-      title: `${longName} 2`,
-      subtitle: bedRange('yellow'),
-      accentBorder: 'border-l-gold/80',
-      accentDot: 'bg-gold',
-      list: uti2,
-    },
-  ];
+  // Uma carta por unidade ativa na instituição (até quatro), com o nome que ela usa.
+  const cards = units.map((item) => ({
+    unit: item.unit,
+    label: item.label,
+    title: item.title,
+    subtitle: bedRange(item.sector),
+    accentBorder: item.variant === 'blue' ? 'border-l-primary/70' : 'border-l-gold/80',
+    accentDot: item.variant === 'blue' ? 'bg-primary' : 'bg-gold',
+    list: patients.filter((p) => isSectorInUnit(p.sector, item.unit)),
+  }));
 
   return (
     <div className="min-h-[calc(100vh-180px)] flex items-center justify-center px-4 py-10">
@@ -68,13 +53,13 @@ export function UtiUnitSelector({ patients, onSelect }: UtiUnitSelectorProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6", cards.length === 1 && "md:grid-cols-1 max-w-xl mx-auto")}>
           {cards.map((c) => {
             const occupied = occ(c.list);
             const total = c.list.length;
             return (
               <button
-                key={inpatientUnitLabel(currentDepartment, c.unit)}
+                key={c.unit}
                 onClick={() => onSelect(c.unit)}
                 className={cn(
                   "group text-left rounded-2xl border bg-card",
@@ -88,7 +73,7 @@ export function UtiUnitSelector({ patients, onSelect }: UtiUnitSelectorProps) {
                   <div>
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary/80 dark:text-primary-glow/90 mb-1">
                       <span className={cn("h-1.5 w-1.5 rounded-full", c.accentDot)} />
-                      {inpatientUnitLabel(currentDepartment, c.unit)}
+                      {c.label}
                     </p>
                     <h2 className="text-lg sm:text-xl font-semibold text-foreground leading-tight">
                       {c.title}

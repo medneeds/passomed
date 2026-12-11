@@ -3,7 +3,7 @@ import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { isMobileViewport } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MedicalResponsibility, Patient, PatientCategory } from "@/types/patient";
+import { EmergencySectorType, MedicalResponsibility, Patient, PatientCategory } from "@/types/patient";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -71,7 +71,8 @@ import { formatTps } from "@/utils/stayTime";
 import type { PsmState } from "@/utils/psmCycle";
 import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 
-type Sector = Patient["sector"];
+// Cartão do formato emergência: só as quatro áreas de UE (green/purple são unidades de UTI).
+type Sector = EmergencySectorType;
 type UeColumn = "diagnoses" | "antecedentes" | "exames" | "condutas" | "pendencias";
 const COLUMN_ORDER: UeColumn[] = ["diagnoses", "antecedentes", "exames", "condutas", "pendencias"];
 
@@ -247,7 +248,7 @@ export function EmergencyPatientCard({
   const { namesHidden } = usePrivacy();
   const isPediatric = currentDepartment === "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA";
   const isAdultUe = currentDepartment === "URGÊNCIA E EMERGÊNCIA ADULTO";
-  const sector: Sector = patient.sector || "blue";
+  const sector: Sector = patient.sector === "green" || patient.sector === "purple" ? "blue" : patient.sector || "blue";
   const tone = CARD_TONE[sector] || CARD_TONE.blue;
 
   const [isCollapsed, setIsCollapsed] = useState(() => forceCollapsed ?? isMobileViewport());

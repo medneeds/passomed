@@ -19,6 +19,8 @@ interface PrintUtiPreviewDialogProps {
   outsidePatients: Patient[];
   mode: 'compact' | 'detailed';
   onClose: () => void;
+  /** Unidade única com nome próprio (unidades 3 e 4): sem escolha entre UTI 1 e UTI 2. */
+  singleUnitLabel?: string;
 }
 
 export function PrintUtiPreviewDialog({ 
@@ -26,7 +28,8 @@ export function PrintUtiPreviewDialog({
   uti2Patients,
   outsidePatients, 
   mode,
-  onClose 
+  onClose,
+  singleUnitLabel,
 }: PrintUtiPreviewDialogProps) {
   const printRef = useRef<HTMLDivElement>(null);
   const isCompact = mode === 'compact';
@@ -38,8 +41,8 @@ export function PrintUtiPreviewDialog({
   const displayOutside = selectedUti === 'both' ? outsidePatients : [];
   
   const totalPatients = displayUti1.length + displayUti2.length + displayOutside.length;
-  const utiLabel = selectedUti === 'both' ? 'Ambas' : selectedUti === 'uti1' ? 'UTI 1' : 'UTI 2';
-  const utiTitle = selectedUti === 'both' ? 'Mapa UTI' : selectedUti === 'uti1' ? 'Mapa UTI 01' : 'Mapa UTI 02';
+  const utiLabel = singleUnitLabel ?? (selectedUti === 'both' ? 'Ambas' : selectedUti === 'uti1' ? 'UTI 1' : 'UTI 2');
+  const utiTitle = singleUnitLabel ? `Mapa ${singleUnitLabel}` : selectedUti === 'both' ? 'Mapa UTI' : selectedUti === 'uti1' ? 'Mapa UTI 01' : 'Mapa UTI 02';
 
   const handlePrint = () => {
     const printContent = printRef.current;
@@ -236,7 +239,7 @@ export function PrintUtiPreviewDialog({
           </h2>
           
           {/* UTI Selection Dropdown */}
-          <DropdownMenu>
+          {!singleUnitLabel && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5 h-8 px-3">
                 <span className="text-xs font-medium">{utiLabel}</span>
@@ -263,7 +266,7 @@ export function PrintUtiPreviewDialog({
                 Apenas UTI 2
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
         
         <div className="flex gap-2 flex-shrink-0">
@@ -377,7 +380,7 @@ export function PrintUtiPreviewDialog({
               {displayUti1.length > 0 && (
                 <PrintableSectorSection
                   patients={displayUti1}
-                  sectorName="Unidade de Terapia Intensiva 1"
+                  sectorName={singleUnitLabel ?? "Unidade de Terapia Intensiva 1"}
                   bgColor="#eff6ff"
                   borderColor="#3b82f6"
                   textColor="#1d4ed8"

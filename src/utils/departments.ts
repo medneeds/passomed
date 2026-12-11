@@ -1,3 +1,4 @@
+import { unitOfSector } from "@/utils/utiUnits";
 /**
  * Setores de internação que usam o mesmo formato de mapa: leitos fixos em até
  * duas unidades (1 e 2), com o cartão completo do paciente.
@@ -34,5 +35,5 @@ export function inpatientUnitLabel(department: string | null | undefined, unit: 
 
 /** Rótulo do setor (blue = unidade 1, yellow = unidade 2). */
 export function inpatientSectorLabel(department: string | null | undefined, sector: string): string {
-  return inpatientUnitLabel(department, sector === "yellow" ? "UTI 2" : "UTI 1");
+  return inpatientUnitLabel(department, unitOfSector(sector));
 }

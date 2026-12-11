@@ -19,7 +19,7 @@ import { usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
 import {
   isSectorEnabled, isSubsectorEnabled, sectorDisplayName, SECTOR_FORMATS, SECTOR_NAMES_SCOPE, SECTORS_SCOPE,
-  SUBSECTOR_DEFAULTS, SUBSECTOR_NAMES_SCOPE, SUBSECTORS_SCOPE, subsectorDisplayName, subsectorNameEntry, subsectorToggleEntry,
+  SUBSECTOR_DEFAULTS, SUBSECTOR_NAMES_SCOPE, SUBSECTORS_SCOPE, subsectorDisplayName, subsectorNameEntry, subsectorToggleList,
 } from "@/lib/fieldSettings";
 
 
@@ -61,11 +61,10 @@ export default function AdminBedsPage() {
 
   const [areaNames, setAreaNames] = useState<Record<string, string>>({});
   const toggleArea = async (dept: string, sector: string, on: boolean) => {
-    const entry = subsectorToggleEntry(dept, sector);
     const current = hiddenByDepartment[SUBSECTORS_SCOPE] ?? [];
     const activeInDept = Object.keys(SUBSECTOR_DEFAULTS[dept] ?? {}).filter((s) => s !== "outside" && isSubsectorEnabled(hiddenByDepartment, dept, s)).length;
     if (!on && sector !== "outside" && activeInDept <= 1) { toast.error("O setor precisa de pelo menos uma ala ativa."); return; }
-    const { error } = await saveHiddenFields(SUBSECTORS_SCOPE, on ? current.filter((item) => item !== entry) : [...current, entry]);
+    const { error } = await saveHiddenFields(SUBSECTORS_SCOPE, subsectorToggleList(current, dept, sector, on));
     if (error) toast.error("Não foi possível salvar. Tente novamente.");
     else toast.success(on ? "Ala ativada." : "Ala desativada: some do mapa quando não tiver paciente.");
   };

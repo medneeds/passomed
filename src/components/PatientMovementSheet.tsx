@@ -109,7 +109,7 @@ export function PatientMovementSheet({ patient, open, onOpenChange, department, 
           {step.kind === "menu" && (
             <>
               <Group icon={<Building2 className="h-4 w-4" />} title="Transferência interna" hint="O paciente continua no hospital, em outro setor">
-                {utiTransit && <Option label="UTI" hint="Escolher UTI 1 ou UTI 2" onClick={() => go({ kind: "uti" })} />}
+                {utiTransit && <Option label="UTI" hint="Escolher a unidade de destino" onClick={() => go({ kind: "uti" })} />}
                 {INTERNAL_SECTORS.map((s) => (
                   <Option key={s.label} label={s.label} hint={s.hint} onClick={() => go({ kind: "form", title: s.destination ? s.label : "Outro setor do hospital", hint: "Transferência interna", type: "TRANSFERÊNCIA", mode: "internal", destination: s.destination })} />
                 ))}

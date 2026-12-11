@@ -1,3 +1,4 @@
+import { useUtiUnits } from "@/hooks/useUtiUnits";
 import { useEffect, useMemo, useState } from "react";
 import { Patient } from "@/types/patient";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,11 +25,11 @@ interface TransferToUtiDialogProps {
   embedded?: boolean;
 }
 
-const UNITS: UtiUnit[] = ["UTI 1", "UTI 2"];
 
 export function TransferToUtiDialog({ open, onOpenChange, patient, department, onTransferred, embedded = false }: TransferToUtiDialogProps) {
   const { currentHospital, currentState } = useHospital();
   const { toast } = useToast();
+  const units = useUtiUnits("UTI");
   const [unit, setUnit] = useState<UtiUnit>("UTI 1");
   const [rows, setRows] = useState<UtiBedRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -95,7 +96,7 @@ export function TransferToUtiDialog({ open, onOpenChange, patient, department, o
         <p className="text-xs text-muted-foreground">{patient.name} sai de {originLabel} e leva os dados clínicos. A UTI decide o leito.</p>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            {UNITS.map((u) => (
+            {units.map(({ unit: u, label }) => (
               <Button
                 key={u}
                 type="button"
@@ -103,7 +104,7 @@ export function TransferToUtiDialog({ open, onOpenChange, patient, department, o
                 className={unit === u ? "bg-[hsl(var(--mv-tone,var(--primary)))] text-white hover:bg-[hsl(var(--mv-tone,var(--primary)))] hover:brightness-110" : undefined}
                 onClick={() => setUnit(u)}
               >
-                {u}
+                {label}
               </Button>
             ))}
           </div>
@@ -158,7 +159,7 @@ export function TransferToUtiDialog({ open, onOpenChange, patient, department, o
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            {UNITS.map((u) => (
+            {units.map(({ unit: u, label }) => (
               <Button
                 key={u}
                 type="button"
@@ -166,7 +167,7 @@ export function TransferToUtiDialog({ open, onOpenChange, patient, department, o
                 className={unit === u ? "bg-[hsl(var(--mv-tone,var(--primary)))] text-white hover:bg-[hsl(var(--mv-tone,var(--primary)))] hover:brightness-110" : undefined}
                 onClick={() => setUnit(u)}
               >
-                {u}
+                {label}
               </Button>
             ))}
           </div>

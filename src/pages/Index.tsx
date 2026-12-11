@@ -1,3 +1,5 @@
+import { useUtiUnits } from "@/hooks/useUtiUnits";
+import { isSectorInUnit, isUtiBedSector, isUtiUnit, unitOfSector, type UtiUnit } from "@/utils/utiUnits";
 import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { isInpatientDepartment, inpatientNoun, inpatientLongName, inpatientUnitLabel } from "@/utils/departments";
 import { useState, useEffect, useRef } from "react";
@@ -225,10 +227,17 @@ const Index = () => {
   const [isOutsideSectionOpen, setIsOutsideSectionOpen] = useState(false);
   const [outsideCardsCollapsed, setOutsideCardsCollapsed] = useState(isMobileViewport);
   // UTI unit selector — persistent per session via sessionStorage
-  const [selectedUtiUnit, setSelectedUtiUnit] = useState<'UTI 1' | 'UTI 2' | null>(() => {
+  const [selectedUtiUnit, setSelectedUtiUnit] = useState<UtiUnit | null>(() => {
     const saved = sessionStorage.getItem('selected_uti_unit');
-    return saved === 'UTI 1' || saved === 'UTI 2' ? saved : null;
+    return isUtiUnit(saved) ? saved : null;
   });
+  // Unidades ativas nesta instituição (até quatro), com o nome que ela deu a cada uma.
+  const utiUnits = useUtiUnits();
+  const activeUtiUnit = utiUnits.find((item) => item.unit === selectedUtiUnit) ?? null;
+  useEffect(() => {
+    // Unidade lembrada que foi desligada (ou é de outra instituição): volta ao seletor.
+    if (selectedUtiUnit && !utiUnits.some((item) => item.unit === selectedUtiUnit)) setSelectedUtiUnit(null);
+  }, [selectedUtiUnit, utiUnits]);
   useEffect(() => {
     if (selectedUtiUnit) sessionStorage.setItem('selected_uti_unit', selectedUtiUnit);
     else sessionStorage.removeItem('selected_uti_unit');
@@ -402,6 +411,9 @@ const Index = () => {
   const yellowPatients = filterPatients(patients.filter((p) => p.sector === "yellow"));
   const bluePatients = filterPatients(patients.filter((p) => p.sector === "blue"));
   const outsidePatients = filterPatients(patients.filter((p) => p.sector === "outside"));
+  // Terceira ou quarta unidade de UTI/enfermaria em foco (as duas primeiras seguem o fluxo de sempre).
+  const extraUnit = activeUtiUnit && activeUtiUnit.index > 2 ? activeUtiUnit : null;
+  const extraUnitPatients = extraUnit ? filterPatients(patients.filter((p) => p.sector === extraUnit.sector)) : [];
 
   const totalPatients = patients.length;
   const occupiedBeds = patients.filter((p) => !p.isVacant).length;
@@ -1021,8 +1033,8 @@ const Index = () => {
   const handlePrintSector = (sector: string) => {
     // Para UTI, usa o mesmo fluxo do botão do cabeçalho (preview dialog otimizado)
     // respeitando a unidade do setor clicado (blue = UTI 1, yellow = UTI 2).
-    if (isInpatientDepartment(currentDepartment) && (sector === "blue" || sector === "yellow")) {
-      setSelectedUtiUnit(sector === "blue" ? "UTI 1" : "UTI 2");
+    if (isInpatientDepartment(currentDepartment) && isUtiBedSector(sector)) {
+      setSelectedUtiUnit(unitOfSector(sector));
       setPreviewUtiMapMode('compact');
       return;
     }
@@ -1111,6 +1123,19 @@ const Index = () => {
               const isUnitFiltered = !printingSector && selectedUtiUnit !== null;
               const showUti1 = !isUnitFiltered || selectedUtiUnit === 'UTI 1';
               const showUti2 = !isUnitFiltered || selectedUtiUnit === 'UTI 2';
+              // Unidades 3 e 4 imprimem sozinhas, no lugar da primeira coluna, com o próprio nome.
+              if (extraUnit) {
+                return (
+                  <PrintUtiLayout
+                    uti1Patients={printingSector === "selected" ? extraUnitPatients.filter(p => selectedPatients.has(p.id)) : extraUnitPatients}
+                    uti2Patients={[]}
+                    outsidePatients={[]}
+                    singleUnitLabel={extraUnit.title}
+                    mode={printMode}
+                    isPreview={false}
+                  />
+                );
+              }
               const showOutside = !isUnitFiltered; // "Fora das alas" só sai na impressão geral
 
               return (
@@ -1186,9 +1211,10 @@ const Index = () => {
         {/* UTI preview dialog with unit selection — respeita unidade selecionada */}
         {previewUtiMapMode && (
           <PrintUtiPreviewDialog
-            uti1Patients={selectedUtiUnit === 'UTI 2' ? [] : bluePatients}
-            uti2Patients={selectedUtiUnit === 'UTI 1' ? [] : yellowPatients}
+            uti1Patients={extraUnit ? extraUnitPatients : selectedUtiUnit === 'UTI 2' ? [] : bluePatients}
+            uti2Patients={extraUnit || selectedUtiUnit === 'UTI 1' ? [] : yellowPatients}
             outsidePatients={selectedUtiUnit ? [] : outsidePatients}
+            singleUnitLabel={extraUnit?.title}
             mode={previewUtiMapMode}
             onClose={() => setPreviewUtiMapMode(null)}
           />
@@ -1500,28 +1526,20 @@ const Index = () => {
                     {/* UTI Unit Toggle (top) */}
                     <div className="flex items-center justify-between gap-3 p-2 rounded-xl border border-primary/15 dark:border-primary/25 bg-card print:hidden">
                       <div className="inline-flex items-center gap-1 bg-primary/5 dark:bg-primary/10 rounded-lg p-1">
-                        <button
-                          onClick={() => setSelectedUtiUnit('UTI 1')}
-                          className={cn(
-                            "px-3 py-1.5 text-xs font-semibold rounded-md transition-all",
-                            selectedUtiUnit === 'UTI 1'
-                              ? "bg-background text-primary dark:text-primary-glow shadow-sm border-l-2 border-l-primary/70"
-                              : "text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {inpatientUnitLabel(currentDepartment, 'UTI 1')}
-                        </button>
-                        <button
-                          onClick={() => setSelectedUtiUnit('UTI 2')}
-                          className={cn(
-                            "px-3 py-1.5 text-xs font-semibold rounded-md transition-all",
-                            selectedUtiUnit === 'UTI 2'
-                              ? "bg-background text-primary dark:text-primary-glow shadow-sm border-l-2 border-l-gold/80"
-                              : "text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {inpatientUnitLabel(currentDepartment, 'UTI 2')}
-                        </button>
+                        {utiUnits.map((item) => (
+                          <button
+                            key={item.unit}
+                            onClick={() => setSelectedUtiUnit(item.unit)}
+                            className={cn(
+                              "px-3 py-1.5 text-xs font-semibold rounded-md transition-all",
+                              selectedUtiUnit === item.unit
+                                ? cn("bg-background text-primary dark:text-primary-glow shadow-sm border-l-2", item.variant === 'blue' ? "border-l-primary/70" : "border-l-gold/80")
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
                       </div>
                       <button
                         onClick={() => setSelectedUtiUnit(null)}
@@ -1541,49 +1559,27 @@ const Index = () => {
                       onAllocated={handleTransitAllocated}
                     />
 
-                    {selectedUtiUnit === 'UTI 1' && (
+                    {activeUtiUnit && (
                       <UtiSectorSection
-                        sector="blue"
-                        patients={patients.filter(p => p.sector === 'blue' || p.sector === 'red').map(p => ({ ...p, sector: 'blue' as const }))}
+                        key={activeUtiUnit.unit}
+                        sector={activeUtiUnit.sector}
+                        patients={patients.filter(p => isSectorInUnit(p.sector, activeUtiUnit.unit)).map(p => ({ ...p, sector: activeUtiUnit.sector }))}
                         onUpdatePatient={handleUpdatePatient}
                         onUndeletePatient={handleUndeletePatient}
-                        onPrintSector={() => handlePrintSector("blue")}
-                        
+                        onPrintSector={() => handlePrintSector(activeUtiUnit.sector)}
+
                         selectionMode={selectionMode}
                         selectedPatients={selectedPatients}
                         onToggleSelection={handleToggleSelection}
-                        onReorderPatients={(reordered) => handleReorderPatients("blue", reordered)}
+                        onReorderPatients={(reordered) => handleReorderPatients(activeUtiUnit.sector, reordered)}
                         onTransfer={handleTransferPatient}
                         onPrintPatient={handlePrintPatient}
                         onRefetch={refetch}
-                        customTitle={`${inpatientLongName(currentDepartment).toUpperCase()} 1`}
-                        customIcon={<span className="w-2.5 h-2.5 rounded-full bg-primary border border-gold/50" />}
-                        colorVariant="blue"
+                        customTitle={activeUtiUnit.title.toUpperCase()}
+                        customIcon={<span className={cn("w-2.5 h-2.5 rounded-full border", activeUtiUnit.variant === 'blue' ? "bg-primary border-gold/50" : "bg-gold border-primary/40")} />}
+                        colorVariant={activeUtiUnit.variant}
                         allPatients={patients}
-                        currentUtiUnit="UTI 1"
-                        renderVacantAction={renderReceiveTransit}
-                      />
-                    )}
-                    {selectedUtiUnit === 'UTI 2' && (
-                      <UtiSectorSection
-                        sector="yellow"
-                        patients={patients.filter(p => p.sector === 'yellow').map(p => ({ ...p, sector: 'yellow' as const }))}
-                        onUpdatePatient={handleUpdatePatient}
-                        onUndeletePatient={handleUndeletePatient}
-                        onPrintSector={() => handlePrintSector("yellow")}
-                        
-                        selectionMode={selectionMode}
-                        selectedPatients={selectedPatients}
-                        onToggleSelection={handleToggleSelection}
-                        onReorderPatients={(reordered) => handleReorderPatients("yellow", reordered)}
-                        onTransfer={handleTransferPatient}
-                        onPrintPatient={handlePrintPatient}
-                        onRefetch={refetch}
-                        customTitle={`${inpatientLongName(currentDepartment).toUpperCase()} 2`}
-                        customIcon={<span className="w-2.5 h-2.5 rounded-full bg-gold border border-primary/40" />}
-                        colorVariant="yellow"
-                        allPatients={patients}
-                        currentUtiUnit="UTI 2"
+                        currentUtiUnit={activeUtiUnit.unit}
                         renderVacantAction={renderReceiveTransit}
                       />
                     )}
