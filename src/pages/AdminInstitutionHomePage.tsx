@@ -38,7 +38,7 @@ export default function AdminInstitutionHomePage() {
       const [billing, assignments, invites] = await Promise.all([
         db.rpc("platform_billing_overview"),
         db.from("user_hospital_assignments").select("user_id").eq("hospital_unit_id", institution.id),
-        db.from("user_invites").select("id", { count: "exact", head: true }).eq("hospital_unit_id", institution.id),
+        db.from("user_invites").select("role").eq("hospital_unit_id", institution.id).in("status", ["pending", "locked"]),
       ]);
       const userIds = ((assignments.data || []) as Array<{ user_id: string }>).map((row) => row.user_id);
       const admins = userIds.length
@@ -47,8 +47,11 @@ export default function AdminInstitutionHomePage() {
       if (!active) return;
       const row = ((billing.data || []) as Array<Overview & { hospital_unit_id: string }>).find((item) => item.hospital_unit_id === institution.id);
       setOverview(row ?? null);
-      const coordinators = admins.error ? 0 : admins.count ?? 0;
-      setPeople(assignments.error ? null : { coordinators, team: Math.max(0, userIds.length - coordinators) + (invites.error ? 0 : invites.count ?? 0) });
+      // Convite em aberto também conta: a pessoa já foi cadastrada, só falta o primeiro acesso.
+      const invited = ((invites.data || []) as Array<{ role: string }>);
+      const activeCoordinators = admins.error ? 0 : admins.count ?? 0;
+      const coordinators = activeCoordinators + invited.filter((invite) => invite.role === "admin").length;
+      setPeople(assignments.error ? null : { coordinators, team: Math.max(0, userIds.length - activeCoordinators) + invited.filter((invite) => invite.role !== "admin").length });
       setLoading(false);
     })();
     return () => { active = false; };

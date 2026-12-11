@@ -411,7 +411,7 @@ export function UtiPatientCard({
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground">
+                  <Button variant="ghost" size="icon" title="Ações do paciente" aria-label={`Ações do paciente do leito ${patient.bedNumber}`} className="h-6 w-6 text-muted-foreground hover:text-foreground">
                     <MoreVertical className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>

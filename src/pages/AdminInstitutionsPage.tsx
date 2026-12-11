@@ -12,7 +12,7 @@ import { ArrowRight, Building2, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/untyped";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
-import { isSectorEnabled, sectorDisplayName, subsectorDisplayName } from "@/lib/fieldSettings";
+import { isSectorEnabled, isSubsectorEnabled, sectorDisplayName, subsectorDisplayName } from "@/lib/fieldSettings";
 import {
   annualCents, billableBeds, BillingCycle, CONTRACT_STATUS_LABEL, formatBRL, monthlyCents,
   PRICE_PER_BED_CENTS, SETUP_FEE_CENTS,
@@ -112,6 +112,15 @@ export default function AdminInstitutionsPage() {
     });
     setBeds(next);
   };
+
+  // Dentro da instituição o contrato lista só o que ela usa; ala desligada com leitos continua à vista.
+  const [showAllSectors, setShowAllSectors] = useState(false);
+  const isOff = (department: string, sector: string) =>
+    !!scoped && (!isSectorEnabled(hiddenByDepartment, department) || !isSubsectorEnabled(hiddenByDepartment, department, sector));
+  const hasBeds = (department: string, sector: string) => parseInt(beds[keyOf(department, sector)] ?? "0", 10) > 0;
+  const offSectors = SECTORS.filter(({ department, sector }) => isOff(department, sector) && !hasBeds(department, sector));
+  const hiddenCount = offSectors.length;
+  const visibleSectors = showAllSectors ? SECTORS : SECTORS.filter((item) => !offSectors.includes(item));
 
   const draftTotal = SECTORS.reduce((sum, { department, sector }) => {
     const value = parseInt(beds[keyOf(department, sector)] ?? "0", 10);
@@ -238,9 +247,9 @@ export default function AdminInstitutionsPage() {
                           )}
                         </td>
                         <td className="py-2 text-right">
-                          <Button variant="outline" size="sm" onClick={() => openEditor(row)}>
+                          <Button variant={scoped && row.contracted_beds === null ? "default" : "outline"} size="sm" onClick={() => openEditor(row)}>
                             <Pencil className="h-3.5 w-3.5" />
-                            <span className="ml-1.5 hidden sm:inline">Contrato</span>
+                            <span className="ml-1.5 hidden sm:inline">{scoped && row.contracted_beds === null ? "Definir contrato" : "Contrato"}</span>
                             <span className="sr-only sm:hidden">Editar contrato de {row.hospital_name}</span>
                           </Button>
                           {!scoped && (
@@ -299,11 +308,11 @@ export default function AdminInstitutionsPage() {
             </div>
 
             <div className="space-y-2">
-              {SECTORS.map(({ department, sector, label }) => (
+              {visibleSectors.map(({ department, sector, label }) => (
                 <div key={keyOf(department, sector)} className="flex items-center justify-between gap-3">
-                  <Label htmlFor={keyOf(department, sector)} className={`font-normal ${scoped && !isSectorEnabled(hiddenByDepartment, department) ? "text-muted-foreground" : ""}`}>
+                  <Label htmlFor={keyOf(department, sector)} className={`font-normal ${isOff(department, sector) ? "text-muted-foreground" : ""}`}>
                     {sectorLabel(department, sector, label)}
-                    {scoped && !isSectorEnabled(hiddenByDepartment, department) && <span className="ml-1.5 text-xs">(setor desativado)</span>}
+                    {isOff(department, sector) && <span className="ml-1.5 text-xs">(desativado)</span>}
                   </Label>
                   <Input
                     id={keyOf(department, sector)} type="number" min={0} max={60} className="w-24"
@@ -313,6 +322,12 @@ export default function AdminInstitutionsPage() {
                 </div>
               ))}
             </div>
+
+            {scoped && hiddenCount > 0 && (
+              <button type="button" onClick={() => setShowAllSectors((value) => !value)} className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                {showAllSectors ? "Mostrar só os setores ativos" : `Mostrar também ${hiddenCount} ${hiddenCount === 1 ? "ala desativada" : "alas desativadas"}`}
+              </button>
+            )}
 
             <div className="rounded-lg border bg-muted/40 p-3 text-sm">
               <span className="font-medium">{draftTotal} leitos</span>

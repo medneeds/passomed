@@ -38,6 +38,18 @@ const EMPTY: FormState = {
   logo_url: "",
 };
 
+/** Sugestão de endereço a partir do nome: "Hospital Municipal Djalma Marques" → "hospital-municipal-djalma-marques". */
+function suggestSlug(name: string): string {
+  const words = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/)
+    .filter((word) => word && !["de", "da", "do", "das", "dos", "e"].includes(word));
+  let slug = "";
+  for (const word of words) {
+    if ((slug ? slug.length + 1 : 0) + word.length > 40) break;
+    slug = slug ? `${slug}-${word}` : word;
+  }
+  return slug;
+}
+
 function initials(name: string): string {
   const letters = name
     .split(/\s+/)
@@ -228,6 +240,11 @@ export default function AdminBrandingPage() {
                     <p className="text-xs text-muted-foreground">
                       A instituição entra por <span className="font-mono">passomed.com.br/{form.slug || "endereco"}</span>, já com a marca dela
                     </p>
+                    {!form.slug && isUsableSlug(suggestSlug(form.display_name)) && (
+                      <button type="button" onClick={() => set({ slug: suggestSlug(form.display_name) })} className="text-xs font-medium text-primary underline underline-offset-4">
+                        Usar “{suggestSlug(form.display_name)}”
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="tagline">Frase da tela de entrada (opcional)</Label>

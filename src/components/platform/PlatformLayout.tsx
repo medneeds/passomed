@@ -149,6 +149,7 @@ function ImplantationBar({ institution }: { institution: HospitalUnit }) {
   const next = IMPLANTATION_STEPS[index + 1];
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-6 sm:pb-5">
+      <style>{`[data-sonner-toaster][data-y-position="bottom"]{bottom:6.75rem!important}`}</style>
       <nav aria-label="Etapas da implantação" className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-white/60 bg-white/75 p-2 pl-3 shadow-[0_18px_50px_-18px_rgba(12,34,68,0.45)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0c2244]/80 sm:pl-4">
         <Link to={previous ? `${base}/${previous.slug}` : base} title={previous ? `Voltar para ${previous.label}` : "Voltar ao resumo"} aria-label={previous ? `Voltar para ${previous.label}` : "Voltar ao resumo"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />

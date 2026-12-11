@@ -11,7 +11,7 @@ interface LoadingScreenProps {
  * Tela de carregamento com a identidade do PassoMed: azul-marinho, dourado e branco, o "P" com a
  * cruz e o nome na mesma fonte da página institucional. Sem partículas, sem selo de versão.
  * É sempre a marca da plataforma: o nome de produto e o slogan que a instituição usa por dentro
- * (ex.: "HapMap") não entram aqui; da instituição aparece só o nome dela, em uma linha discreta.
+ * não entram aqui; da instituição aparece só o nome dela, em uma linha discreta.
  */
 export function LoadingScreen({ onComplete, duration = 2500 }: LoadingScreenProps) {
   const [isVisible, setIsVisible] = useState(true);

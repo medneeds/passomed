@@ -1,7 +1,7 @@
 import { Patient } from "@/types/patient";
 import { Button } from "@/components/ui/button";
 import { X, Download, ClipboardList, ChevronDown } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { whitelabel, getPrintTitle } from "@/config/whitelabel";
 import { PrintableSectorSection } from "./PrintableSectorSection";
 import {
@@ -40,9 +40,18 @@ export function PrintUtiPreviewDialog({
   const displayUti2 = selectedUti === 'both' || selectedUti === 'uti2' ? uti2Patients : [];
   const displayOutside = selectedUti === 'both' ? outsidePatients : [];
   
-  const totalPatients = displayUti1.length + displayUti2.length + displayOutside.length;
+  // O total conta só leitos com paciente, que é o que a tabela lista.
+  const occupied = (list: Patient[]) => list.filter((p) => p.name && !p.isVacant).length;
+  const totalPatients = occupied(displayUti1) + occupied(displayUti2) + occupied(displayOutside);
   const utiLabel = singleUnitLabel ?? (selectedUti === 'both' ? 'Ambas' : selectedUti === 'uti1' ? 'UTI 1' : 'UTI 2');
   const utiTitle = singleUnitLabel ? `Mapa ${singleUnitLabel}` : selectedUti === 'both' ? 'Mapa UTI' : selectedUti === 'uti1' ? 'Mapa UTI 01' : 'Mapa UTI 02';
+
+  // Esc fecha a prévia, como qualquer janela.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const handlePrint = () => {
     const printContent = printRef.current;

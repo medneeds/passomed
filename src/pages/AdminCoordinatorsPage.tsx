@@ -1,3 +1,4 @@
+import { CoordinatorInviteCard } from "@/components/platform/CoordinatorInviteCard";
 import { useState, useEffect } from "react";
 import { AdminShell as MainLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -280,10 +281,10 @@ export default function AdminCoordinatorsPage() {
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <UserCog className="h-6 w-6" />
-              Gerenciar Coordenadores
+              {scoped ? "Coordenação" : "Gerenciar Coordenadores"}
             </h1>
             <p className="text-muted-foreground">
-              Atribua coordenadores às unidades hospitalares
+              {scoped ? `Quem responde por ${scoped.name}: cadastre a pessoa ou atribua alguém que já é coordenador.` : "Atribua coordenadores às unidades hospitalares"}
             </p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -293,7 +294,7 @@ export default function AdminCoordinatorsPage() {
                 disabled={availableUsers.length === 0 || units.length === 0}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Nova Atribuição
+                {scoped ? "Atribuir quem já é coordenador" : "Nova Atribuição"}
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
@@ -412,7 +413,9 @@ export default function AdminCoordinatorsPage() {
           </Dialog>
         </div>
 
-        {(availableUsers.length === 0 || units.length === 0) && !loading && (
+        {scoped && <CoordinatorInviteCard unitId={scoped.id} unitName={scoped.name} />}
+
+        {!scoped && (availableUsers.length === 0 || units.length === 0) && !loading && (
           <Card className="mb-6 border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800">
             <CardContent className="pt-6">
               <p className="text-amber-800 dark:text-amber-200">

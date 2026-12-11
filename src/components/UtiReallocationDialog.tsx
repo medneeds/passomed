@@ -52,6 +52,8 @@ export function UtiReallocationDialog({
   const { currentState, currentHospital } = useHospital();
   const { currentDepartment } = useDepartment();
   const units = useUtiUnits();
+  // Nome que a instituição dá à unidade (ex.: "UCI 1"), usado na tela e no histórico.
+  const unitLabel = (unit: string) => units.find((item) => item.unit === unit)?.label ?? unit;
 
   // Reset form when dialog opens
   useEffect(() => {
@@ -255,8 +257,8 @@ export function UtiReallocationDialog({
           patient_bed: originalBedNumber,
           patient_sector: patient.sector,
           movement_type: 'REALOCAÇÃO',
-          destination: `${targetUnit} - Leito ${targetBedPatient.bedNumber}`,
-          notes: `Realocação de ${currentUtiUnit} Leito ${originalBedNumber} para ${targetUnit} Leito ${targetBedPatient.bedNumber}`,
+          destination: `${unitLabel(targetUnit)} - Leito ${targetBedPatient.bedNumber}`,
+          notes: `Realocação de ${unitLabel(currentUtiUnit)} Leito ${originalBedNumber} para ${unitLabel(targetUnit)} Leito ${targetBedPatient.bedNumber}`,
           created_by: user?.id,
           patient_snapshot: patient as any,
           department: currentDepartment,
@@ -268,7 +270,7 @@ export function UtiReallocationDialog({
         title: "Paciente realocado",
         description: isSameUnit 
           ? `${patient.name} realocado para o leito ${targetBedPatient.bedNumber}.`
-          : `${patient.name} realocado para ${targetUnit}, leito ${targetBedPatient.bedNumber}.`,
+          : `${patient.name} realocado para ${unitLabel(targetUnit)}, leito ${targetBedPatient.bedNumber}.`,
       });
 
       onSuccess?.();
@@ -315,7 +317,7 @@ export function UtiReallocationDialog({
             <div className="p-3 bg-muted rounded-lg">
               <p className="font-medium">{patient.name}</p>
               <p className="text-sm text-muted-foreground">
-                {currentUtiUnit} • Leito: {patient.bedNumber}
+                {unitLabel(currentUtiUnit)} • Leito: {patient.bedNumber}
               </p>
             </div>
           </div>
@@ -372,7 +374,7 @@ export function UtiReallocationDialog({
               ) : (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <p className="text-sm text-amber-700 dark:text-amber-400">
-                    Não há leitos vagos disponíveis em {targetUnit}.
+                    Não há leitos vagos disponíveis em {unitLabel(targetUnit)}.
                   </p>
                 </div>
               )}
@@ -384,7 +386,7 @@ export function UtiReallocationDialog({
             <div className="p-3 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg">
               <p className="text-sm text-green-700 dark:text-green-400">
                 <strong>{patient.name}</strong> será realocado para{' '}
-                <strong>{targetUnit} - Leito {targetBedPatient.bedNumber}</strong>
+                <strong>{unitLabel(targetUnit)} - Leito {targetBedPatient.bedNumber}</strong>
               </p>
             </div>
           )}
