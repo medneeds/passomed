@@ -34,6 +34,6 @@ export const UNITS: UnitEntry[] = [
     location: "Maranhão",
     keywords: ["guaras", "hap map", "hapvida"],
     codeHash: "de259891f38a45e986ea41f205cf9f27fcf2ef51d6dd981794a4d5056876ff3f",
-    externalLoginUrl: "https://hapmap.passomed.com.br/auth",
+    externalLoginUrl: "https://www.passomed.com.br/hapmap/auth",
   },
 ];

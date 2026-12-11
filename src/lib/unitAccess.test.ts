@@ -24,7 +24,7 @@ describe("unitAccess", () => {
   });
 
   it("manda instância externa para o endereço dela e unidade interna para /auth?i=", () => {
-    expect(unitLoginUrl(findUnit("hapmap")!)).toMatch(/^https:\/\/hapmap\.passomed\.com\.br\/auth\?k=[0-9a-f]{64}$/);
+    expect(unitLoginUrl(findUnit("hapmap")!)).toMatch(/^https:\/\/www\.passomed\.com\.br\/hapmap\/auth\?k=[0-9a-f]{64}$/);
     expect(unitLoginUrl({ slug: "demo", name: "x", codeHash: "y" })).toMatch(/auth\?i=demo$/);
   });
 
