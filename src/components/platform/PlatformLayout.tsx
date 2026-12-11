@@ -1,6 +1,6 @@
-import { createContext, ReactNode, useContext, useEffect } from "react";
-import { Link, NavLink, Navigate, useParams } from "react-router-dom";
-import { BedDouble, ChevronRight, FileText, LayoutGrid, ListChecks, LogOut, Palette, ReceiptText, UserCog, Users } from "lucide-react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { Link, NavLink, Navigate, useLocation, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, BedDouble, Check, ChevronRight, FileText, LayoutGrid, ListChecks, Loader2, LogOut, Palette, ReceiptText, UserCog, Users } from "lucide-react";
 import logoLight from "@/assets/logo-p-cross-light.png";
 import { useAuth } from "@/contexts/AuthContext";
 import { HospitalUnit, useHospital } from "@/contexts/HospitalContext";
@@ -24,13 +24,28 @@ const PLATFORM_NAV = [
 export const INSTITUTION_SECTIONS = [
   { slug: "", label: "Resumo", icon: LayoutGrid, text: "Situação da implantação desta instituição." },
   { slug: "marca", label: "Identidade visual", icon: Palette, text: "Nome, endereço de acesso, cores e logo." },
+  { slug: "contrato", label: "Contrato", icon: ReceiptText, text: "Plano, leitos contratados, valor e situação." },
   { slug: "leitos", label: "Setores e leitos", icon: BedDouble, text: "Setores ativos, nome de cada um e leitos por área." },
   { slug: "campos", label: "Campos e funções", icon: ListChecks, text: "Colunas, cabeçalho, registros e ações de cada setor." },
   { slug: "coordenador", label: "Coordenador", icon: UserCog, text: "Quem responde pela unidade e libera a equipe." },
   { slug: "equipe", label: "Equipe", icon: Users, text: "Importação pela planilha padrão e primeiro acesso." },
   { slug: "documentos", label: "Documentos", icon: FileText, text: "Protocolos e formulários atribuídos à instituição." },
-  { slug: "contrato", label: "Contrato", icon: ReceiptText, text: "Plano, leitos contratados, valor e situação." },
 ] as const;
+
+/** Etapas da implantação, na ordem em que precisam ser feitas (o contrato libera os leitos). */
+export const IMPLANTATION_STEPS = INSTITUTION_SECTIONS.filter((section) => section.slug);
+
+const visitedKey = (unitId: string) => `passomed.implantation.visited.${unitId}`;
+/** Etapas que o operador já abriu nesta instituição (lembrado neste navegador). */
+export function visitedSteps(unitId: string): string[] {
+  try { return JSON.parse(localStorage.getItem(visitedKey(unitId)) || "[]"); } catch { return []; }
+}
+function markVisited(unitId: string, slug: string) {
+  try {
+    const current = visitedSteps(unitId);
+    if (!current.includes(slug)) localStorage.setItem(visitedKey(unitId), JSON.stringify([...current, slug]));
+  } catch { /* sem armazenamento */ }
+}
 
 const ScopeContext = createContext<HospitalUnit | null>(null);
 /** Instituição que está sendo gerida na plataforma (null fora da gestão da plataforma). */
@@ -114,7 +129,43 @@ export function PlatformLayout({ children, institution }: { children: ReactNode;
         </div>
       )}
 
-      <main>{children}</main>
+      <main className={institution ? "pb-24" : undefined}>{children}</main>
+      {institution && <ImplantationBar institution={institution} />}
+    </div>
+  );
+}
+
+/** Rodapé fixo das telas de uma instituição: em que etapa está, voltar e seguir para a próxima. */
+function ImplantationBar({ institution }: { institution: HospitalUnit }) {
+  const { pathname } = useLocation();
+  const base = `/admin/institutions/${institution.id}`;
+  const slug = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1).split("/")[0] : "";
+  const index = IMPLANTATION_STEPS.findIndex((step) => step.slug === slug);
+
+  useEffect(() => { if (index >= 0) markVisited(institution.id, slug); }, [index, institution.id, slug]);
+  if (index < 0) return null;
+
+  const previous = IMPLANTATION_STEPS[index - 1];
+  const next = IMPLANTATION_STEPS[index + 1];
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-6 sm:pb-5">
+      <nav aria-label="Etapas da implantação" className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-white/60 bg-white/75 p-2 pl-3 shadow-[0_18px_50px_-18px_rgba(12,34,68,0.45)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0c2244]/80 sm:pl-4">
+        <Link to={previous ? `${base}/${previous.slug}` : base} title={previous ? `Voltar para ${previous.label}` : "Voltar ao resumo"} aria-label={previous ? `Voltar para ${previous.label}` : "Voltar ao resumo"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#a8841c]">Etapa {index + 1} de {IMPLANTATION_STEPS.length}</p>
+          <p className="truncate text-sm font-medium">{IMPLANTATION_STEPS[index].label}</p>
+          <ol className="mt-1.5 flex gap-1" aria-hidden>
+            {IMPLANTATION_STEPS.map((step, i) => (
+              <li key={step.slug} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", i < index ? "bg-[#c9a227]" : i === index ? "bg-[#13315e] dark:bg-white" : "bg-foreground/10")} />
+            ))}
+          </ol>
+        </div>
+        <Link to={next ? `${base}/${next.slug}` : base} className="group inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[#13315e] px-4 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#0c2244] hover:shadow-md">
+          {next ? <><span className="hidden sm:inline">Próxima: {next.label}</span><span className="sm:hidden">Próxima</span><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></> : <><Check className="h-4 w-4" /> Concluir</>}
+        </Link>
+      </nav>
     </div>
   );
 }
@@ -123,19 +174,40 @@ export function PlatformLayout({ children, institution }: { children: ReactNode;
  * Coloca uma instituição em foco: as telas dela (marca, leitos, campos, equipe) passam a
  * trabalhar com essa unidade, e o cabeçalho mostra em qual instituição o operador está.
  */
+const retriedUnits = new Set<string>();
+
 export function InstitutionScope({ children }: { children: ReactNode }) {
   const { unitId } = useParams();
-  const { hospitals, currentHospital, setCurrentHospital, isLoading } = useHospital();
+  const { hospitals, currentHospital, setCurrentHospital, isLoading, fetchStatesAndHospitals } = useHospital();
   const unit = hospitals.find((hospital) => hospital.id === unitId) ?? null;
+  // Unidade recém-cadastrada ainda não está na lista em memória: recarrega uma vez antes de desistir.
+  // A marca fica fora do componente porque recarregar a lista desmonta esta tela por um instante.
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (unit && currentHospital?.id !== unit.id) setCurrentHospital(unit);
   }, [unit, currentHospital?.id, setCurrentHospital]);
 
-  if (isLoading) return null;
+  useEffect(() => {
+    if (isLoading || unit || !unitId || retriedUnits.has(unitId)) return;
+    retriedUnits.add(unitId);
+    setRefreshing(true);
+    fetchStatesAndHospitals().finally(() => setRefreshing(false));
+  }, [isLoading, unit, unitId, fetchStatesAndHospitals]);
+
+  if (isLoading || refreshing) return <ScopeLoading />;
+  if (!unit && unitId && !retriedUnits.has(unitId)) return <ScopeLoading />;
   if (!unit) return <Navigate to="/admin/institutions" replace />;
-  if (currentHospital?.id !== unit.id) return null;
+  if (currentHospital?.id !== unit.id) return <ScopeLoading />;
   return <ScopeContext.Provider value={unit}>{children}</ScopeContext.Provider>;
+}
+
+function ScopeLoading() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground" role="status">
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Abrindo a instituição…
+    </div>
+  );
 }
 
 /**

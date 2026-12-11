@@ -188,7 +188,7 @@ export default function AdminBedsPage() {
                       Nome do setor nesta instituição
                       <Input className="mt-1" maxLength={40} value={nameDraft} onChange={(e) => setNames((n) => ({ ...n, [dept]: e.target.value }))} />
                     </label>
-                    <Button size="sm" variant="outline" onClick={() => saveName(dept)} disabled={nameDraft.trim().toUpperCase() === savedName}>
+                    <Button size="sm" variant="outline" onClick={() => saveName(dept)} disabled={nameDraft.trim() === savedName}>
                       <Save className="h-4 w-4" /><span className="ml-1">Salvar nome</span>
                     </Button>
                   </div>

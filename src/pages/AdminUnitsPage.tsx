@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useHospital } from "@/contexts/HospitalContext";
 import { PlatformLayout as MainLayout } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,7 +47,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Plus, Pencil, Trash2, Building2, Loader2 } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Building2, Loader2 } from "lucide-react";
 
 interface State {
   id: string;
@@ -75,6 +77,8 @@ export default function AdminUnitsPage() {
   });
   const [isSaving, setIsSaving] = useState(false);
   const [filterState, setFilterState] = useState<string>("all");
+  const navigate = useNavigate();
+  const { fetchStatesAndHospitals } = useHospital();
 
   useEffect(() => {
     fetchData();
@@ -137,8 +141,8 @@ export default function AdminUnitsPage() {
     setIsSaving(true);
     try {
       const dataToSave = {
-        name: formData.name.toUpperCase().trim(),
-        address: formData.address.toUpperCase().trim() || null,
+        name: formData.name.trim().replace(/\s+/g, " "),
+        address: formData.address.trim() || null,
         state_id: formData.state_id,
       };
 
@@ -150,12 +154,23 @@ export default function AdminUnitsPage() {
 
         if (error) throw error;
         toast.success("Unidade atualizada com sucesso!");
+        await fetchStatesAndHospitals();
       } else {
-        const { error } = await supabase
+        const { data: created, error } = await supabase
           .from("hospital_units")
-          .insert(dataToSave);
+          .insert(dataToSave)
+          .select("id")
+          .single();
 
         if (error) throw error;
+        // A gestão precisa enxergar a unidade nova antes de abrir a implantação dela.
+        await fetchStatesAndHospitals();
+        if (created?.id) {
+          toast.success("Unidade cadastrada. Vamos à implantação.");
+          setIsDialogOpen(false);
+          navigate(`/admin/institutions/${created.id}`);
+          return;
+        }
         toast.success("Unidade cadastrada com sucesso!");
       }
 
@@ -183,6 +198,7 @@ export default function AdminUnitsPage() {
       if (error) throw error;
       toast.success("Unidade excluída com sucesso!");
       fetchData();
+      fetchStatesAndHospitals();
     } catch (error: any) {
       console.error("Erro ao excluir unidade:", error);
       if (error.message?.includes("foreign key")) {
@@ -256,7 +272,7 @@ export default function AdminUnitsPage() {
                     placeholder="Ex: Hospital Central"
                     value={formData.name}
                     onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value.toUpperCase() })
+                      setFormData({ ...formData, name: e.target.value })
                     }
                   />
                 </div>
@@ -267,7 +283,7 @@ export default function AdminUnitsPage() {
                     placeholder="Endereço completo da unidade"
                     value={formData.address}
                     onChange={(e) =>
-                      setFormData({ ...formData, address: e.target.value.toUpperCase() })
+                      setFormData({ ...formData, address: e.target.value })
                     }
                   />
                 </div>
@@ -369,9 +385,13 @@ export default function AdminUnitsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
+                          <Button asChild size="sm" variant="outline">
+                            <Link to={`/admin/institutions/${unit.id}`}>Gerenciar <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label={`Editar ${unit.name}`}
                             onClick={() => handleOpenDialog(unit)}
                           >
                             <Pencil className="h-4 w-4" />

@@ -42,7 +42,7 @@ const signUpSchema = z.object({
   fullName: z.string()
     .trim()
     .min(3, { message: "NOME COMPLETO OBRIGATÓRIO (MIN. 3 CARACTERES)" })
-    .regex(/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ\s.]+$/, { message: "NOME: APENAS LETRAS MAIÚSCULAS" }),
+    .regex(/^[\p{L}\s.'-]+$/u, { message: "NOME: APENAS LETRAS" }),
   crm: z.string()
     .trim()
     .regex(/^[A-Z0-9/\-\s]*$/, { message: "REGISTRO: APENAS MAIÚSCULAS E NÚMEROS" })
@@ -50,7 +50,7 @@ const signUpSchema = z.object({
     .or(z.literal("")),
   specialty: z.string()
     .trim()
-    .regex(/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ\s]*$/, { message: "ESPECIALIDADE: APENAS LETRAS MAIÚSCULAS" })
+    .regex(/^[\p{L}\s.'/-]*$/u, { message: "ESPECIALIDADE: APENAS LETRAS" })
     .optional()
     .or(z.literal("")),
   phone: z.string()
@@ -435,9 +435,9 @@ export function IndividualSignUpForm({
             <Input
               type="text"
               value={formData.fullName}
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value.toUpperCase() })}
+              onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
               placeholder="SEU NOME COMPLETO AQUI"
-              className="h-9 pl-10 bg-gray-50 border border-gray-200 rounded-lg text-sm uppercase"
+              className="h-9 pl-10 bg-gray-50 border border-gray-200 rounded-lg text-sm"
               disabled={loading}
             />
           </div>
@@ -572,13 +572,13 @@ export function IndividualSignUpForm({
               <Input
                 type="text"
                 value={formData.specialty}
-                onChange={(e) => setFormData({ ...formData, specialty: e.target.value.toUpperCase() })}
+                onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
                 placeholder={
                   isMedicina ? "CLÍNICO GERAL, CARDIOLOGISTA..." 
                   : isEnfermagem ? "EMERGÊNCIA, UTI, CENTRO CIRÚRGICO..." 
                   : "TRAUMATO, NEURO, RESPIRATÓRIA..."
                 }
-                className="h-9 pl-10 bg-gray-50 border border-gray-200 rounded-lg text-sm uppercase"
+                className="h-9 pl-10 bg-gray-50 border border-gray-200 rounded-lg text-sm"
                 disabled={loading}
               />
             </div>
@@ -594,9 +594,9 @@ export function IndividualSignUpForm({
               <Input
                 type="text"
                 value={formData.specialty}
-                onChange={(e) => setFormData({ ...formData, specialty: e.target.value.toUpperCase() })}
+                onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
                 placeholder={isGestao ? "COORDENADOR MÉDICO, DIRETOR..." : "RECEPCIONISTA, AUXILIAR ADMINISTRATIVO..."}
-                className="h-9 pl-10 bg-gray-50 border border-gray-200 rounded-lg text-sm uppercase"
+                className="h-9 pl-10 bg-gray-50 border border-gray-200 rounded-lg text-sm"
                 disabled={loading}
               />
             </div>

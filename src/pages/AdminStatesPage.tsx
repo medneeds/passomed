@@ -99,7 +99,7 @@ export default function AdminStatesPage() {
     setIsSaving(true);
     try {
       const dataToSave = {
-        name: formData.name.toUpperCase().trim(),
+        name: formData.name.trim().replace(/\s+/g, " "),
         abbreviation: formData.abbreviation.toUpperCase().trim(),
       };
 
@@ -193,7 +193,7 @@ export default function AdminStatesPage() {
                     placeholder="Ex: Maranhão"
                     value={formData.name}
                     onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value.toUpperCase() })
+                      setFormData({ ...formData, name: e.target.value })
                     }
                   />
                 </div>

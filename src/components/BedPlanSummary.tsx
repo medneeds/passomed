@@ -47,7 +47,7 @@ export function BedPlanSummary() {
 
   const contracted = summary.contracted_beds;
   const remaining = contracted === null ? null : contracted - summary.configured_beds;
-  const activeItems = summary.items.filter((item) => item.beds > 0);
+  const activeItems = (summary.items ?? []).filter((item) => item.beds > 0);
   const isAnnual = summary.billing_cycle === "annual";
   const billable = summary.billable_beds ?? contracted ?? summary.configured_beds;
   const minimumApplies = contracted !== null && billable > contracted;

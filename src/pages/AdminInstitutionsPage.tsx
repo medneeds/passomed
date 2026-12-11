@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowRight, Building2, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/untyped";
+import { useFieldSettings } from "@/hooks/useFieldSettings";
+import { isSectorEnabled, sectorDisplayName, subsectorDisplayName } from "@/lib/fieldSettings";
 import {
   annualCents, billableBeds, BillingCycle, CONTRACT_STATUS_LABEL, formatBRL, monthlyCents,
   PRICE_PER_BED_CENTS, SETUP_FEE_CENTS,
@@ -61,6 +63,10 @@ export default function AdminInstitutionsPage() {
   const [price, setPrice] = useState("19,90");
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [saving, setSaving] = useState(false);
+  // Dentro da instituição, o contrato mostra os nomes que ela deu aos setores e alas.
+  const { hiddenByDepartment } = useFieldSettings();
+  const sectorLabel = (department: string, sector: string, fallback: string) =>
+    scoped ? `${sectorDisplayName(hiddenByDepartment, department)} · ${subsectorDisplayName(hiddenByDepartment, department, sector)}` : fallback;
 
   const rows = useMemo(() => (scoped ? allRows.filter((row) => row.hospital_unit_id === scoped.id) : allRows), [allRows, scoped]);
 
@@ -291,7 +297,10 @@ export default function AdminInstitutionsPage() {
             <div className="space-y-2">
               {SECTORS.map(({ department, sector, label }) => (
                 <div key={keyOf(department, sector)} className="flex items-center justify-between gap-3">
-                  <Label htmlFor={keyOf(department, sector)} className="font-normal">{label}</Label>
+                  <Label htmlFor={keyOf(department, sector)} className={`font-normal ${scoped && !isSectorEnabled(hiddenByDepartment, department) ? "text-muted-foreground" : ""}`}>
+                    {sectorLabel(department, sector, label)}
+                    {scoped && !isSectorEnabled(hiddenByDepartment, department) && <span className="ml-1.5 text-xs">(setor desativado)</span>}
+                  </Label>
                   <Input
                     id={keyOf(department, sector)} type="number" min={0} max={60} className="w-24"
                     value={beds[keyOf(department, sector)] ?? "0"}

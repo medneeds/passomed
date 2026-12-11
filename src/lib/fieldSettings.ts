@@ -187,7 +187,7 @@ export function sanitizeHiddenFields(department: string, hidden: string[]): stri
     for (const item of hidden) {
       const format = SECTOR_FORMATS.find((option) => item.startsWith(`${option.key}=`));
       const name = format ? item.slice(format.key.length + 1).trim().replace(/\s+/g, " ").slice(0, 40) : "";
-      if (format && name && name.toUpperCase() !== format.defaultName) byFormat.set(format.key, name.toUpperCase());
+      if (format && name && name.toUpperCase() !== format.defaultName) byFormat.set(format.key, name);
     }
     return Array.from(byFormat, ([format, name]) => `${format}=${name}`).sort();
   }

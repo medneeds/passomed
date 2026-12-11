@@ -100,7 +100,7 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
         body: {
           username: formData.username.toUpperCase(),
           password: formData.password.toUpperCase(),
-          fullName: formData.fullName.toUpperCase(),
+          fullName: formData.fullName.trim(),
           crm: formData.crm || null,
           specialty: formData.specialty || null,
           phone: formData.phone || null,
@@ -217,9 +217,9 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value.toUpperCase() })}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                     placeholder="NOME COMPLETO"
-                    className="pl-10 uppercase"
+                    className="pl-10"
                     disabled={loading}
                   />
                 </div>
@@ -245,9 +245,9 @@ export function CreateUserDialog({ open, onOpenChange, onSuccess }: CreateUserDi
                     <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       value={formData.specialty}
-                      onChange={(e) => setFormData({ ...formData, specialty: e.target.value.toUpperCase() })}
+                      onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
                       placeholder="CLÍNICO"
-                      className="pl-10 uppercase"
+                      className="pl-10"
                       disabled={loading}
                     />
                   </div>
