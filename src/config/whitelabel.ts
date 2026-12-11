@@ -173,6 +173,9 @@ const DEFAULTS = {
   print: { ...whitelabel.print },
 };
 
+/** Identidade da plataforma em si (PassoMed), que não muda com a marca da instituição. */
+export const PLATFORM_IDENTITY = { name: DEFAULTS.platform.name, slogan: DEFAULTS.platform.slogan, loadingText: DEFAULTS.platform.loadingText } as const;
+
 /** Tons da marca em hexadecimal — para impressão/PDF, onde variável CSS não chega. */
 export const brandHex = { ...brandHexTones(null) };
 
