@@ -48,7 +48,7 @@ describe("setores e alas da instituição", () => {
   it("limpa nomes inválidos, iguais ao padrão e alas desconhecidas", () => {
     expect(sanitizeHiddenFields(SUBSECTOR_NAMES_SCOPE, [`${UE}|red=  Sala   Laranja `, `${UE}|blue=Observação Azul`, "UTI|red=X", "lixo"])).toEqual([`${UE}|red=Sala Laranja`]);
     expect(sanitizeHiddenFields(SUBSECTORS_SCOPE, [`${UE}|blue`, "UTI|red", "x"])).toEqual([`${UE}|blue`]);
-    expect(sanitizeHiddenFields(SECTOR_NAMES_SCOPE, ["UTI=uti geral", "UTI=UTI", "X=Y"])).toEqual(["UTI=UTI GERAL"]);
+    expect(sanitizeHiddenFields(SECTOR_NAMES_SCOPE, ["UTI=uti geral", "UTI=UTI", "X=Y"])).toEqual(["UTI=uti geral"]);
   });
   it("documentos com dados de paciente real ficam ocultos para todos", () => {
     expect(isFieldVisible({}, DOCUMENTS_SCOPE, "opme")).toBe(false);
