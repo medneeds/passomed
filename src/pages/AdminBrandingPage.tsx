@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Palette, RotateCcw, Save, Upload } from "lucide-react";
+import { Check, Loader2, Palette, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/integrations/supabase/untyped";
@@ -90,6 +90,7 @@ export default function AdminBrandingPage() {
           accent_color: data?.accent_color ?? "",
           logo_url: data?.logo_url ?? "",
         });
+        savedPrint.current = null;
         setLoading(false);
       });
     return () => { cancelled = true; };
@@ -154,45 +155,60 @@ export default function AdminBrandingPage() {
     }
     const { data } = supabase.storage.from("branding").getPublicUrl(path);
     set({ logo_url: data.publicUrl });
-    toast.success("Logo enviado. Clique em Salvar para aplicar.");
+    toast.success("Logo enviado e aplicado.");
   };
 
-  const handleSave = async () => {
-    if (!currentHospital?.id) return;
-    if (!form.display_name.trim()) {
-      toast.error("Informe o nome da instituição.");
-      return;
-    }
-    if (!primaryValid || !accentValid) {
-      toast.error("Use cores no formato #RRGGBB.");
-      return;
-    }
-    if (!slugValid) {
-      toast.error("Endereço inválido: use letras minúsculas, números e hífen.");
-      return;
-    }
+  // Salvamento automático: grava sozinho pouco depois da última alteração válida.
+  const canSave = !!form.display_name.trim() && primaryValid && accentValid && slugValid;
+  const fingerprint = JSON.stringify(draft());
+  const savedPrint = useRef<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const pending = useRef<{ print: string; payload: InstitutionBranding } | null>(null);
+
+  const persist = async (payload: InstitutionBranding, print: string) => {
+    if (!payload.hospital_unit_id || print === savedPrint.current) return;
     setSaving(true);
-    const payload = draft();
     const { error } = await db
       .from("institution_branding")
       .upsert(payload, { onConflict: "hospital_unit_id" });
     setSaving(false);
     if (error) {
-      toast.error(
+      setSaveError(
         error.code === "23505"
           ? "Esse endereço já está em uso por outra instituição."
           : "Não foi possível salvar: " + error.message,
       );
       return;
     }
+    setSaveError(null);
+    savedPrint.current = print;
     savedRef.current = { ...savedRef.current, ...payload };
-    toast.success("Identidade visual salva.");
     await refreshBranding();
   };
 
+  useEffect(() => {
+    if (loading) return;
+    // Primeira leitura: o que veio do banco é o ponto de partida, não uma alteração.
+    if (savedPrint.current === null) { savedPrint.current = fingerprint; return; }
+    if (!canSave || fingerprint === savedPrint.current) { pending.current = null; return; }
+    const payload = draft();
+    pending.current = { print: fingerprint, payload };
+    const timer = setTimeout(() => { pending.current = null; void persist(payload, fingerprint); }, 900);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fingerprint, loading, canSave]);
+
+  // Saiu da tela antes do tempo: grava o que estava pendente.
+  useEffect(() => () => {
+    if (pending.current) void persist(pending.current.payload, pending.current.print);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const dirty = !loading && savedPrint.current !== null && fingerprint !== savedPrint.current;
+
   const handleRestoreDefault = () => {
     set({ primary_color: "", accent_color: "", logo_url: "" });
-    toast.info("Cores e logo voltaram ao padrão. Clique em Salvar para aplicar.");
+    toast.info("Cores e logo voltaram ao padrão.");
   };
 
   return (
@@ -305,10 +321,16 @@ export default function AdminBrandingPage() {
               </Card>
 
               <div className="flex flex-wrap gap-3">
-                <Button onClick={handleSave} disabled={saving}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  <span className="ml-2">Salvar</span>
-                </Button>
+                <p role="status" className={`flex items-center gap-2 text-sm ${saveError || (dirty && !canSave) ? "text-destructive" : "text-muted-foreground"}`}>
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : !saveError && !dirty ? <Check className="h-4 w-4 text-emerald-600" /> : null}
+                  {saveError
+                    ?? (saving ? "Salvando…"
+                      : !dirty ? "Tudo salvo automaticamente"
+                      : !form.display_name.trim() ? "Informe o nome da instituição para salvar"
+                      : !primaryValid || !accentValid ? "Use cores no formato #RRGGBB para salvar"
+                      : !slugValid ? "Endereço inválido: use letras minúsculas, números e hífen"
+                      : "Salvando…")}
+                </p>
                 <Button type="button" variant="outline" onClick={handleRestoreDefault}>
                   <RotateCcw className="h-4 w-4" />
                   <span className="ml-2">Voltar ao padrão</span>

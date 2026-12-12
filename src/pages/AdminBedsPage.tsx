@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { AdminShell as MainLayout } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, BedDouble, Save } from "lucide-react";
+import { Loader2, BedDouble } from "lucide-react";
 import { toast } from "sonner";
 import { isInpatientDepartment, inpatientSectorLabel } from "@/utils/departments";
 import { DEPARTMENTS, DEPARTMENT_LABELS, Department } from "@/contexts/DepartmentContext";
@@ -52,7 +51,10 @@ export default function AdminBedsPage() {
     if (error) toast.error("Não foi possível salvar. Tente novamente.");
     else toast.success(on ? "Setor ativado nesta instituição." : "Setor desativado: some do mapa, os dados continuam guardados.");
   };
+  const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") e.currentTarget.blur(); };
   const saveName = async (dept: string) => {
+    const typed = names[dept];
+    if (typed === undefined || typed.trim() === sectorDisplayName(hiddenByDepartment, dept)) return;
     const others = (hiddenByDepartment[SECTOR_NAMES_SCOPE] ?? []).filter((item) => !item.startsWith(`${dept}=`));
     const { error } = await saveHiddenFields(SECTOR_NAMES_SCOPE, [...others, `${dept}=${names[dept] ?? ""}`]);
     if (error) toast.error("Não foi possível salvar o nome.");
@@ -70,6 +72,8 @@ export default function AdminBedsPage() {
   };
   const saveAreaName = async (dept: string, sector: string) => {
     const k = `${dept}|${sector}`;
+    const typed = areaNames[k];
+    if (typed === undefined || typed.trim() === subsectorDisplayName(hiddenByDepartment, dept, sector)) return;
     const others = (hiddenByDepartment[SUBSECTOR_NAMES_SCOPE] ?? []).filter((item) => !item.startsWith(`${k}=`));
     const { error } = await saveHiddenFields(SUBSECTOR_NAMES_SCOPE, [...others, subsectorNameEntry(dept, sector, areaNames[k] ?? "")]);
     if (error) toast.error("Não foi possível salvar o nome.");
@@ -81,7 +85,8 @@ export default function AdminBedsPage() {
   const handleSave = async (dept: Department, sector: string) => {
     const k = keyOf(dept, sector);
     const raw = drafts[k];
-    const value = raw === undefined ? getCount(dept, sector) : parseInt(raw, 10);
+    if (raw === undefined || raw === String(getCount(dept, sector))) return;
+    const value = parseInt(raw, 10);
     if (Number.isNaN(value) || value < 0 || value > 60) {
       toast.error("Informe um número entre 0 e 60.");
       return;
@@ -136,7 +141,7 @@ export default function AdminBedsPage() {
             <p className="text-sm text-muted-foreground">
               {currentHospital?.name ?? "Unidade atual"} — ative os setores que a instituição tem, dê o nome
               que ela usa e, em cada ala, o nome e a quantidade de leitos. Quando o contrato aumentar, é aqui
-              que se ajusta. São quatro formatos de mapa: emergência adulto, emergência pediátrica, UTI e enfermaria.
+              que se ajusta. Tudo é salvo automaticamente ao sair de cada campo. São quatro formatos de mapa: emergência adulto, emergência pediátrica, UTI e enfermaria.
             </p>
           </div>
         </div>
@@ -185,11 +190,8 @@ export default function AdminBedsPage() {
                   <div className="flex flex-wrap items-end gap-2">
                     <label className="min-w-[220px] flex-1 text-xs font-medium text-muted-foreground">
                       Nome do setor nesta instituição
-                      <Input className="mt-1" maxLength={40} value={nameDraft} onChange={(e) => setNames((n) => ({ ...n, [dept]: e.target.value }))} />
+                      <Input className="mt-1" maxLength={40} value={nameDraft} onChange={(e) => setNames((n) => ({ ...n, [dept]: e.target.value }))} onBlur={() => saveName(dept)} onKeyDown={blurOnEnter} />
                     </label>
-                    <Button size="sm" variant="outline" onClick={() => saveName(dept)} disabled={nameDraft.trim() === savedName}>
-                      <Save className="h-4 w-4" /><span className="ml-1">Salvar nome</span>
-                    </Button>
                   </div>
                   {sectors.map((sector) => {
                     const k = keyOf(dept, sector);
@@ -214,8 +216,7 @@ export default function AdminBedsPage() {
                           <label className="flex-1 text-xs text-muted-foreground">
                             Ala · prefixo <Badge variant="secondary">{prefix}</Badge> · {preview}
                             <span className="mt-1 flex gap-2">
-                              <Input maxLength={40} value={areaDraft} disabled={!areaActive} onChange={(e) => setAreaNames((n) => ({ ...n, [k]: e.target.value }))} />
-                              <Button size="sm" variant="outline" className="h-10" onClick={() => saveAreaName(dept, sector)} disabled={!areaActive || areaDraft.trim() === label}>Salvar nome</Button>
+                              <Input maxLength={40} value={areaDraft} disabled={!areaActive} onChange={(e) => setAreaNames((n) => ({ ...n, [k]: e.target.value }))} onBlur={() => saveAreaName(dept, sector)} onKeyDown={blurOnEnter} />
                             </span>
                           </label>
                         </div>
@@ -231,19 +232,12 @@ export default function AdminBedsPage() {
                             onChange={(e) =>
                               setDrafts((d) => ({ ...d, [k]: e.target.value }))
                             }
+                            onBlur={() => handleSave(dept, sector)}
+                            onKeyDown={blurOnEnter}
                           />
-                          <Button
-                            size="sm"
-                            onClick={() => handleSave(dept, sector)}
-                            disabled={saving === k || draft === String(current)}
-                          >
-                            {saving === k ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Save className="h-4 w-4" />
-                            )}
-                            <span className="ml-1">Salvar leitos</span>
-                          </Button>
+                          <span className="w-16 text-xs text-muted-foreground" role="status">
+                            {saving === k ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Salvando" /> : "leitos"}
+                          </span>
                         </div>
                       </div>
                     );
@@ -259,8 +253,7 @@ export default function AdminBedsPage() {
                         <label className="min-w-[240px] flex-1 text-xs text-muted-foreground">
                           Fora das alas · sem leito fixo, para pacientes em vigilância aguardando alocação
                           <span className="mt-1 flex gap-2">
-                            <Input maxLength={40} value={areaDraft} disabled={!areaActive} onChange={(e) => setAreaNames((n) => ({ ...n, [k]: e.target.value }))} />
-                            <Button size="sm" variant="outline" className="h-10" onClick={() => saveAreaName(dept, "outside")} disabled={!areaActive || areaDraft.trim() === label}>Salvar nome</Button>
+                            <Input maxLength={40} value={areaDraft} disabled={!areaActive} onChange={(e) => setAreaNames((n) => ({ ...n, [k]: e.target.value }))} onBlur={() => saveAreaName(dept, "outside")} onKeyDown={blurOnEnter} />
                           </span>
                         </label>
                       </div>

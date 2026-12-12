@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminShell, PlatformLayout, usePlatformInstitution } from "@/components/platform/PlatformLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRight, Building2, Loader2, Pencil, Plus } from "lucide-react";
+import { clearDraft, readDraft, writeDraft } from "@/lib/localDraft";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/untyped";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
@@ -110,7 +111,38 @@ export default function AdminInstitutionsPage() {
       // Sem contrato ainda: começa zerado para o operador digitar só o que foi vendido.
       next[keyOf(department, sector)] = found ? String(found.fixed_bed_count) : "0";
     });
-    setBeds(next);
+    baseline.current = JSON.stringify({
+      beds: next, status: row.status ?? "trial",
+      price: (cents / 100).toFixed(2).replace(".", ","),
+      cycle: row.billing_cycle === "annual" ? "annual" : "monthly",
+    });
+    // Contrato que ficou pela metade neste navegador volta como estava.
+    const kept = readDraft<{ beds: Record<string, string>; status: string; price: string; cycle: BillingCycle }>(`contract.${row.hospital_unit_id}`);
+    if (kept) {
+      setBeds({ ...next, ...kept.beds });
+      setStatus(kept.status); setPrice(kept.price); setCycle(kept.cycle);
+      setDraftRestored(true);
+    } else {
+      setBeds(next);
+      setDraftRestored(false);
+    }
+    setDraftReady(row.hospital_unit_id);
+  };
+  const baseline = useRef("");
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftReady, setDraftReady] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editing || draftReady !== editing.hospital_unit_id) return;
+    // Só vira rascunho o que difere do que está gravado.
+    const now = { beds, status, price, cycle };
+    if (JSON.stringify(now) === baseline.current) clearDraft(`contract.${editing.hospital_unit_id}`);
+    else writeDraft(`contract.${editing.hospital_unit_id}`, now);
+  }, [beds, status, price, cycle, editing, draftReady]);
+  const discardDraft = () => {
+    if (!editing) return;
+    clearDraft(`contract.${editing.hospital_unit_id}`);
+    setDraftReady(null);
+    void openEditor(editing);
   };
 
   // Dentro da instituição o contrato lista só o que ela usa; ala desligada com leitos continua à vista.
@@ -165,6 +197,8 @@ export default function AdminInstitutionsPage() {
       toast.error("Não foi possível salvar o contrato: " + error.message);
       return;
     }
+    clearDraft(`contract.${editing.hospital_unit_id}`);
+    setDraftReady(null);
     toast.success(`Contrato salvo: ${draftTotal} leitos, ${draftSummary}.`);
     setEditing(null);
     load();
@@ -275,6 +309,12 @@ export default function AdminInstitutionsPage() {
             <DialogDescription>
               Informe os leitos vendidos por setor. O hospital não consegue configurar mais leitos do que o total daqui.
             </DialogDescription>
+            {draftRestored && (
+              <p className="rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                Recuperamos o que você tinha preenchido e ainda não salvou.{" "}
+                <button type="button" className="font-medium underline underline-offset-2" onClick={discardDraft}>Descartar</button>
+              </p>
+            )}
           </DialogHeader>
 
           <div className="space-y-4">

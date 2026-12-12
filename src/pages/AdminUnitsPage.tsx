@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { clearDraft, readDraft, writeDraft } from "@/lib/localDraft";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -76,6 +77,12 @@ export default function AdminUnitsPage() {
     state_id: "",
   });
   const [isSaving, setIsSaving] = useState(false);
+  // Cadastro novo em andamento fica guardado neste navegador até ser salvo.
+  useEffect(() => {
+    if (!isDialogOpen || editingUnit) return;
+    if (formData.name || formData.address || formData.state_id) writeDraft("unit-new", formData);
+    else clearDraft("unit-new");
+  }, [formData, isDialogOpen, editingUnit]);
   const [filterState, setFilterState] = useState<string>("all");
   const navigate = useNavigate();
   const { fetchStatesAndHospitals } = useHospital();
@@ -127,7 +134,8 @@ export default function AdminUnitsPage() {
       });
     } else {
       setEditingUnit(null);
-      setFormData({ name: "", address: "", state_id: "" });
+      // Retoma o cadastro que ficou pela metade.
+      setFormData(readDraft<typeof formData>("unit-new") ?? { name: "", address: "", state_id: "" });
     }
     setIsDialogOpen(true);
   };
@@ -163,6 +171,7 @@ export default function AdminUnitsPage() {
           .single();
 
         if (error) throw error;
+        clearDraft("unit-new");
         // A gestão precisa enxergar a unidade nova antes de abrir a implantação dela.
         await fetchStatesAndHospitals();
         if (created?.id) {
