@@ -1,3 +1,5 @@
+import { PatientBankPanel } from "@/components/PatientBankPanel";
+import { UserRoundSearch } from "lucide-react";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { DOCUMENTS_SCOPE } from "@/lib/fieldSettings";
 import passomedIcon from "@/assets/passomed-icon.png";
@@ -128,6 +130,7 @@ export function AppTopNav() {
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
 
   // Trilho lateral: estreito (só ícones) por padrão; a escolha fica guardada no navegador.
+  const [showBank, setShowBank] = useState(false);
   const [railOpen, setRailOpen] = useState<boolean>(() => {
     try { return localStorage.getItem(RAIL_KEY) === "1"; } catch { return false; }
   });
@@ -326,14 +329,14 @@ export function AppTopNav() {
   const institutionName = branding?.display_name || branding?.platform_name || "";
   const institutionShort = (branding?.abbreviation || institutionName.split(/\s+/).map((w) => w[0]).join("")).slice(0, 3).toUpperCase();
   const logo = onPlatformRoute || !branding ? (
-    <img src={passomedIcon} alt="PassoMed" title="PassoMed · gestão da plataforma" className="h-8 w-8 shrink-0 object-contain" />
+    <img src={passomedIcon} alt="PassoMed" title="PassoMed · gestão da plataforma" className={cn("shrink-0 object-contain transition-all duration-200", railOpen ? "h-11 w-11" : "h-8 w-8")} />
   ) : institutionLogo ? (
-    <img src={institutionLogo} alt={institutionName} title={institutionName} className="h-8 max-w-[7rem] shrink-0 object-contain" />
+    <img src={institutionLogo} alt={institutionName} title={institutionName} className={cn("shrink-0 object-contain transition-all duration-200", railOpen ? "h-11 max-w-[10rem]" : "h-8 max-w-[2.5rem]")} />
   ) : (
     <div
       aria-label={institutionName}
       title={institutionName}
-      className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-primary px-1.5 text-[11px] font-bold tracking-wide text-primary-foreground"
+      className={cn("flex shrink-0 items-center justify-center rounded-xl bg-primary px-1.5 font-bold tracking-wide text-primary-foreground transition-all duration-200", railOpen ? "h-11 min-w-11 text-sm" : "h-8 min-w-8 text-[11px]")}
     >
       {institutionShort || "—"}
     </div>
@@ -528,23 +531,42 @@ export function AppTopNav() {
         >
           <Tooltip>
             <TooltipTrigger asChild>
-              <button onClick={toggleRail} aria-label={railOpen ? "Recolher menu" : "Expandir menu"} aria-expanded={railOpen} className={cn(RAIL_HANDLE, "-right-3")}>
+              <button onClick={toggleRail} aria-label={railOpen ? "Recolher menu" : "Expandir menu"} aria-expanded={railOpen} className={cn(RAIL_HANDLE, "-right-3", !railOpen && "top-[70px]")}>
                 {railOpen ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </button>
             </TooltipTrigger>
             <TooltipContent side="right"><p className="text-xs">{railOpen ? "Recolher menu" : "Expandir menu"}</p></TooltipContent>
           </Tooltip>
-          <div className={cn("flex h-[60px] shrink-0 items-center gap-2.5", railOpen ? "px-4" : "justify-center")}>
+          {/* Marca no menu: a logo da instituição ampliada e o nome logo abaixo. */}
+          <div className={cn("flex h-[88px] shrink-0 flex-col justify-center", railOpen ? "items-start gap-2 px-5" : "items-center")}>
             {logo}
             {railOpen && (
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold tracking-tight text-sidebar-foreground">{onPlatformRoute ? "PassoMed" : (branding?.platform_name || institutionName || "PassoMed")}</p>
-                <p className="truncate text-[10px] text-sidebar-foreground/50">{onPlatformRoute ? "Gestão da plataforma" : institutionName}</p>
-              </div>
+              <p className="max-w-full truncate text-[10.5px] font-semibold uppercase leading-none tracking-[0.2em] text-sidebar-foreground/60">
+                {onPlatformRoute || !branding ? "Gestão da plataforma" : institutionName}
+              </p>
             )}
           </div>
 
           <div className={cn("flex-1 overflow-y-auto overflow-x-hidden pb-2", !railOpen && "flex flex-col items-center gap-1.5 pt-2")}>
+            {!onPlatformRoute && (railOpen ? (
+              <div className="px-3 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setShowBank(true)}
+                  className="app-glass-surface flex h-9 w-full items-center gap-2 overflow-hidden rounded-xl border border-border/60 px-3 text-left text-[13px] text-sidebar-foreground/55 transition-all duration-200 hover:border-primary/40 hover:text-sidebar-foreground"
+                >
+                  <UserRoundSearch className="h-4 w-4 shrink-0 text-primary/80" />
+                  <span className="truncate">Buscar paciente</span>
+                </button>
+              </div>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" onClick={() => setShowBank(true)} aria-label="Buscar paciente" className={RAIL_BUTTON}><UserRoundSearch className="h-[18px] w-[18px]" /></button>
+                </TooltipTrigger>
+                <TooltipContent side="right"><p className="text-xs">Buscar paciente</p></TooltipContent>
+              </Tooltip>
+            ))}
             {groups.map((g) => {
               if (railOpen) return renderGroupSection(g);
               if (g.key !== "documentos") return renderGroupButton(g);
@@ -586,6 +608,8 @@ export function AppTopNav() {
         </aside>
       )}
 
+
+      <PatientBankPanel open={showBank} onOpenChange={setShowBank} />
 
       {/* Painel de documentos: abre ao lado do menu, sem tirar o mapa da tela. */}
       {!isMobile && docsOpen && (

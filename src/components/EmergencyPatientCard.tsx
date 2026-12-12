@@ -1,3 +1,4 @@
+import { SMART_ADMISSION_EVENT } from "@/utils/patientBank";
 import { useUnitSectors } from "@/hooks/useUnitSectors";
 import { useFieldSettings } from "@/hooks/useFieldSettings";
 import { isMobileViewport } from "@/hooks/use-mobile";
@@ -271,6 +272,12 @@ export function EmergencyPatientCard({
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [examCurvesOpen, setExamCurvesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // Alocação vinda do banco de pacientes pode pedir a admissão inteligente deste leito.
+  useEffect(() => {
+    const onOpen = (e: Event) => { if ((e as CustomEvent<{ patientId: string }>).detail?.patientId === patient.id) setInfoOpen(true); };
+    window.addEventListener(SMART_ADMISSION_EVENT, onOpen);
+    return () => window.removeEventListener(SMART_ADMISSION_EVENT, onOpen);
+  }, [patient.id]);
   const [sepsisWizardOpen, setSepsisWizardOpen] = useState(false);
   const [strokeWizardOpen, setStrokeWizardOpen] = useState(false);
   const [chestPainWizardOpen, setChestPainWizardOpen] = useState(false);
@@ -364,11 +371,6 @@ export function EmergencyPatientCard({
   // e no canto da linha do paciente (celular).
   const actionControls = (
     <>
-              {canEdit && (
-                <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)} className="h-6 w-6 text-muted-foreground hover:text-primary" title="Edição avançada">
-                  <Edit className="h-3 w-3" />
-                </Button>
-              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" title="Ações do paciente">

@@ -23,6 +23,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useHospital } from "@/contexts/HospitalContext";
 import { TrendingUp, Skull, ArrowLeftRight } from "lucide-react";
+import { withBankFlag } from "@/utils/patientBank";
+import { useQueryClient } from "@tanstack/react-query";
 import { isPalliativePatient } from "@/utils/palliative";
 import { usePalliativeFarewell } from "@/contexts/PalliativeFarewellContext";
 
@@ -117,6 +119,11 @@ export function PatientMovementDialog({
     }
   }, [isOpen]);
 
+  // Saída do hospital (alta, evasão ou transferência externa): o médico decide se mantém o paciente no banco.
+  const asksBank = movementType === "ALTA" || (movementType === "TRANSFERÊNCIA" && mode !== "internal");
+  const [keepInBank, setKeepInBank] = useState<boolean | null>(null);
+  const queryClient = useQueryClient();
+  useEffect(() => { if (isOpen) setKeepInBank(null); }, [isOpen, patient?.id, movementType, mode]);
   const config = movementType ? movementConfig[movementType] : null;
   const Icon = config?.icon;
 
@@ -133,6 +140,11 @@ export function PatientMovementDialog({
         description: "Por favor, selecione ou especifique o destino da transferência.",
         variant: "destructive",
       });
+      return;
+    }
+
+    if (asksBank && keepInBank === null) {
+      toast({ title: "Falta uma decisão", description: "Informe se o paciente fica no banco de pacientes.", variant: "destructive" });
       return;
     }
 
@@ -165,7 +177,7 @@ export function PatientMovementDialog({
           notes: notes || null,
           responsible_doctor: responsibleDoctor || null,
           created_by: user?.id,
-          patient_snapshot: patient as any,
+          patient_snapshot: withBankFlag(patient, asksBank && keepInBank === true) as any,
           department: patientDepartment,
           state_id: currentState.id,
           hospital_unit_id: currentHospital.id,
@@ -177,8 +189,9 @@ export function PatientMovementDialog({
 
       toast({
         title: mode === "evasion" ? "Evasão registrada" : `${config?.title} realizado com sucesso`,
-        description: `${movementType.toLowerCase()} registrado(a) no histórico.`,
+        description: asksBank && keepInBank ? "Registrado no histórico e mantido no banco de pacientes." : `${movementType.toLowerCase()} registrado(a) no histórico.`,
       });
+      if (asksBank && keepInBank) void queryClient.invalidateQueries({ queryKey: ["patient-bank"] });
 
       // 1) Trigger the palliative farewell overlay FIRST, while we still hold
       //    the patient reference and BEFORE onSuccess unmounts the card.
@@ -310,6 +323,26 @@ export function PatientMovementDialog({
         <label className="block"><span className={LABEL}>Observações</span>
           <textarea className={`${FIELD} notes-scroll h-28 resize-y py-2`} value={notes} onChange={(e) => setNotes(e.target.value.toUpperCase())} placeholder="Opcional" />
         </label>
+{asksBank && (
+          <div>
+            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Manter no banco de pacientes? *</span>
+            <div role="radiogroup" aria-label="Manter no banco de pacientes" className="grid grid-cols-2 gap-2">
+              {([[true, "Sim, manter", "Fica na busca de pacientes, com o histórico"], [false, "Não", "Vai só para o histórico de movimentações"]] as const).map(([value, label, hint]) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={keepInBank === value}
+                  onClick={() => setKeepInBank(value)}
+                  className={`rounded-xl border px-3 py-2 text-left transition-all duration-200 ${keepInBank === value ? "border-primary/60 bg-primary/10 shadow-sm" : "border-border/60 hover:border-primary/35 hover:bg-primary/[0.04]"}`}
+                >
+                  <span className="block text-sm font-semibold text-foreground">{label}</span>
+                  <span className="block text-[11px] leading-snug text-muted-foreground">{hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="flex items-center justify-end gap-2 pt-1">
           <button type="button" onClick={handleClose} disabled={isSubmitting} className="h-9 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-50">Voltar</button>
           <button type="button" onClick={handleSubmit} disabled={isSubmitting || (mode === "internal" && !presetDestination && !customDestination.trim())} className="h-9 rounded-lg bg-[hsl(var(--mv-tone,var(--primary)))] px-4 text-sm font-semibold text-white shadow-sm transition-all hover:brightness-110 disabled:opacity-50">
@@ -396,7 +429,27 @@ export function PatientMovementDialog({
               className="resize-none"
             />
           </div>
-        </div>
+          {asksBank && (
+            <div>
+              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Manter no banco de pacientes? *</span>
+              <div role="radiogroup" aria-label="Manter no banco de pacientes" className="grid grid-cols-2 gap-2">
+                {([[true, "Sim, manter", "Fica na busca de pacientes, com o histórico"], [false, "Não", "Vai só para o histórico de movimentações"]] as const).map(([value, label, hint]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="radio"
+                    aria-checked={keepInBank === value}
+                    onClick={() => setKeepInBank(value)}
+                    className={`rounded-xl border px-3 py-2 text-left transition-all duration-200 ${keepInBank === value ? "border-primary/60 bg-primary/10 shadow-sm" : "border-border/60 hover:border-primary/35 hover:bg-primary/[0.04]"}`}
+                  >
+                    <span className="block text-sm font-semibold text-foreground">{label}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">{hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>

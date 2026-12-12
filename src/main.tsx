@@ -9,15 +9,6 @@ import { PatientsPrefetchProvider } from "./contexts/PatientsPrefetchContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App.tsx";
 import "./index.css";
-import "@fontsource/cormorant-garamond/400.css";
-import "@fontsource/cormorant-garamond/500.css";
-import "@fontsource/cormorant-garamond/600.css";
-import "@fontsource/cormorant-garamond/700.css";
-import "@fontsource/karla/300.css";
-import "@fontsource/karla/400.css";
-import "@fontsource/karla/500.css";
-import "@fontsource/karla/600.css";
-import "@fontsource/karla/700.css";
 // Landing page fonts — escopadas via classes font-landing-display / font-landing-sans
 import "@fontsource/dm-serif-display/400.css";
 import "@fontsource/fira-sans/300.css";

@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Karla', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['"Cormorant Garamond"', 'ui-serif', 'Georgia', 'serif'],
-        serif: ['"Cormorant Garamond"', 'ui-serif', 'Georgia', 'serif'],
+        sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        display: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        serif: ['ui-serif', 'Georgia', 'serif'],
         'landing-display': ['"DM Serif Display"', 'ui-serif', 'Georgia', 'serif'],
         'landing-sans': ['"Fira Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },

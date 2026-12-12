@@ -161,19 +161,14 @@
   * {
     @apply border-border;
   }
+  /* Fonte do sistema (SF Pro no iPhone e no Mac, Segoe no Windows): a mesma leitura limpa
+     da versão Glass 4.0. A landing usa as próprias fontes (font-landing-*). */
   body {
     @apply bg-background text-foreground;
-    font-family: 'Karla', ui-sans-serif, system-ui, sans-serif;
-    font-feature-settings: 'ss01', 'cv01';
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-
-  h1, h2, h3 {
-    font-family: 'Cormorant Garamond', ui-serif, Georgia, serif;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  h1 { letter-spacing: -0.02em; }
 
   /* Force light tokens inside print previews / PDF dialogs */
   .print-light {
