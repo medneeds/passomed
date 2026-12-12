@@ -19,9 +19,10 @@ describe("unidades do formato UTI", () => {
     expect(isUtiBedSector("red")).toBe(false);
     expect(isUtiBedSector("outside")).toBe(false);
   });
-  it("configura quatro alas em UTI e enfermaria, as novas sem leitos", () => {
+  it("configura quatro alas em UTI e enfermaria, todas sem leitos até a gestão definir", () => {
     expect(CONFIGURABLE_SECTORS.UTI).toEqual(["blue", "yellow", "green", "purple"]);
-    expect(getDefaultFixedBedCount("UTI", "blue")).toBe(10);
+    expect(getDefaultFixedBedCount("UTI", "blue")).toBe(0);
+    expect(getDefaultFixedBedCount("URGÊNCIA E EMERGÊNCIA ADULTO", "red")).toBe(0);
     expect(getDefaultFixedBedCount("UTI", "green")).toBe(0);
     expect(getDefaultFixedBedCount("ENFERMARIA", "purple")).toBe(0);
   });

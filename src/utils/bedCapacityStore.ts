@@ -4,7 +4,7 @@
  * Source of truth is the `sector_bed_capacities` table (managed in the admin panel).
  * Values are cached in-memory for the currently selected hospital unit so that
  * synchronous helpers (bed naming, fixed-bed detection, self-heal) can read them.
- * Falls back to the historical hardcoded defaults when no row exists.
+ * Without a row the sector has no fixed beds (a new unit starts empty).
  */
 
 export type CapacityRow = {
@@ -14,12 +14,12 @@ export type CapacityRow = {
   fixed_bed_count: number;
 };
 
+// Toda unidade nasce sem leitos: o quantitativo só existe depois que a gestão
+// define o contrato (ou ajusta a ala em "Setores e leitos"). Nada é presumido.
 export const DEFAULT_FIXED_COUNTS: Record<string, Record<string, number>> = {
-  // Unidades 3 e 4 (green, purple) nascem sem leitos e desligadas.
-  UTI: { blue: 10, yellow: 10, green: 0, purple: 0 },
-  // Enfermaria nasce sem leitos: a unidade define o quantitativo que contratou.
+  UTI: { blue: 0, yellow: 0, green: 0, purple: 0 },
   ENFERMARIA: { blue: 0, yellow: 0, green: 0, purple: 0 },
-  __default__: { red: 7, yellow: 6, blue: 6 },
+  __default__: { red: 0, yellow: 0, blue: 0 },
 };
 
 export const DEFAULT_PREFIXES: Record<string, Record<string, string>> = {
