@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowRight, Building2, Copy, ExternalLink, Inbox, KeyRound, Loader2, LogOut, ShieldCheck, User,
+  ArrowRight, Building2, Copy, ExternalLink, Inbox, KeyRound, Loader2, LogOut, ShieldCheck, Sparkles, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import logoLight from "@/assets/logo-p-cross-light.png";
@@ -11,6 +11,7 @@ import { useLeadsSummary } from "@/hooks/useLeadsSummary";
 import { db } from "@/integrations/supabase/untyped";
 import { CONTRACT_STATUS_LABEL, formatBRL } from "@/lib/billing";
 import { institutionUrl, remember } from "@/lib/institutionSlug";
+import { enterDemo } from "@/demo/demoMode";
 
 const glass =
   "border border-white/15 bg-white/[0.07] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_24px_60px_-24px_rgba(4,14,32,0.7)]";
@@ -239,6 +240,9 @@ function AdminHub() {
               <Link to="/admin/leads" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#13315e] hover:underline">
                 <Inbox className="h-4 w-4" /> Cadastros da landing{summary?.new ? ` (${summary.new} novos)` : ""}
               </Link>
+              <button type="button" onClick={() => enterDemo()} title="Hospital Modelo com pacientes fictícios, fora da carteira" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d9b84a]/60 bg-[#fbf6e6] px-4 text-sm font-medium text-[#13315e] transition-colors hover:bg-[#f5ebc9]">
+                <Sparkles className="h-4 w-4 text-[#a8841c]" /> Abrir demonstração
+              </button>
               <Link to="/admin/units" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#13315e] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1b4788]">
                 <Building2 className="h-4 w-4" /> Cadastrar unidade
               </Link>

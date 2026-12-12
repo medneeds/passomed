@@ -2,6 +2,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { isDemoMode, DEMO_AUTH_KEY } from '@/demo/demoMode';
+import { demoFetch } from '@/demo/demoFetch';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -9,10 +11,30 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    storage: brokeredPreviewStorage(),
-    persistSession: true,
-    autoRefreshToken: true,
-  }
-});
+// Demonstração (passomed.com.br/demo): o mesmo app, ligado a um banco simulado nesta aba.
+// Nada sai para a rede e a sessão real do usuário não é tocada.
+const DEMO = isDemoMode();
+
+class DemoSocket {
+  readyState = 0;
+  binaryType = "arraybuffer";
+  onopen: unknown = null; onclose: unknown = null; onerror: unknown = null; onmessage: unknown = null;
+  constructor(public url: string) {}
+  send() { /* sem servidor */ }
+  close() { this.readyState = 3; }
+}
+
+export const supabase = DEMO
+  ? createClient<Database>("https://demo.passomed.invalid", "demo", {
+      global: { fetch: demoFetch },
+      auth: { storage: window.sessionStorage, storageKey: DEMO_AUTH_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+      // Sem servidor de tempo real na demo: um soquete que nunca conecta evita tentativas de rede.
+      realtime: { transport: DemoSocket as unknown as typeof WebSocket },
+    })
+  : createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        storage: brokeredPreviewStorage(),
+        persistSession: true,
+        autoRefreshToken: true,
+      }
+    });

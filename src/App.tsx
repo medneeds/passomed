@@ -20,6 +20,7 @@ import { findUnit, isUnitUnlocked } from "@/lib/unitAccess";
 
 import { AdminRoute } from "@/components/AdminRoute";
 import { DemoBanner } from "@/components/DemoBanner";
+import { DemoEntry, DemoModeBar } from "@/demo/DemoModeBar";
 
 
 import { GoProtectedRoute } from "./pages/go/GoProtectedRoute";
@@ -153,6 +154,7 @@ const App = () => {
       <PalliativeFarewellProvider>
       <TooltipProvider>
         <DemoBanner />
+        <DemoModeBar />
         <Toaster />
         <Sonner />
         <Suspense fallback={null}>
@@ -477,6 +479,7 @@ const App = () => {
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         {/* Endereço próprio de cada instituição: passomed.com.br/<instituição> */}
+        <Route path="/demo" element={<DemoEntry />} />
         <Route path="/:institutionSlug" element={<InstitutionEntry />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
