@@ -5,12 +5,14 @@ import { CONFIGURABLE_SECTORS, getDefaultFixedBedCount } from "@/utils/bedCapaci
 import { permissionRole, hasSystemAccess, roleLabel } from "@/lib/roles";
 
 describe("unidades do formato UTI", () => {
-  it("são quatro, cada uma com o seu setor", () => {
-    expect(UTI_UNITS.map((item) => `${item.unit}=${item.sector}`)).toEqual(["UTI 1=blue", "UTI 2=yellow", "UTI 3=green", "UTI 4=purple"]);
+  it("são cinco, cada uma com o seu setor", () => {
+    expect(UTI_UNITS.map((item) => `${item.unit}=${item.sector}`)).toEqual(["UTI 1=blue", "UTI 2=yellow", "UTI 3=green", "UTI 4=purple", "UTI 5=orange"]);
     expect(sectorOfUnit("UTI 3")).toBe("green");
     expect(unitOfSector("purple")).toBe("UTI 4");
     expect(isUtiUnit("UTI 4")).toBe(true);
-    expect(isUtiUnit("UTI 5")).toBe(false);
+    expect(isUtiUnit("UTI 5")).toBe(true);
+    expect(unitOfSector("orange")).toBe("UTI 5");
+    expect(isUtiUnit("UTI 6")).toBe(false);
   });
   it("mantém o setor antigo 'red' dentro da UTI 1 e fora dos leitos fixos", () => {
     expect(unitOfSector("red")).toBe("UTI 1");
@@ -19,8 +21,9 @@ describe("unidades do formato UTI", () => {
     expect(isUtiBedSector("red")).toBe(false);
     expect(isUtiBedSector("outside")).toBe(false);
   });
-  it("configura quatro alas em UTI e enfermaria, as novas sem leitos", () => {
-    expect(CONFIGURABLE_SECTORS.UTI).toEqual(["blue", "yellow", "green", "purple"]);
+  it("configura cinco alas em UTI e enfermaria, as novas sem leitos", () => {
+    expect(CONFIGURABLE_SECTORS.UTI).toEqual(["blue", "yellow", "green", "purple", "orange"]);
+    expect(getDefaultFixedBedCount("UTI", "orange")).toBe(0);
     expect(getDefaultFixedBedCount("UTI", "blue")).toBe(0);
     expect(getDefaultFixedBedCount("URGÊNCIA E EMERGÊNCIA ADULTO", "red")).toBe(0);
     expect(getDefaultFixedBedCount("UTI", "green")).toBe(0);

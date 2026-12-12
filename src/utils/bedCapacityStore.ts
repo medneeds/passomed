@@ -19,20 +19,20 @@ export type CapacityRow = {
  * conforme o contrato (sector_bed_capacities). Manter igual a public.default_bed_layout() no banco.
  */
 export const DEFAULT_FIXED_COUNTS: Record<string, Record<string, number>> = {
-  UTI: { blue: 0, yellow: 0, green: 0, purple: 0 },
-  ENFERMARIA: { blue: 0, yellow: 0, green: 0, purple: 0 },
+  UTI: { blue: 0, yellow: 0, green: 0, purple: 0, orange: 0 },
+  ENFERMARIA: { blue: 0, yellow: 0, green: 0, purple: 0, orange: 0 },
   __default__: { red: 0, yellow: 0, blue: 0 },
 };
 
 export const DEFAULT_PREFIXES: Record<string, Record<string, string>> = {
-  UTI: { blue: 'U', yellow: 'U', green: 'U', purple: 'U' },
-  ENFERMARIA: { blue: 'E', yellow: 'E', green: 'E', purple: 'E' },
+  UTI: { blue: 'U', yellow: 'U', green: 'U', purple: 'U', orange: 'U' },
+  ENFERMARIA: { blue: 'E', yellow: 'E', green: 'E', purple: 'E', orange: 'E' },
   __default__: { red: 'V', yellow: 'A', blue: 'Z' },
 };
 
 export const CONFIGURABLE_SECTORS: Record<string, string[]> = {
-  UTI: ['blue', 'yellow', 'green', 'purple'],
-  ENFERMARIA: ['blue', 'yellow', 'green', 'purple'],
+  UTI: ['blue', 'yellow', 'green', 'purple', 'orange'],
+  ENFERMARIA: ['blue', 'yellow', 'green', 'purple', 'orange'],
   __default__: ['red', 'yellow', 'blue'],
 };
 

@@ -72,7 +72,7 @@ import { formatTps } from "@/utils/stayTime";
 import type { PsmState } from "@/utils/psmCycle";
 import { RELEASED_BED_FIELDS } from "@/utils/releaseBed";
 
-// Cartão do formato emergência: só as quatro áreas de UE (green/purple são unidades de UTI).
+// Cartão do formato emergência: só as quatro áreas de UE (green/purple/orange são unidades de UTI).
 type Sector = EmergencySectorType;
 type UeColumn = "diagnoses" | "antecedentes" | "exames" | "condutas" | "pendencias";
 const COLUMN_ORDER: UeColumn[] = ["diagnoses", "antecedentes", "exames", "condutas", "pendencias"];
@@ -249,7 +249,7 @@ export function EmergencyPatientCard({
   const { namesHidden } = usePrivacy();
   const isPediatric = currentDepartment === "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA";
   const isAdultUe = currentDepartment === "URGÊNCIA E EMERGÊNCIA ADULTO";
-  const sector: Sector = patient.sector === "green" || patient.sector === "purple" ? "blue" : patient.sector || "blue";
+  const sector: Sector = patient.sector === "green" || patient.sector === "purple" || patient.sector === "orange" ? "blue" : patient.sector || "blue";
   const tone = CARD_TONE[sector] || CARD_TONE.blue;
 
   const [isCollapsed, setIsCollapsed] = useState(() => forceCollapsed ?? isMobileViewport());

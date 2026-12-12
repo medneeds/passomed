@@ -1,9 +1,9 @@
 /**
- * Unidades (alas) do formato UTI e enfermaria: até quatro por instituição.
+ * Unidades (alas) do formato UTI e enfermaria: até cinco por instituição.
  *
  * Por dentro, cada unidade é um setor da tabela de pacientes e um nome fixo usado em
- * movimentações e trânsito ("UTI 1"…"UTI 4"). O nome que a instituição enxerga (ex.: "UCI 1")
- * vem de Setores e leitos. As unidades 3 e 4 nascem desligadas: só aparecem quando a
+ * movimentações e trânsito ("UTI 1"…"UTI 5"). O nome que a instituição enxerga (ex.: "UCI 1")
+ * vem de Setores e leitos. As unidades 3, 4 e 5 nascem desligadas: só aparecem quando a
  * instituição as ativa. O setor antigo "red" da UTI continua contando como UTI 1.
  */
 export const UTI_UNITS = [
@@ -11,6 +11,7 @@ export const UTI_UNITS = [
   { unit: "UTI 2", sector: "yellow", index: 2, variant: "yellow" },
   { unit: "UTI 3", sector: "green", index: 3, variant: "blue" },
   { unit: "UTI 4", sector: "purple", index: 4, variant: "yellow" },
+  { unit: "UTI 5", sector: "orange", index: 5, variant: "blue" },
 ] as const;
 
 export type UtiUnit = (typeof UTI_UNITS)[number]["unit"];

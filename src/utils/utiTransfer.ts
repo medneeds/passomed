@@ -10,6 +10,7 @@ const UE_WARD_LABEL: Record<Patient['sector'], string> = {
   outside: 'FORA DAS ALAS',
   green: 'ALA 3',
   purple: 'ALA 4',
+  orange: 'ALA 5',
 };
 
 const UE_DEPARTMENT_SHORT: Record<string, string> = {
@@ -29,7 +30,7 @@ export function buildUtiDestinationLabel(unit: UtiUnit, bedNumber: string): stri
   return `${unit} – ${bedNumber}`;
 }
 
-/** UTI 1 = sectors blue/red, UTI 2 = yellow, UTI 3 = green, UTI 4 = purple. */
+/** UTI 1 = sectors blue/red, UTI 2 = yellow, UTI 3 = green, UTI 4 = purple, UTI 5 = orange. */
 export function isBedInUtiUnit(sector: string, unit: UtiUnit): boolean {
   return isSectorInUnit(sector, unit);
 }

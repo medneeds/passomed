@@ -124,10 +124,10 @@ const UE_AREAS = { red: "Sala Vermelha", yellow: "Observação Amarela", blue: "
 export const SUBSECTOR_DEFAULTS: Record<string, Record<string, string>> = {
   "URGÊNCIA E EMERGÊNCIA ADULTO": UE_AREAS,
   "URGÊNCIA E EMERGÊNCIA PEDIÁTRICA": UE_AREAS,
-  UTI: { blue: "UTI 1", yellow: "UTI 2", green: "UTI 3", purple: "UTI 4" },
-  ENFERMARIA: { blue: "Enfermaria 1", yellow: "Enfermaria 2", green: "Enfermaria 3", purple: "Enfermaria 4" },
+  UTI: { blue: "UTI 1", yellow: "UTI 2", green: "UTI 3", purple: "UTI 4", orange: "UTI 5" },
+  ENFERMARIA: { blue: "Enfermaria 1", yellow: "Enfermaria 2", green: "Enfermaria 3", purple: "Enfermaria 4", orange: "Enfermaria 5" },
 };
-const OPTIONAL_SUBSECTORS = new Set(["UTI|green", "UTI|purple", "ENFERMARIA|green", "ENFERMARIA|purple"]);
+const OPTIONAL_SUBSECTORS = new Set(["UTI|green", "UTI|purple", "UTI|orange", "ENFERMARIA|green", "ENFERMARIA|purple", "ENFERMARIA|orange"]);
 export const isOptionalSubsector = (department: string, sector: string) => OPTIONAL_SUBSECTORS.has(`${department}|${sector}`);
 const subsectorKey = (department: string, sector: string) => `${department}|${sector}`;
 const isKnownSubsector = (key: string) => {

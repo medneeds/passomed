@@ -84,4 +84,12 @@ export const UNITS: UnitEntry[] = [
     keywords: ["upa", "upa 24h", "grande ilha", "paco", "lumiar", "maiobao"],
     codeHash: "be25e13393ea7699f3b422366d37c2d0db62fb7a6f1cb0eaa4f6cb61e1f33e7a",
   },
+  {
+    slug: "hospital-carlos-macieira",
+    name: "Hospital Dr. Carlos Macieira",
+    location: "São Luís · MA",
+    tag: "Rede estadual · UTIs",
+    keywords: ["macieira", "carlos macieira", "hospital macieira", "uti", "coronariana", "hcm"],
+    codeHash: "7d713c8cac5c3969fe29e8883e4d1459ed9a92c974a0809886c12275fa23064c",
+  },
 ];
