@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { LogIn, User, Lock, Sparkles, Building2, Eye, EyeOff, Shield, FileCheck, UserPlus } from "lucide-react";
 import { z } from "zod";
-import { whitelabel, brandHex, getActiveBranding } from "@/config/whitelabel";
+import { whitelabel, getActiveBranding } from "@/config/whitelabel";
 import { IS_DEMO } from "@/components/DemoBanner";
 import { findUnit } from "@/lib/unitAccess";
 import { resolveInstitutionSlug } from "@/lib/institutionSlug";
@@ -138,6 +138,14 @@ export default function AuthPage() {
       navigate("/");
     }
   }, [user, navigate]);
+
+  // Reflexo do vidro segue o mouse (no toque não há reflexo para seguir).
+  const followGlass = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const b = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--ag-x", `${((e.clientX - b.left) / b.width) * 100}%`);
+    e.currentTarget.style.setProperty("--ag-y", `${((e.clientY - b.top) / b.height) * 100}%`);
+  };
 
   const switchUnit = () => {
     window.location.assign(`${import.meta.env.BASE_URL}entrar`);
@@ -388,24 +396,20 @@ export default function AuthPage() {
           </div>
           
           {/* Right Panel - Form - perfectly centered with breathing room */}
-          <div className="w-[55%] xl:w-1/2 bg-white flex items-center justify-center p-8 xl:p-12 relative">
-            {/* Subtle background pattern for form panel */}
-            <div className="absolute inset-0 opacity-[0.015]" style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, ${brandHex.deep} 1px, transparent 0)`,
-              backgroundSize: '20px 20px'
-            }} />
-            
-            {/* Decorative corner accent */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-brand-deep/5 to-transparent" />
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-brand-deep/5 to-transparent" />
-            
-            <div className="w-full max-w-[320px] relative z-10 animate-in fade-in-0 slide-in-from-right-8 duration-1000 delay-300">
-              {/* Form header - minimal */}
-              <div className="mb-3 text-center">
-                <div className="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-gradient-to-br from-brand-deep to-brand-bright shadow-md shadow-brand-deep/25 mb-1.5">
-                  <LogIn className="h-4 w-4 text-white" />
-                </div>
-                <h2 className="text-base font-bold text-gray-900 uppercase">Acesse sua conta</h2>
+          <div className="w-[55%] xl:w-1/2 flex items-center justify-center p-8 xl:p-12 relative">
+            {/* Luz por trás do vidro: dá o que refratar e movimento lento ao fundo. */}
+            <div aria-hidden className="auth-aurora right-[14%] top-[18%] h-72 w-72 bg-[#5fc8ff]/30" />
+            <div aria-hidden className="auth-aurora bottom-[14%] left-[16%] h-80 w-80 bg-[#d9b84a]/20 [animation-delay:-8s]" />
+
+            <div onPointerMove={followGlass} className="auth-glass-card w-full max-w-[380px] rounded-[28px] p-7 z-10 animate-in fade-in-0 slide-in-from-right-8 duration-1000 delay-300">
+              {/* Faixa: unidade ativa + acesso */}
+              <div className="mb-4 rounded-2xl bg-gradient-to-r from-brand-deep to-brand-bright px-3 py-2.5 flex items-center justify-center gap-2 shadow-sm shadow-brand-deep/20">
+                <LogIn className="h-3.5 w-3.5 text-white" />
+                <span className="h-3 w-px bg-white/30" />
+                <Building2 className="h-3 w-3 text-white/90" />
+                <span className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+                  {institution?.display_name || "Acesse sua conta"}
+                </span>
               </div>
 
               {demoConfig && (
@@ -424,12 +428,12 @@ export default function AuthPage() {
               )}
 
               {/* Form content - minimal spacing */}
-              <form onSubmit={handleLogin} className="space-y-2">
+              <form onSubmit={handleLogin} className="space-y-3">
                 {/* Hierarchical Selection Section */}
                 <div className="space-y-1.5 pb-2 border-b border-gray-100">
                   {/* State Selection */}
                   <div className={cn("group", unitLocked && "hidden")}>
-                    <Label htmlFor="state-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="state-select-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Estado
                     </Label>
                     <Select
@@ -442,7 +446,7 @@ export default function AuthPage() {
                     >
                       <SelectTrigger 
                         id="state-select-desktop"
-                        className="h-7 bg-gray-50/80 dark:bg-gray-50/80 border border-gray-200 focus:border-brand-deep focus:ring-1 focus:ring-brand-deep/10 rounded text-[10px] font-medium uppercase text-gray-900 dark:text-gray-900"
+                        className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                       >
                         <SelectValue placeholder="Selecione o estado" />
                       </SelectTrigger>
@@ -458,7 +462,7 @@ export default function AuthPage() {
 
                   {/* Hospital Unit Selection */}
                   <div className={cn("group", unitLocked && "hidden")}>
-                    <Label htmlFor="hospital-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="hospital-select-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Unidade
                     </Label>
                     <Select
@@ -468,7 +472,7 @@ export default function AuthPage() {
                     >
                       <SelectTrigger 
                         id="hospital-select-desktop"
-                        className="h-7 bg-gray-50/80 dark:bg-gray-50/80 border border-gray-200 focus:border-brand-deep focus:ring-1 focus:ring-brand-deep/10 rounded text-[10px] font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-50"
+                        className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                       >
                         <SelectValue placeholder={selectedState ? "Selecione a unidade" : "Selecione o estado primeiro"} />
                       </SelectTrigger>
@@ -484,7 +488,7 @@ export default function AuthPage() {
 
                   {/* Department Selection */}
                   <div className="group">
-                    <Label htmlFor="department-select-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="department-select-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Setor
                     </Label>
                     <Select
@@ -494,7 +498,7 @@ export default function AuthPage() {
                     >
                       <SelectTrigger 
                         id="department-select-desktop"
-                        className="h-7 bg-gray-50/80 dark:bg-gray-50/80 border border-gray-200 focus:border-brand-deep focus:ring-1 focus:ring-brand-deep/10 rounded text-[10px] font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
+                        className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                       >
                         <SelectValue placeholder="Selecione o setor" />
                       </SelectTrigger>
@@ -513,11 +517,11 @@ export default function AuthPage() {
                 <div className="space-y-1.5 pt-1.5">
                   {/* Username Field */}
                   <div>
-                    <Label htmlFor="login-username-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="login-username-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Usuário
                     </Label>
                     <div className="relative">
-                      <User className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+                      <User className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-brand-deep/60" />
                       <Input
                         id="login-username-desktop"
                         type="text"
@@ -532,7 +536,7 @@ export default function AuthPage() {
                           }
                         }}
                         placeholder="DIGITE SEU USUÁRIO"
-                        className="h-7 pl-7 bg-gray-50/80 border border-gray-200 focus:border-brand-deep focus:ring-1 focus:ring-brand-deep/10 rounded text-[10px] uppercase font-medium text-gray-900 placeholder:text-[9px] placeholder:uppercase placeholder:font-normal placeholder:text-gray-500"
+                        className="auth-glass-input h-11 pl-10 rounded-xl text-sm focus-visible:ring-0 focus-visible:ring-offset-0 uppercase font-medium text-gray-900 placeholder:text-xs placeholder:uppercase placeholder:font-normal placeholder:text-gray-500"
                         disabled={loading}
                         maxLength={50}
                       />
@@ -541,11 +545,11 @@ export default function AuthPage() {
                   
                   {/* Password Field */}
                   <div>
-                    <Label htmlFor="login-password-desktop" className="text-[8px] font-semibold text-gray-500 uppercase mb-0.5 block">
+                    <Label htmlFor="login-password-desktop" className="text-[10px] font-semibold tracking-wide text-gray-500 uppercase mb-1 block">
                       Senha
                     </Label>
                     <div className="relative">
-                      <Lock className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+                      <Lock className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-brand-deep/60" />
                       <Input
                         id="login-password-desktop"
                         type={showPassword ? "text" : "password"}
@@ -555,7 +559,7 @@ export default function AuthPage() {
                           setLoginData({ ...loginData, password: newPassword });
                         }}
                         placeholder="EX: ABC123"
-                        className="h-7 pl-7 pr-7 bg-gray-50/80 border border-gray-200 focus:border-brand-deep focus:ring-1 focus:ring-brand-deep/10 rounded text-[10px] uppercase font-mono tracking-wider text-gray-900 placeholder:text-[9px] placeholder:uppercase placeholder:font-normal placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500"
+                        className="auth-glass-input h-11 pl-10 pr-10 rounded-xl text-sm focus-visible:ring-0 focus-visible:ring-offset-0 uppercase font-mono tracking-wider text-gray-900 placeholder:text-xs placeholder:uppercase placeholder:font-normal placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500"
                         disabled={loading}
                         maxLength={6}
                       />
@@ -563,10 +567,10 @@ export default function AuthPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-0 top-1/2 -translate-y-1/2 h-7 w-7 text-gray-400 hover:text-gray-600"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded-lg text-gray-400 hover:bg-transparent hover:text-gray-600"
                         onClick={() => setShowPassword(!showPassword)}
                       >
-                        {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </Button>
                     </div>
                   </div>
@@ -576,7 +580,7 @@ export default function AuthPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-8 mt-1 bg-gradient-to-r from-brand-deep to-brand-bright hover:from-[#043629] hover:to-brand-deep text-white font-bold uppercase rounded text-[11px] shadow-md shadow-brand-deep/25 transition-all duration-300 hover:shadow-lg hover:scale-[1.01]"
+                  className="auth-glass-button w-full h-11 mt-1 text-white font-semibold uppercase tracking-wide rounded-xl text-xs"
                 >
                   {loading ? (
                     <div className="flex items-center gap-1.5">
@@ -596,7 +600,7 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setAuthMode("forgot-password")}
-                    className="text-[9px] text-gray-400 hover:text-brand-deep transition-colors"
+                    className="text-[11px] text-gray-500 hover:text-brand-deep transition-colors"
                   >
                     Esqueci minha senha
                   </button>
@@ -604,7 +608,7 @@ export default function AuthPage() {
                     type="button"
                     variant="ghost"
                     onClick={switchUnit}
-                    className="text-brand-deep hover:text-[#043629] font-semibold text-[10px] uppercase hover:bg-brand-deep/5 gap-1 h-6 px-2"
+                    className="text-brand-deep font-semibold text-[11px] uppercase hover:bg-brand-deep/5 gap-1 h-7 px-2"
                   >
                     <Building2 className="h-3 w-3" />
                     Trocar unidade
@@ -612,9 +616,9 @@ export default function AuthPage() {
                 </div>
 
                 {/* Security note */}
-                <div className="flex items-center justify-center gap-1 pt-1 text-gray-300">
+                <div className="flex items-center justify-center gap-1 pt-1 text-gray-400">
                   <Lock className="h-2 w-2" />
-                  <span className="text-[7px] uppercase tracking-wider">Conexão criptografada</span>
+                  <span className="text-[9px] uppercase tracking-wider">Conexão criptografada</span>
                 </div>
               </form>
             </div>
@@ -672,7 +676,7 @@ export default function AuthPage() {
           </div>
 
           {/* Login Card */}
-          <div className="bg-white backdrop-blur-2xl rounded-2xl shadow-2xl shadow-black/30 p-5 border border-white/40 relative overflow-hidden animate-in fade-in-0 zoom-in-95 duration-1000 delay-500">
+          <div onPointerMove={followGlass} className="auth-glass-card rounded-[26px] p-5 relative animate-in fade-in-0 zoom-in-95 duration-1000 delay-500">
             <div className="absolute inset-0 opacity-20 pointer-events-none">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-deep/10 to-transparent -translate-x-full animate-[shimmer_3s_ease-in-out_infinite]" />
             </div>
@@ -706,7 +710,7 @@ export default function AuthPage() {
             <form onSubmit={handleLogin} className="space-y-2.5 relative z-10">
               {/* Hierarchical Selection Section */}
               <div className="space-y-2.5 pb-2.5 border-b border-gray-200">
-                <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">{unitLocked ? "SETOR" : "LOCALIZAÇÃO"}</p>
+                {!unitLocked && <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wider">LOCALIZAÇÃO</p>}
                 
                 {/* State Selection */}
                 <div className={cn("space-y-0.5", unitLocked && "hidden")}>
@@ -727,7 +731,7 @@ export default function AuthPage() {
                   >
                     <SelectTrigger 
                       id="state-select-mobile"
-                      className="h-9 bg-gray-50 dark:bg-gray-50 border border-gray-200 focus:border-brand-deep rounded-lg text-xs font-medium uppercase text-gray-900 dark:text-gray-900"
+                      className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                     >
                       <SelectValue placeholder="SELECIONE O ESTADO" />
                     </SelectTrigger>
@@ -757,7 +761,7 @@ export default function AuthPage() {
                   >
                     <SelectTrigger 
                       id="hospital-select-mobile"
-                      className="h-9 bg-gray-50 dark:bg-gray-50 border border-gray-200 focus:border-brand-deep rounded-lg text-xs font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-50"
+                      className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                     >
                       <SelectValue placeholder={selectedState ? "SELECIONE" : "SELECIONE ESTADO PRIMEIRO"} />
                     </SelectTrigger>
@@ -787,7 +791,7 @@ export default function AuthPage() {
                   >
                     <SelectTrigger 
                       id="department-select-mobile"
-                      className="h-9 bg-gray-50 dark:bg-gray-50 border border-gray-200 focus:border-brand-deep rounded-lg text-xs font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
+                      className="auth-glass-input h-11 rounded-xl px-3.5 text-sm focus:ring-0 focus:ring-offset-0 font-medium uppercase text-gray-900 dark:text-gray-900 disabled:opacity-60"
                     >
                       <SelectValue placeholder="SELECIONE O SETOR" />
                     </SelectTrigger>
@@ -816,7 +820,7 @@ export default function AuthPage() {
                     id="login-username-mobile"
                     type="text"
                     placeholder="DIGITE SEU USUÁRIO"
-                    className="h-9 bg-gray-50 border border-gray-200 focus:border-brand-deep rounded-lg text-xs font-medium uppercase text-gray-900 placeholder:text-gray-500"
+                    className="auth-glass-input h-11 rounded-xl text-sm font-medium uppercase text-gray-900 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-xs placeholder:text-gray-500"
                     value={loginData.username}
                     onChange={(e) => {
                       // Forçar uppercase e só permitir A-Z, 0-9 e ponto
@@ -846,7 +850,7 @@ export default function AuthPage() {
                       id="login-password-mobile"
                       type={showPassword ? "text" : "password"}
                       placeholder="EX: ABC123"
-                      className="h-9 bg-gray-50 border border-gray-200 focus:border-brand-deep rounded-lg pr-9 text-xs font-mono uppercase tracking-widest text-gray-900 placeholder:text-gray-500"
+                      className="auth-glass-input h-11 rounded-xl pr-10 text-sm font-mono uppercase tracking-widest text-gray-900 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-xs placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500"
                       value={loginData.password}
                       onChange={(e) => {
                         // Forçar uppercase e só permitir A-Z e 0-9, max 6 caracteres
@@ -873,7 +877,7 @@ export default function AuthPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-10 bg-gradient-to-r from-brand-deep to-brand-bright hover:from-[#043629] hover:to-brand-deep text-white font-bold text-xs rounded-lg shadow-md shadow-brand-deep/30 mt-3 uppercase"
+                className="auth-glass-button w-full h-11 text-white font-semibold text-xs rounded-xl mt-3 uppercase tracking-wide"
               >
                 {loading ? (
                   <div className="flex items-center gap-2">
