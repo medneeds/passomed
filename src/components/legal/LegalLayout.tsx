@@ -56,7 +56,7 @@ export function LegalLayout({ title, description, path, children }: LegalLayoutP
           </Link>
         </div>
       </header>
-      <main id="conteudo" className="container flex-1 py-10 md:py-16">
+      <main id="conteudo" className="container flex-1 py-10 md:py-16 [&_h1]:font-landing-display [&_h2]:font-landing-display">
         <article className="mx-auto max-w-3xl">
           <h1 className="font-landing-display text-3xl tracking-tight md:text-4xl">{title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">Última atualização: {LEGAL_LAST_UPDATED}</p>

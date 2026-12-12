@@ -1,3 +1,4 @@
+import { SMART_ADMISSION_EVENT } from "@/utils/patientBank";
 import { unitOfSector } from "@/utils/utiUnits";
 import { Patient } from "@/types/patient";
 import { getPatientAgeDisplay } from "@/utils/ageDisplay";
@@ -165,6 +166,12 @@ export function UtiPatientCard({
   const show = (key: string) => showField(cardDepartment, key);
   const [isExpanded, setIsExpanded] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // Alocação vinda do banco de pacientes pode pedir a admissão inteligente deste leito.
+  useEffect(() => {
+    const onOpen = (e: Event) => { if ((e as CustomEvent<{ patientId: string }>).detail?.patientId === patient.id) setInfoOpen(true); };
+    window.addEventListener(SMART_ADMISSION_EVENT, onOpen);
+    return () => window.removeEventListener(SMART_ADMISSION_EVENT, onOpen);
+  }, [patient.id]);
   const { toast } = useToast();
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -400,15 +407,6 @@ export function UtiPatientCard({
   // e no canto da linha do paciente (celular).
   const actionControls = (
     <>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsEditDialogOpen(true)}
-                className="h-6 w-6 text-muted-foreground hover:text-primary"
-                title="Edição avançada"
-              >
-                <Edit className="h-3 w-3" />
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" title="Ações do paciente" aria-label={`Ações do paciente do leito ${patient.bedNumber}`} className="h-6 w-6 text-muted-foreground hover:text-foreground">
@@ -426,8 +424,8 @@ export function UtiPatientCard({
                     <>
                       <DropdownMenuSeparator />
                       {show("reallocation") && <DropdownMenuItem onClick={() => setIsReallocationDialogOpen(true)}>
-                        <BedDouble className="h-4 w-4 mr-2 text-blue-500" />
-                        {isWard ? "Realocar Leito/Enfermaria" : "Realocar Leito/UTI"}
+                        <BedDouble className="h-4 w-4 mr-2 text-muted-foreground" />
+                        Realocação
                       </DropdownMenuItem>}
                       {canMove && show("movement") && (
                         <DropdownMenuItem onClick={() => setMovementSheetOpen(true)}>

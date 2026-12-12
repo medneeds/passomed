@@ -1,3 +1,4 @@
+import { BankBedPicker } from "@/components/BankBedPicker";
 import { useUtiUnits } from "@/hooks/useUtiUnits";
 import { isSectorInUnit, isUtiBedSector, isUtiUnit, unitOfSector, type UtiUnit } from "@/utils/utiUnits";
 import { useUnitSectors } from "@/hooks/useUnitSectors";
@@ -1793,6 +1794,7 @@ const Index = () => {
       />
 
       <GlobalSearchDialog externalOpen={searchOpen} onExternalOpenChange={setSearchOpen} />
+      <BankBedPicker patients={patients} onUpdatePatient={handleUpdatePatient} />
 
       <BedSelectionDialog
         open={bedSelectionOpen}
