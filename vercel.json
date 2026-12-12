@@ -10,8 +10,12 @@
       "destination": "https://hapmap.com.br/hapmap/"
     },
     {
-      "source": "/hapmap/:path*",
-      "destination": "https://hapmap.com.br/hapmap/:path*"
+      "source": "/hapmap/",
+      "destination": "https://hapmap.com.br/hapmap/"
+    },
+    {
+      "source": "/hapmap/:path+",
+      "destination": "https://hapmap.com.br/hapmap/:path+"
     },
     {
       "source": "/(.*)",
