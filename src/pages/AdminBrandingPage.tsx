@@ -13,6 +13,7 @@ import { useBranding } from "@/contexts/BrandingContext";
 import { InstitutionBranding } from "@/config/whitelabel";
 import { brandHexTones, contrastRatio, DEFAULT_BRAND, isHexColor, normalizeHex } from "@/lib/brandColors";
 import { isUsableSlug } from "@/lib/institutionSlug";
+import { clearDraft, useAutoDraft } from "@/hooks/useAutoDraft";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -94,6 +95,10 @@ export default function AdminBrandingPage() {
       });
     return () => { cancelled = true; };
   }, [currentHospital?.id, currentHospital?.name]);
+
+  // Rascunho automático: o que foi digitado volta se a pessoa sair e retornar antes de salvar.
+  const draftKey = currentHospital?.id ? `marca:${currentHospital.id}` : null;
+  useAutoDraft<FormState>(draftKey, form, { ready: !loading, onRestore: (d) => setForm(d) });
 
   // Ao sair da tela sem salvar, volta a marca gravada.
   useEffect(() => () => previewBranding(savedRef.current), [previewBranding]);
@@ -186,6 +191,7 @@ export default function AdminBrandingPage() {
       return;
     }
     savedRef.current = { ...savedRef.current, ...payload };
+    clearDraft(draftKey);
     toast.success("Identidade visual salva.");
     await refreshBranding();
   };

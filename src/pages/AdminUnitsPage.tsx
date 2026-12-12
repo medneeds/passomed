@@ -48,6 +48,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowRight, Plus, Pencil, Trash2, Building2, Loader2 } from "lucide-react";
+import { clearDraft, useAutoDraft } from "@/hooks/useAutoDraft";
 
 interface State {
   id: string;
@@ -76,6 +77,13 @@ export default function AdminUnitsPage() {
     state_id: "",
   });
   const [isSaving, setIsSaving] = useState(false);
+  // Rascunho automático do cadastro de unidade nova (não vale para edição de unidade existente).
+  const unitDraftKey = isDialogOpen && !editingUnit ? "unidade:nova" : null;
+  useAutoDraft<typeof formData>(unitDraftKey, formData, {
+    ready: isDialogOpen && !editingUnit,
+    onRestore: (d) => setFormData(d),
+    isEmpty: (v) => !v.name.trim() && !v.address.trim() && !v.state_id,
+  });
   const [filterState, setFilterState] = useState<string>("all");
   const navigate = useNavigate();
   const { fetchStatesAndHospitals } = useHospital();
@@ -165,6 +173,7 @@ export default function AdminUnitsPage() {
         if (error) throw error;
         // A gestão precisa enxergar a unidade nova antes de abrir a implantação dela.
         await fetchStatesAndHospitals();
+        clearDraft("unidade:nova");
         if (created?.id) {
           toast.success("Unidade cadastrada. Vamos à implantação.");
           setIsDialogOpen(false);

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { db } from "@/integrations/supabase/untyped";
 import { firstAccessUrl, isValidCpf, onlyDigits, parseBirthDate } from "@/lib/userImport";
+import { clearDraft, useAutoDraft } from "@/hooks/useAutoDraft";
 
 interface Invite { id: string; full_name: string; username: string; status: string; expires_at: string }
 
@@ -20,6 +21,14 @@ export function CoordinatorInviteCard({ unitId, unitName }: { unitId: string; un
   const [created, setCreated] = useState<{ name: string; username: string; link: string } | null>(null);
   const [pending, setPending] = useState<Invite[]>([]);
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
+  // Rascunho automático do convite, sem o CPF (documento pessoal não fica guardado no navegador).
+  const draftKey = `convite-coordenacao:${unitId}`;
+  const { cpf: _cpf, ...draftable } = form;
+  useAutoDraft(draftKey, draftable, {
+    ready: true,
+    onRestore: (d) => setForm((current) => ({ ...current, ...d })),
+    isEmpty: (v) => !Object.values(v).some((x) => String(x).trim()),
+  });
 
   const loadPending = useCallback(async () => {
     const { data, error } = await db
@@ -63,6 +72,7 @@ export function CoordinatorInviteCard({ unitId, unitName }: { unitId: string; un
     }
     setCreated({ name: result.full_name, username: result.username ?? "", link: firstAccessUrl(result.token) });
     setForm({ full_name: "", cpf: "", birth: "", email: "", crm: "", crm_state: "" });
+    clearDraft(draftKey);
     toast.success("Convite criado. Envie o link de primeiro acesso.");
     loadPending();
   };

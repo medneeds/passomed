@@ -17,6 +17,7 @@ import {
   annualCents, billableBeds, BillingCycle, CONTRACT_STATUS_LABEL, formatBRL, monthlyCents,
   PRICE_PER_BED_CENTS, SETUP_FEE_CENTS,
 } from "@/lib/billing";
+import { clearDraft, useAutoDraft } from "@/hooks/useAutoDraft";
 
 interface OverviewRow {
   hospital_unit_id: string;
@@ -67,6 +68,13 @@ export default function AdminInstitutionsPage() {
   const [price, setPrice] = useState("19,90");
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [saving, setSaving] = useState(false);
+  const [editorReady, setEditorReady] = useState(false);
+  // Rascunho automático do contrato em edição (leitos, situação, preço e ciclo).
+  const contractDraftKey = editing ? `contrato:${editing.hospital_unit_id}` : null;
+  useAutoDraft(contractDraftKey, { beds, status, price, cycle }, {
+    ready: editorReady,
+    onRestore: (d) => { setBeds(d.beds); setStatus(d.status); setPrice(d.price); setCycle(d.cycle); },
+  });
   // Dentro da instituição, o contrato mostra os nomes que ela deu aos setores e alas.
   const { hiddenByDepartment } = useFieldSettings();
   const sectorLabel = (department: string, sector: string, fallback: string) =>
@@ -94,6 +102,7 @@ export default function AdminInstitutionsPage() {
   }, [rows]);
 
   const openEditor = async (row: OverviewRow) => {
+    setEditorReady(false);
     setEditing(row);
     setStatus(row.status ?? "trial");
     setCycle(row.billing_cycle === "annual" ? "annual" : "monthly");
@@ -111,6 +120,7 @@ export default function AdminInstitutionsPage() {
       next[keyOf(department, sector)] = found ? String(found.fixed_bed_count) : "0";
     });
     setBeds(next);
+    setEditorReady(true);
   };
 
   // Dentro da instituição o contrato lista só o que ela usa; ala desligada com leitos continua à vista.
@@ -165,6 +175,7 @@ export default function AdminInstitutionsPage() {
       toast.error("Não foi possível salvar o contrato: " + error.message);
       return;
     }
+    clearDraft(contractDraftKey);
     toast.success(`Contrato salvo: ${draftTotal} leitos, ${draftSummary}.`);
     setEditing(null);
     load();

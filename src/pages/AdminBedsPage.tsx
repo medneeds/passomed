@@ -21,6 +21,7 @@ import {
   isSectorEnabled, isSubsectorEnabled, sectorDisplayName, SECTOR_FORMATS, SECTOR_NAMES_SCOPE, SECTORS_SCOPE,
   SUBSECTOR_DEFAULTS, SUBSECTOR_NAMES_SCOPE, SUBSECTORS_SCOPE, subsectorDisplayName, subsectorNameEntry, subsectorToggleList,
 } from "@/lib/fieldSettings";
+import { useAutoDraft } from "@/hooks/useAutoDraft";
 
 
 const SECTOR_LABELS: Record<string, string> = {
@@ -77,6 +78,13 @@ export default function AdminBedsPage() {
   };
 
   const keyOf = (dept: string, sector: string) => `${dept}|${sector}`;
+
+  // Rascunho automático do que foi digitado e ainda não salvo (cada item some do rascunho ao salvar).
+  useAutoDraft(currentHospital?.id ? `leitos:${currentHospital.id}` : null, { drafts, names, areaNames }, {
+    ready: !loading,
+    onRestore: (d) => { setDrafts(d.drafts ?? {}); setNames(d.names ?? {}); setAreaNames(d.areaNames ?? {}); },
+    isEmpty: (v) => !Object.keys(v.drafts).length && !Object.keys(v.names).length && !Object.keys(v.areaNames).length,
+  });
 
   const handleSave = async (dept: Department, sector: string) => {
     const k = keyOf(dept, sector);

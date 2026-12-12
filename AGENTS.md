@@ -18,3 +18,7 @@
 - Ação principal é vidro tingido (`GlassAction primary`), nunca `bg-primary` chapado: o reflexo que segue o mouse some em fundo sólido.
 - Recurso rápido (checklist, anotações, códigos, envios, edição) abre em `GlassSidePanel` (`src/components/app/GlassSidePanel.tsx`), da direita para a esquerda. Não criar pop-up central para fluxo de trabalho.
 - Não colocar ícone com `position: absolute` como filho direto de superfície glass (os filhos diretos viram `relative`).
+
+## Implantação de instituições (/admin)
+- Toda unidade nasce **sem leitos fixos**: `DEFAULT_FIXED_COUNTS` (src/utils/bedCapacityStore.ts) e `public.default_bed_layout()` ficam zerados e iguais; o quantitativo vem só de `sector_bed_capacities` (contrato/leitos). Why: o padrão herdado do HapMap (7/6/6 e 10/10) fazia a autocorreção do mapa criar 39 leitos em toda unidade nova.
+- Formulário da implantação usa `useAutoDraft` (src/hooks/useAutoDraft.ts): rascunho local por instituição e etapa, aplicado só depois que os dados do banco chegam, apagado com `clearDraft` ao salvar. Documento pessoal (CPF) não entra no rascunho. Why: sair da aba ou fechar a janela perdia tudo o que tinha sido digitado.
