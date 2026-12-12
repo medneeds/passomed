@@ -14,7 +14,7 @@ export const DEMO_UNIT_ID = "00000000-0000-4000-8000-0000000d3e30";
 export const DEMO_STATE_ID = "00000000-0000-4000-8000-0000000d3e31";
 export const DEMO_USER_ID = "00000000-0000-4000-8000-0000000d3e32";
 
-const LOCAL_PREFIXES = ["passomed.", "selected_", "hapmap.", "sb-"];
+const LOCAL_PREFIXES = ["passomed.", "selected_", "sb-"];
 
 export function isDemoMode(): boolean {
   try { return typeof window !== "undefined" && window.sessionStorage.getItem(FLAG) === "1"; } catch { return false; }
